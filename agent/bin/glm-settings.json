@@ -7,12 +7,12 @@
       "Grep",
       "Agent",
       "TodoWrite",
-      "Edit(/home/florian/rtl8192cu-fw/**)",
-      "Write(/home/florian/rtl8192cu-fw/**)",
-      "Edit(/home/florian/wedge-captures/**)",
-      "Write(/home/florian/wedge-captures/**)",
-      "Edit(/home/florian/doorpi-inbox/**)",
-      "Write(/home/florian/doorpi-inbox/**)",
+      "Edit(//home/florian/rtl8192cu-fw/**)",
+      "Write(//home/florian/rtl8192cu-fw/**)",
+      "Edit(//home/florian/wedge-captures/**)",
+      "Write(//home/florian/wedge-captures/**)",
+      "Edit(//home/florian/doorpi-inbox/**)",
+      "Write(//home/florian/doorpi-inbox/**)",
       "Bash(ssh doorpi:*)",
       "Bash(ssh florian@192.168.2.200:*)",
       "Bash(scp:*)",
@@ -57,7 +57,9 @@
       "Bash(cd:*)",
       "Bash(test:*)",
       "Bash(systemctl --user status:*)",
-      "Bash(journalctl --user:*)"
+      "Bash(journalctl --user:*)",
+      "Edit(//home/florian/.local/share/doorpi-agent/**)",
+      "Write(//home/florian/.local/share/doorpi-agent/**)"
     ],
     "deny": [
       "Bash(git push --force:*)",
@@ -73,7 +75,15 @@
       "Bash(git checkout --:*)",
       "Bash(git restore:*)",
       "Bash(find * -delete*)",
-      "Bash(git -C:*)"
+      "Bash(git -C:*)",
+      "Edit(//home/florian/rtl8192cu-fw/agent/bin/**)",
+      "Write(//home/florian/rtl8192cu-fw/agent/bin/**)",
+      "Edit(//home/florian/rtl8192cu-fw/agent/systemd/**)",
+      "Write(//home/florian/rtl8192cu-fw/agent/systemd/**)",
+      "Edit(//home/florian/.local/lib/**)",
+      "Write(//home/florian/.local/lib/**)",
+      "Edit(//home/florian/.config/**)",
+      "Write(//home/florian/.config/**)"
     ]
   }
 }

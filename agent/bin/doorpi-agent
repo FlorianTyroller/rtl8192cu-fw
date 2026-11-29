@@ -26,7 +26,7 @@ Take as long as the investigation needs. End with the end-of-run steps."
 claude -p --model opus --output-format stream-json --verbose \
     --settings "$LIB/glm-settings.json" --permission-mode dontAsk \
     --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" --add-dir "$HOME/doorpi-inbox" --add-dir "$HOME/photodrop/uploads" \
-    --add-dir "$HOME/.local/share/cloudcli-anthropic-home/.cloudcli/assets" \
+    --add-dir "$HOME/.local/share/cloudcli-anthropic-home/.cloudcli/assets" --add-dir "$S" \
     -- "$prompt" > "$log" 2>&1
 rc=$?
 echo "$(date -Is) $reason rc=$rc $log" >> "$S/runs.log"

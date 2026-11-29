@@ -67,6 +67,12 @@ Services may be down during a test; they must be back afterwards.
   triggers on a detector which has not first run log-only for 24 h
   with its firing rate reviewed (rule from the reload-loop mistake,
   ERRATA #11). Your own planned actions inside a run are fine.
+- Never change your own setup: `agent/bin/`, `agent/systemd/`, the
+  permission settings, the installed copies in `~/.local/lib/`, or the
+  "Hard limits" and "Independent review" sections of this file — not
+  with the edit tools and not via python or the shell. If the setup
+  is in your way, describe the change you need in `STATE.md` under
+  "Setup requests"; the weekly audit or the user applies it.
 - Never delete capture evidence. Archive it instead
   (`~/wedge-captures/`, compress if large).
 
