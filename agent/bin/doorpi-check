@@ -7,7 +7,7 @@
 #  - new inbox file while WAITING.md has a request: start doorpi-agent@inbox.
 export HOME=/home/florian PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 S=$HOME/.local/share/doorpi-agent; mkdir -p "$S"
-PI=florian@192.168.2.200
+PI=doorpi
 STALL_S=7200
 REPO=$HOME/rtl8192cu-fw
 log(){ echo "$(date -Is) $*" >> "$S/check.log"; echo "$*"; }
@@ -55,14 +55,18 @@ if [ "$bad" = 1 ]; then
         systemctl --user start --no-block doorpi-agent@wedge.service
     else
         tries=$(( $(cat "$S/rescue" 2>/dev/null || echo 0) + 1 )); echo $tries > "$S/rescue"
+        # Last-resort reload/reboot is LOG-ONLY until this detector has run
+        # >= 24 h log-only, its firing rate is reviewed and ask-opus has
+        # reviewed it (CLAUDE.md hard limits, ERRATA #11). Then an agent may
+        # set RESCUE=1 here.
+        RESCUE=0
         if [ "$tries" -eq 1 ]; then
-            log "still wedged after the agent run: last-resort driver reload"
-            pi 'sudo -n sh -c "modprobe -r rtl8xxxu; sleep 3; modprobe rtl8xxxu"' >> "$S/check.log" 2>&1
+            log "still wedged after the agent run: WOULD reload the driver (log-only)"
+            [ "$RESCUE" = 1 ] && pi 'sudo -n sh -c "modprobe -r rtl8xxxu; sleep 3; modprobe rtl8xxxu"' >> "$S/check.log" 2>&1
         elif [ "$tries" -eq 2 ]; then
-            log "still bad after reload: rebooting the Pi"
-            pi 'sudo -n systemctl reboot' >> "$S/check.log" 2>&1
-        elif [ "$tries" -eq 3 ]; then
-            notify "doorpi WiFi is still down after an agent run, a driver reload and a reboot. Ethernet works; agents keep trying daily." "doorpi agent" 4
+            log "still bad: WOULD reboot the Pi (log-only)"
+            [ "$RESCUE" = 1 ] && pi 'sudo -n systemctl reboot' >> "$S/check.log" 2>&1
+            notify "doorpi WiFi has been down for over an hour after an agent run; automatic last-resort recovery is still log-only. Ethernet works; the next agent run will handle it." "doorpi agent" 4
         fi
     fi
 else
@@ -74,8 +78,11 @@ if [ -n "$down" ]; then
     n=$(( $(cat "$S/svcdown" 2>/dev/null || echo 0) + 1 )); echo $n > "$S/svcdown"
     log "services not active: $down($n)"
     if [ "$n" -ge 2 ]; then
-        pi "sudo -n systemctl restart $down" >> "$S/check.log" 2>&1
-        notify "Restarted doorpi services that were down for 2 checks: $down" "doorpi agent" 3
+        if pi "sudo -n systemctl restart $down" >> "$S/check.log" 2>&1; then
+            notify "Restarted doorpi services that were down for 2 checks: $down" "doorpi agent" 3
+        else
+            notify "doorpi services down for 2 checks ($down) and the restart failed (sudo?). The next agent run will look." "doorpi agent" 4
+        fi
         rm -f "$S/svcdown"
     fi
 else

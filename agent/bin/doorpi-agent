@@ -14,7 +14,7 @@ if ! flock -n 9; then
 fi
 pending=$(cat "$S/pending" 2>/dev/null); rm -f "$S/pending"
 set -a; . "$HOME/.config/cloudcli/glm.env"; set +a  # z.ai: model "opus" = glm-5.4
-export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=21600000
+export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=5400000   # < 2 h stall guard
 log="$S/runs/$(date +%Y%m%d-%H%M%S)-$reason.jsonl"
 cd "$HOME/rtl8192cu-fw" || exit 1
 prompt="You are the doorpi research agent. Run reason: $reason.

@@ -8,7 +8,11 @@ Updated: 2026-11-29 (handover)
   8051 alive, RX works (scans see APs), the AP never answers auth.
   Only a driver reload recovers; `ip link down/up` did not (Nov 29, n=1).
 
-## Running on the Pi (leave alone until they end)
+## Running on the Pi — DO NOT DISTURB until 2026-11-30 16:00
+No driver reload, reboot, WiFi disconnect or register write before then
+(reads are fine): the controls measure a healthy stick at long uptime
+since the 2026-11-29 15:24 reload. Exception: a real wedge (interrogate
+first, then recover; note in the journal that the controls were cut short).
 - `wedge-ctl-assoc.timer` (transient): `/usr/local/sbin/wedge-controls assoc`
   every 3 h at :17 until 2026-11-30 16:00, then it stops itself.
 - `wedge-ctl-disc.timer` (transient): 2026-11-30 04:00, planned ~75 min WiFi

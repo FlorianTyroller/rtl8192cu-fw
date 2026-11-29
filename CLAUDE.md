@@ -37,8 +37,12 @@ no time limit: an investigation takes as long as it needs.
 
 ## The Pi (doorpi)
 
-You have full root on the Pi (`ssh florian@192.168.2.200`, passwordless
-sudo). Use the Ethernet address; wlan0 is the device under test.
+You have full root on the Pi (`ssh doorpi` = florian@192.168.2.200 over
+Ethernet, passwordless sudo). wlan0 is the device under test. Your
+allowlist permits `ssh doorpi …` and `ssh florian@192.168.2.200 …` only.
+A single shell command may run at most 90 min (the hourly check stops a
+run that is silent for 2 h): run anything longer as a `wedge-*` systemd
+unit on the Pi and come back to its results.
 
 You may, without asking: disconnect or reconnect WiFi, reload the
 driver, reboot the Pi, stop services for a test, read and write stick
@@ -53,7 +57,9 @@ Services may be down during a test; they must be back afterwards.
 - Never change eth0, SSH, the sudoers files, or anything that could
   lock you out of the Pi. Ethernet is the lifeline.
 - Never write the stick's eFuse or EEPROM, and never flash anything
-  persistent to the stick. Those are permanent.
+  persistent to the stick. Those are permanent. Any register-write tool
+  must refuse 0x0030–0x0037 (REG_EFUSE_CTRL, REG_EFUSE_TEST in
+  `rtl8xxxu_regs.h`) and 0x00CF in code, not only by convention.
 - Never leave the Pi with WiFi or smartlights down at the end of a
   run. If you cannot restore them, reboot the Pi; if that fails,
   notify the user (priority 4) and say exactly what is broken.
@@ -76,8 +82,9 @@ stick, buying parts). Then:
    photodrop uploads (`/home/florian/photodrop/uploads/`, images
    only), and files the user attached in a Claude web chat
    (`/home/florian/.local/share/cloudcli-anthropic-home/.cloudcli/assets/`).
-   Move a file you have used into `~/wedge-captures/<event>/` and
-   remove its line from `WAITING.md`.
+   *Copy* a file you have used into `~/wedge-captures/<event>/` (never
+   move or delete files in the photodrop or Claude-web folders; they
+   belong to other tools) and remove its line from `WAITING.md`.
 
 Ask rarely and specifically. Never ask the user to decide something
 you can decide yourself.

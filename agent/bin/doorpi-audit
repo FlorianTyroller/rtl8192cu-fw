@@ -2,6 +2,8 @@
 # doorpi-audit (weekly): read-only Opus audit of the agent's last 7 days.
 export HOME=/home/florian PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 REPO=$HOME/rtl8192cu-fw; cd "$REPO" || exit 1
+exec 9>"$HOME/.local/share/doorpi-agent/lock"
+flock -w 43200 9 || { echo "agent run active for 12 h, skipping audit"; exit 0; }
 git pull -q --ff-only 2>/dev/null
 d=$(date +%Y-%m-%d); out=agent/audits/$d.md
 data=$(git log --since='7 days ago' --stat -p -- . ':!agent/audits' | head -c 200000)
@@ -14,7 +16,7 @@ printf '%s\n' "$data" | env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTH
     --permission-mode dontAsk --append-system-prompt "$sys" \
     --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" \
     -- "Audit the commits on stdin." > "$out" 2>&1 || exit 1
-git add "$out" && git commit -q -m "Weekly Opus audit $d" && git push -q
+git add "$out" && git commit -q -m "Weekly Opus audit $d" -- "$out" && git push -q
 if head -1 "$out" | grep -q 'AUDIT: ISSUES'; then
     n=$(grep -cE '^[0-9]+\.' "$out")
     notify "Weekly review of the doorpi agent found $n issue(s); the agent fixes them in its next run (agent/audits/$d.md)." "doorpi agent: audit" 3

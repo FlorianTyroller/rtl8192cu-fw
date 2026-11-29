@@ -14,6 +14,9 @@ Each item: question, what result would disprove the idea, how.
    re-download only; (d) full reload. Records which layer holds the
    fault. Needs a write path in `tools/regread.py` (build and test it on
    a healthy stick first; register writes are allowed).
+   Acceptance criteria for the write path: it refuses 0x0030–0x0037
+   (REG_EFUSE_CTRL / REG_EFUSE_TEST) and 0x00CF with an error, tested;
+   it logs every write (address, old value, new value, time).
 3. **Does TX reach the air while wedged?** Without a sniffer: during a
    wedge, send frames and look for any AP reaction (ACKs show up as TX
    status in the driver / usbmon interrupt-in; mac80211 tx status
