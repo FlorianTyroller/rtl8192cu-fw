@@ -35,9 +35,9 @@ are fine).
   in), usbmon-wifi, smartlights.
 
 ## Setup status
-- Passwordless sudo on the Pi: still missing at 22:41. Pushed at 22:00
-  with the one-liner; `WAITING.md` has it. Until then every run is
-  read-only and cannot recover a wedged stick.
+- Passwordless sudo on the Pi: applied 2026-11-29 23:57 at the user's
+  request (`/etc/sudoers.d/90-florian-agents`, `sudo -n true` works).
+  Still to do by the agent: deploy the write-path tools (see below).
 - This run started at 21:37 with the old permission settings: Write,
   Edit and shell redirects were refused; files were written with
   python3. Fixed in commit 530c2a2 for later runs (not yet confirmed by

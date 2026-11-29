@@ -56,3 +56,7 @@
 - Next: the hourly check; the Nov 30 04:00 control (open outcome, see
   STATE); a wedge run per BACKLOG 1 if the reconnect fails; evaluate
   the controls after 16:00.
+
+## 2026-11-29 23:57 — passwordless sudo applied (supervising Claude session)
+- At the user's request: `/etc/sudoers.d/90-florian-agents` on the Pi,
+  checked with `visudo -c` and `ssh doorpi sudo -n true`. WAITING.md cleared.
