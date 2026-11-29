@@ -1,0 +1,9 @@
+[Unit]
+Description=doorpi hourly check (:07)
+
+[Timer]
+OnCalendar=*-*-* *:07
+Persistent=true
+
+[Install]
+WantedBy=timers.target

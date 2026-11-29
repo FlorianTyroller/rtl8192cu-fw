@@ -1,0 +1,98 @@
+#!/bin/sh
+# doorpi-check (hourly, no LLM): watches the Pi and starts/guards agent runs.
+#  - agent running: stop it if its transcript has been silent > STALL_S.
+#  - stick wedged now (link bad >= 10 min): start doorpi-agent@wedge, once per episode.
+#    Still bad an hour after that run ended: last-resort driver reload, then reboot.
+#  - Pi services down with no agent running, 2 checks in a row: restart them.
+#  - new inbox file while WAITING.md has a request: start doorpi-agent@inbox.
+export HOME=/home/florian PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+S=$HOME/.local/share/doorpi-agent; mkdir -p "$S"
+PI=florian@192.168.2.200
+STALL_S=7200
+REPO=$HOME/rtl8192cu-fw
+log(){ echo "$(date -Is) $*" >> "$S/check.log"; echo "$*"; }
+pi(){ ssh -o ConnectTimeout=30 -o ServerAliveInterval=15 -o BatchMode=yes "$PI" "$@"; }
+
+# 1. agent running?
+if ! flock -n "$S/lock" true; then
+    last=$(ls -1t "$S"/runs/*.jsonl 2>/dev/null | head -1)
+    age=$(( $(date +%s) - $(stat -c %Y "$last" 2>/dev/null || date +%s) ))
+    if [ "$age" -gt "$STALL_S" ]; then
+        log "agent run silent for ${age}s ($last): stopping it"
+        systemctl --user stop 'doorpi-agent@*.service'
+        notify "An agent run was silent for $((age/60)) min and was stopped. The next check will make sure the Pi is restored." "doorpi agent" 3
+    else
+        log "agent running (last output ${age}s ago)"
+    fi
+    exit 0
+fi
+
+# 2. Pi state
+state=$(pi 'tail -n 20 /var/log/wifi-calmond/health.log; echo @@@; for s in wifi-calmond usbmon-wifi smartlights; do echo "$s $(systemctl is-active $s)"; done; echo @@@; systemctl list-units --state=active --no-legend "wedge-*.service" | wc -l' 2>/dev/null)
+if [ -z "$state" ]; then
+    n=$(( $(cat "$S/unreach" 2>/dev/null || echo 0) + 1 )); echo $n > "$S/unreach"
+    log "Pi unreachable over Ethernet ($n)"
+    [ "$n" -eq 2 ] && notify "doorpi is unreachable over Ethernet for 2 hourly checks. Agents cannot fix this remotely; please check power and cable." "doorpi agent" 4
+    exit 0
+fi
+rm -f "$S/unreach"
+
+# link bad = no association or < 2 beacons/s; bad for the last 20 samples (10 min)?
+bad=$(printf '%s\n' "$state" | sed -n '1,/^@@@$/p' | grep -v '^@@@' | awk '
+  { b=0; if ($2=="assoc=none") b=1; else { split($3,a,"="); if (a[2]=="-" || a[2]+0<2) b=1 }
+    n++; nb+=b } END { print (n>=20 && nb==n) ? 1 : 0 }')
+down=$(printf '%s\n' "$state" | awk '/^@@@$/{k++; next} k==1' | grep -v ' active$' | awk '{print $1}' | tr '\n' ' ')
+experiment=$(printf '%s\n' "$state" | awk '/^@@@$/{k++; next} k==2')
+if [ "${experiment:-0}" -gt 0 ]; then
+    log "a wedge-* experiment unit is active on the Pi: no wedge/service actions this hour"
+    exit 0
+fi
+
+if [ "$bad" = 1 ]; then
+    if [ ! -f "$S/episode" ]; then
+        date -Is > "$S/episode"
+        log "stick wedged now: starting doorpi-agent@wedge"
+        systemctl --user start --no-block doorpi-agent@wedge.service
+    else
+        tries=$(( $(cat "$S/rescue" 2>/dev/null || echo 0) + 1 )); echo $tries > "$S/rescue"
+        if [ "$tries" -eq 1 ]; then
+            log "still wedged after the agent run: last-resort driver reload"
+            pi 'sudo -n sh -c "modprobe -r rtl8xxxu; sleep 3; modprobe rtl8xxxu"' >> "$S/check.log" 2>&1
+        elif [ "$tries" -eq 2 ]; then
+            log "still bad after reload: rebooting the Pi"
+            pi 'sudo -n systemctl reboot' >> "$S/check.log" 2>&1
+        elif [ "$tries" -eq 3 ]; then
+            notify "doorpi WiFi is still down after an agent run, a driver reload and a reboot. Ethernet works; agents keep trying daily." "doorpi agent" 4
+        fi
+    fi
+else
+    [ -f "$S/episode" ] && log "link healthy again"
+    rm -f "$S/episode" "$S/rescue"
+fi
+
+if [ -n "$down" ]; then
+    n=$(( $(cat "$S/svcdown" 2>/dev/null || echo 0) + 1 )); echo $n > "$S/svcdown"
+    log "services not active: $down($n)"
+    if [ "$n" -ge 2 ]; then
+        pi "sudo -n systemctl restart $down" >> "$S/check.log" 2>&1
+        notify "Restarted doorpi services that were down for 2 checks: $down" "doorpi agent" 3
+        rm -f "$S/svcdown"
+    fi
+else
+    rm -f "$S/svcdown"
+fi
+
+# 3. inbox: a reply to a request?
+if grep -q '^- ' "$REPO/agent/WAITING.md" 2>/dev/null; then
+    touch -a "$S/inbox-seen"
+    new=$(find "$HOME/doorpi-inbox" "$HOME/photodrop/uploads" \
+        "$HOME/.local/share/cloudcli-anthropic-home/.cloudcli/assets" \
+        -type f -newer "$S/inbox-seen" 2>/dev/null | head -5)
+    if [ -n "$new" ]; then
+        touch "$S/inbox-seen"
+        log "new inbox file(s): starting doorpi-agent@inbox"
+        systemctl --user start --no-block doorpi-agent@inbox.service
+    fi
+fi
+log "check done: link_bad=$bad services_down=${down:-none}"
+exit 0

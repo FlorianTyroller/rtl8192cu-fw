@@ -1,0 +1,9 @@
+[Unit]
+Description=doorpi agent weekly Opus audit -> agent/audits, push only on issues
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/homebots/doorpi-agent/doorpi-audit
+TimeoutStartSec=2h
+ExecStopPost=%h/.local/lib/homebots/unit-result-alert %N

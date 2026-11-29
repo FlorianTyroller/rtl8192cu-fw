@@ -1,0 +1,11 @@
+#!/bin/sh
+# Install/refresh the agent scripts and units from this repo (run on homesever).
+set -e
+R=$(cd "$(dirname "$0")/.." && pwd)
+L=/home/florian/.local/lib/homebots/doorpi-agent; U=/home/florian/.config/systemd/user
+mkdir -p "$L" "$U" /home/florian/.local/share/doorpi-agent /home/florian/doorpi-inbox
+for f in doorpi-agent doorpi-check doorpi-audit ask-opus; do install -m 755 "$R/bin/$f" "$L/$f"; done
+install -m 644 "$R/bin/glm-settings.json" "$L/glm-settings.json"
+for f in "$R"/systemd/*; do install -m 644 "$f" "$U/"; done
+systemctl --user daemon-reload
+echo installed

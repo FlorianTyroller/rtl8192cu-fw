@@ -1,0 +1,9 @@
+[Unit]
+Description=doorpi hourly check (no LLM): wedge -> agent run, stall guard, last-resort restore
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/lib/homebots/doorpi-agent:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/homebots/doorpi-agent/doorpi-check
+TimeoutStartSec=15min
+ExecStopPost=%h/.local/lib/homebots/unit-result-alert %N

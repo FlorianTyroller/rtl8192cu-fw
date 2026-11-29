@@ -1,0 +1,32 @@
+#!/bin/sh
+# doorpi-agent <reason>: one autonomous GLM 5.4 research run on the doorpi
+# wedge project. Serialised by a lock; no time limit (the hourly check
+# stops a run that has been silent for 2 h).
+reason=${1:-manual}
+export HOME=/home/florian
+LIB=$HOME/.local/lib/homebots/doorpi-agent
+export PATH="$LIB:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+S=$HOME/.local/share/doorpi-agent; mkdir -p "$S/runs"
+exec 9>"$S/lock"
+if ! flock -n 9; then
+    echo "$(date -Is) $reason" >> "$S/pending"     # the running agent / next run picks it up
+    echo "another run is active; queued reason '$reason'"; exit 0
+fi
+pending=$(cat "$S/pending" 2>/dev/null); rm -f "$S/pending"
+set -a; . "$HOME/.config/cloudcli/glm.env"; set +a  # z.ai: model "opus" = glm-5.4
+export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=21600000
+log="$S/runs/$(date +%Y%m%d-%H%M%S)-$reason.jsonl"
+cd "$HOME/rtl8192cu-fw" || exit 1
+prompt="You are the doorpi research agent. Run reason: $reason.
+Queued reasons from runs that could not start: ${pending:-none}.
+Time now: $(date '+%Y-%m-%d %H:%M %Z').
+Follow CLAUDE.md in this repository exactly, in particular 'How a run works',
+the hard limits, the review rules (ask-opus) and the notification rules.
+Take as long as the investigation needs. End with the end-of-run steps."
+claude -p --model opus --output-format stream-json --verbose \
+    --settings "$LIB/glm-settings.json" --permission-mode dontAsk \
+    --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" --add-dir "$HOME/doorpi-inbox" \
+    -- "$prompt" > "$log" 2>&1
+rc=$?
+echo "$(date -Is) $reason rc=$rc $log" >> "$S/runs.log"
+exit $rc

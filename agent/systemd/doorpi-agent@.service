@@ -1,0 +1,10 @@
+[Unit]
+Description=doorpi research agent run (%i) - GLM 5.4, see ~/rtl8192cu-fw/agent/README.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/rtl8192cu-fw
+Environment=PATH=%h/.local/lib/homebots/doorpi-agent:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/lib/homebots/doorpi-agent/doorpi-agent %i
+TimeoutStartSec=infinity
+ExecStopPost=%h/.local/lib/homebots/unit-result-alert %N
