@@ -276,6 +276,22 @@ verdicts are given in brackets.
   "TX-side RF state frozen in the wedge" [does not hold as stated;
   hypothesis at most].
 
+- **Router log** (main router only; it logs successful logins and
+  sign-offs, not failed attempts): the router logged the stick as
+  signed off at 00:51:00, between the logger's last healthy sample
+  (00:50:36) and its sample on the repeater (00:51:06); no further
+  successful login until the reload. On Nov 25 its sign-off time
+  (20:47:47) matches the stick's inactivity deauthentication. No other
+  router event near either onset stands out.
+- **Staged recovery (Nov 29, 15:20):** `ip link set wlan0 down/up`
+  (in rtl8xxxu: stop/start = TX pause, RX filter, RF disable/enable,
+  USB URBs; no firmware download, no calibration) did **not**
+  recover it within 3 min. 0x001D changed 21 → 41 on down and stayed
+  41. A driver reload at 15:24 recovered it within 16 s, and 0x001D
+  read 31 afterwards. n=1: the fault survives an RF disable/enable and
+  a URB reset; what the reload adds (firmware download, MAC/BB/RF
+  init tables, calibration) is not separated.
+
 Evidence (local): `~/wedge-captures/20261128-0051-wedge/` with a
 SUMMARY.md.
 
