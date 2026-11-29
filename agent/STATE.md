@@ -1,11 +1,11 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-11-29 23:00 (first agent run, manual)
+Updated: 2026-11-29 22:55 (first agent run, manual)
 
 ## Stick
 - Healthy since the driver reload on 2026-11-29 15:24. The agent did not
-  touch it (read-only all evening; last check 22:41: associated, 8.8
-  beacons/s, all three services active).
+  touch it (read-only all evening; end-of-run check 22:51: associated,
+  8.5–9.3 beacons/s, all three services active, ping via wlan0 3/3).
 - Three live wedges with the same fingerprint (Nov 10, 25, 28). Reviewed
   on Nov 29 (wedge.md, section "Nov 29"): while wedged the stick
   receives no unicast frame at all (n=1 wedge captured); every

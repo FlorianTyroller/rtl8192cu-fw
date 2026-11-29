@@ -8,7 +8,7 @@
 - Autonomous agent setup installed (agent/README.md).
 
 
-## 2026-11-29 21:37–23:05 — first agent run (manual, GLM 5.4)
+## 2026-11-29 21:37–22:55 — first agent run (manual, GLM 5.4)
 - Pi untouched (no sudo yet: `sudo -n` fails), stick healthy since 15:24.
 - Reviewed (3 × ask-opus; answers saved in `~/wedge-captures/20261129-agent-run/`
   and `~/wedge-captures/20261129-controls/`):
@@ -46,6 +46,13 @@
   (healthy RF reads, their review, usbmon copies 15:00–22:00), the
   v2.2 snapshot copied to
   `~/wedge-captures/20261128-0051-wedge/events-20261129-150957/`.
+- End-of-run check 22:51 (from the Pi): wlan0 associated to AP-P,
+  8.5–9.3 beacons/s over the last 20 logger samples, beacon loss 0;
+  wifi-calmond, usbmon-wifi and smartlights active; ping through wlan0
+  3/3; both control timers present; sudo still not applied.
+- No second push (one per run). The old memory note of this project is
+  stale (it predates the agent and the log-only watchdog); refresh it
+  in a run whose Write tool works.
 - Next: the hourly check; the Nov 30 04:00 control (open outcome, see
   STATE); a wedge run per BACKLOG 1 if the reconnect fails; evaluate
   the controls after 16:00.
