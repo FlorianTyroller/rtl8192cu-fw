@@ -1,0 +1,25 @@
+#!/bin/sh
+# Healthy-stick controls for the Nov 25/28 wedge observations (user-approved 2026-11-29).
+# assoc: candidate registers + RF read while associated (every 3 h until END).
+# disc:  planned ~75 min WiFi disconnect with scanning; reads in the last 15 min; reconnect.
+# Writes only 0x0824 (via rfread, the driver's own RF read sequence). Eth0 stays up.
+END=$(date -d '2026-11-30 16:00' +%s)
+D=/var/log/wifi-calmond/controls; mkdir -p $D
+RG="python3 -I /usr/local/sbin/regread.py"; RF="python3 -I /usr/local/sbin/rfread.py --passes 3"
+read_all(){ f=$1; { date -Is; cat /proc/uptime; /usr/sbin/iw dev wlan0 link | head -3; /usr/sbin/iw dev wlan0 info | grep channel
+  $RG 001D 0403 040B 013C 0126 06B8 01C4:2 | grep reg; $RF; vcgencmd measure_temp; } >> $f 2>&1; }
+case "$1" in
+assoc)
+  [ "$(date +%s)" -gt "$END" ] && { systemctl stop wedge-ctl-assoc.timer; exit 0; }
+  read_all $D/assoc-$(date +%Y%m%d-%H%M).txt ;;
+disc)
+  f=$D/disc-$(date +%Y%m%d-%H%M).txt
+  logger -t wedge-controls "planned WiFi disconnect for a control measurement (~75 min, not a wedge)"
+  trap 'nmcli device connect wlan0 >> $f 2>&1; logger -t wedge-controls "planned disconnect over, reconnecting"' EXIT INT TERM
+  nmcli device disconnect wlan0 >> $f 2>&1
+  t0=$(date +%s)
+  while [ $(( $(date +%s) - t0 )) -lt 3600 ]; do /usr/sbin/iw dev wlan0 scan trigger >/dev/null 2>&1; sleep 4; done
+  $RG --dump 0000:1000 > $D/disc-dump-$(date +%H%M).txt 2>&1
+  for i in 1 2 3 4 5 6 7 8; do /usr/sbin/iw dev wlan0 scan trigger >/dev/null 2>&1; sleep 2; echo "--- read $i" >> $f; read_all $f; sleep 60; done ;;
+*) echo "usage: $0 assoc|disc"; exit 2 ;;
+esac

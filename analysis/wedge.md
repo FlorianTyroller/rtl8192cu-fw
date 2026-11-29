@@ -326,6 +326,14 @@ SUMMARY.md.
   files and the health log to `/var/log/wifi-calmond/events/` once the
   link has been bad for 5 min (copy only, at most 10 events kept).
 - **usbmon capture**: unchanged.
+- **Healthy controls (Nov 29–30, user-approved, transient systemd
+  timers on the Pi, gone after a reboot):** `tools/wedge-controls`
+  reads the candidate registers and RF path A every 3 h until Nov 30
+  16:00 (`assoc`), and on Nov 30 04:00 disconnects WiFi for ~75 min
+  with continuous scanning and reads in the last 15 min (`disc`).
+  Results in `/var/log/wifi-calmond/controls/` on the Pi. First read
+  (4 min after the reload, associated, ch 11): RF 0x07 = 2AC00,
+  0x0A = 1AD81, 0x0B = 54E67 — a third healthy RF 0x07 value.
 
 ## Verdict so far
 
