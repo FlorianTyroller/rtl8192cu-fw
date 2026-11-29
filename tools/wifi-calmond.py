@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""wifi-calmond v2.1 — passive RX-health logger for RTL8188CU sticks.
+"""wifi-calmond v2.2 — passive RX-health logger for RTL8188CU sticks.
 
 RETRACTION (2026-11-12): v1.x treated all-0xFF at 0x0DA2-0x0DA9 /
 0x0FB8 as a "calibration wipe signature" and reloaded the driver on
@@ -27,6 +27,16 @@ stop arriving (and when they resume), so a real event gets an onset
 timestamp to correlate against the usbmon capture. Marker only: no
 recovery action is taken here; that stays with the ping watchdog.
 
+v2.2: onset snapshot. When the link has been bad (not associated, or
+beacons below STALL_BEACON_RATE) for SNAPSHOT_AFTER_S, it copies the
+journal from 30 min before the onset, the usbmon capture files and the
+health log into EVENTS/<onset time>/ (gzip, niced, in the background).
+Reason: on Nov 28 the authentication-retry spam rotated the whole
+journal and the 4 h usbmon archive before anyone looked, and the onset
+evidence was lost. Copies only; still no driver action. At most
+SNAPSHOT_MAX directories; when full it logs and skips (deleting
+evidence stays with the user).
+
 Runs as a systemd service. Stdlib only; requires regread.py alongside.
 """
 import os
@@ -47,6 +57,10 @@ LOG = '/var/log/wifi-calmond/health.log'
 LOG_MAX = 5 * 1024 * 1024        # rotate to .1 above this size
 STALL_BEACON_RATE = 2.0          # beacons/s; an AP sends ~10/s
 STALL_SAMPLES = 2                # consecutive low samples before the marker
+EVENTS = '/var/log/wifi-calmond/events'
+SNAPSHOT_AFTER_S = 300           # link bad this long -> snapshot the onset
+SNAPSHOT_MAX = 10
+USBMON_GLOB = '/var/log/usbmon-wifi.log /var/log/usbmon-wifi.log.1.gz /var/log/usbmon-wifi.log.2.gz'
 
 STA_FIELDS = {'beacon rx': 'beacon_rx', 'rx packets': 'rx_packets',
               'beacon loss': 'beacon_loss', 'rx drop misc': 'rx_drop',
@@ -117,6 +131,31 @@ def write_line(line):
         f.write(line + '\n')
 
 
+def snapshot(onset):
+    """Copy onset evidence to EVENTS/<onset>/ in a niced background shell."""
+    try:
+        os.makedirs(EVENTS, exist_ok=True)
+        if len(os.listdir(EVENTS)) >= SNAPSHOT_MAX:
+            log(f'onset snapshot skipped: {SNAPSHOT_MAX} event dirs present')
+            return
+        d = os.path.join(EVENTS, time.strftime('%Y%m%d-%H%M%S', time.localtime(onset)))
+        os.makedirs(d, exist_ok=True)
+    except OSError as e:
+        log(f'onset snapshot failed: {e}')
+        return
+    since = int(onset) - 1800
+    cmd = (f'cd {d} && '
+           f'journalctl --no-pager -o short-iso --since @{since} | gzip > journal.txt.gz; '
+           f'tail -n 2000 {LOG} > health-tail.txt; '
+           f'for f in {USBMON_GLOB}; do [ -f "$f" ] || continue; '
+           f'case "$f" in *.gz) cp "$f" .;; *) gzip -c "$f" > "$(basename "$f").gz";; esac; done; '
+           f'date -Is > done.txt')
+    subprocess.Popen(['nice', '-n', '19', 'sh', '-c', cmd],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log(f'link bad since {time.strftime("%H:%M:%S", time.localtime(onset))}: '
+        f'onset snapshot -> {d} (copy only, no action)')
+
+
 def main():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     log('passive RX-health logger started (no driver actions)')
@@ -124,6 +163,9 @@ def main():
     low = 0
     stalled = False
     last_hour = -1
+    bad_since = None                 # onset of the current bad-link episode
+    good_run = 0
+    snapped = False
     while True:
         t = time.time()
         sta = station()
@@ -173,6 +215,21 @@ def main():
         elif not sta:
             low = 0
             stalled = False
+
+        # onset snapshot: bad = not associated or beacons below threshold;
+        # two good samples in a row end the episode
+        good = beacon_rate != '-' and float(beacon_rate) >= STALL_BEACON_RATE
+        if good:
+            good_run += 1
+            if good_run >= 2:
+                bad_since, snapped = None, False
+        else:
+            good_run = 0
+            if bad_since is None:
+                bad_since = t
+            if not snapped and t - bad_since >= SNAPSHOT_AFTER_S:
+                snapped = True
+                snapshot(bad_since)
 
         hour = time.localtime().tm_hour
         if hour != last_hour:

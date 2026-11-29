@@ -238,6 +238,47 @@ Observations from one event (n=1); nothing here is a cause.
 Evidence (local, not in the repo): `~/wedge-captures/20261125-2047-wedge/` and `~/wedge-captures/20261126-controls/`
 with a SUMMARY.md.
 
+## The Nov 28 event: third live-wedged specimen (root cause open)
+
+Observations (n=1 event unless stated); nothing here is a cause. An
+independent reviewer checked the RF items against the raw files; its
+verdicts are given in brackets.
+
+- **Onset 00:51** (passive logger only: the authentication-retry spam
+  rotated the whole journal, and usbmon keeps ~4 h, so the onset
+  journal and USB capture are lost). At 00:50:36 the stick was on AP-P
+  at 8.0 beacons/s (normal ~9); at 00:51:06 it was briefly on one of the repeaters at
+  −62 dBm; from 00:51:36 on it was never associated again. Unlike
+  Nov 25, there was no inactivity deauthentication to see (no journal).
+- **Interrogated after ~62 h, still wedged** (Nov 29 15:02): same
+  fingerprint as Nov 25 — 8051 heartbeat alive, mailbox idle, TX not
+  paused, RX filters open; receive works (scan lists AP-P at −32 dBm
+  and neighbours); every authentication goes unanswered; netdev
+  counters frozen.
+- **Registers:** 0x06B8 reads 00 here, so it no longer separates
+  wedged from healthy. 0x001D (byte 1 of REG_RSV_CTRL, bit 4
+  unnamed) reads 21 in all three wedges (Nov 10, 25, 28) and 31 in
+  every healthy dump. No healthy dump exists at long uptime or after a
+  long disconnect, which is the confound that removed 0x0403/0x040B.
+- **RF (path A):** RF 0x07 (RF6052_REG_GAIN_TX) reads 4A400 in both
+  RF-read wedges (channel 11 on Nov 25, channel 1 now), and 4C000 /
+  2A800 in the two healthy reads [numbers hold; as a wedge marker:
+  cannot tell — n=2 against one read per healthy state, and the
+  controls were 1 h after a reload and only 2 min disconnected]. RF
+  0x0A/0x0B on the wedged stick at channel 1 match the healthy
+  channel-11 values [does not hold as "not following the channel":
+  channel and scan activity are confounded in the only channel-1
+  control, and RF 0x25/0x29/0x2D/0x2E do follow the channel in both
+  wedges]. RF 0x18 upper bits differ (F4401) in this wedge only
+  [n=1]. The driver writes neither 0x07, 0x0A nor 0x0B at runtime
+  (usbmon: only RF 0x18 via 0x0840), but 0x0A/0x0B read back values
+  the driver never wrote, so something on the chip changes them.
+  "TX-side RF state frozen in the wedge" [does not hold as stated;
+  hypothesis at most].
+
+Evidence (local): `~/wedge-captures/20261128-0051-wedge/` with a
+SUMMARY.md.
+
 ## Current monitoring
 
 - **Watchdog** (`wifi-watchdog`, every minute): gateway ping pinned to
@@ -256,7 +297,7 @@ with a SUMMARY.md.
   2026-11-25 (`arp_ignore=1`, `arp_announce=2`); verified from another
   LAN host. Any "reachable from outside" observation made while the
   cable was in (since Nov 9) did not test the WiFi path.
-- **Passive logger** (`tools/wifi-calmond.py` v2.1, every 30 s, never
+- **Passive logger** (`tools/wifi-calmond.py` v2.2, every 30 s, never
   touches the driver): logs mac80211 station statistics — beacon-rx
   rate, rx-packet rate, beacon loss, signal — plus the two PHY error
   counters and the 8051 heartbeat. The station statistics do not
@@ -264,7 +305,10 @@ with a SUMMARY.md.
   informative only for the first hour after a (re)load and are logged
   as `SAT` afterwards. It writes a syslog marker when the stick is
   associated but beacons stop arriving, to timestamp the onset of a
-  real event against the usbmon capture.
+  real event against the usbmon capture. Since v2.2 (2026-11-29) it
+  also copies the journal from 30 min before an onset, the usbmon
+  files and the health log to `/var/log/wifi-calmond/events/` once the
+  link has been bad for 5 min (copy only, at most 10 events kept).
 - **usbmon capture**: unchanged.
 
 ## Verdict so far
@@ -287,11 +331,14 @@ with a SUMMARY.md.
 
 ## Open items
 
-- **Nov 25 follow-ups:** healthy RF baseline and the disconnected/
-  scanning control were taken on Nov 26 (see the Nov 25 section). Left:
-  repeat the register and RF reads on the next wedge (do 0x06B8,
-  0x001D, RF 0x07 recur?), and if possible capture a healthy dump at
-  the same uptime as the wedged one. No sniffer is available for now.
+- **Controls for 0x001D and RF 0x07/0x0A/0x0B** (from the review):
+  healthy reads repeated every few minutes at the same uptime as the
+  wedges; a healthy stick disconnected and retrying for ≥1 h, read on
+  channels 1 and 11; a healthy associated read on channel 1. RF reads
+  on a healthy stick need the user's OK. RF 0x07 = 4A400 means
+  something only if it never appears in these controls.
+- **Router log** for each onset (all three APs), since the stick's own
+  onset evidence was lost on Nov 28.
 - **Staged recovery on the next real wedge.** Give `regread.py` a
   write path and, instead of reloading, try in order: baseband reset,
   recalibration, firmware re-download — and record which step revives
