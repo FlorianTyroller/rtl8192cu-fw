@@ -43,7 +43,15 @@ def read32(fd, reg):
     return int.from_bytes(d, 'little')
 
 
+# Hard limit (project rules): the eFuse / EEPROM registers are never written by any tool.
+# REG_EFUSE_CTRL 0x0030 and REG_EFUSE_TEST 0x0034, REG_EFUSE_ACCESS 0x00cf (rtl8xxxu_regs.h).
+NEVER_WRITE = tuple(range(0x0030, 0x0038)) + (0x00cf,)
+
+
 def write32(fd, reg, val):
+    """One 32-bit MAC register write. Refuses the eFuse/EEPROM registers."""
+    if any(reg <= a < reg + 4 for a in NEVER_WRITE):
+        raise PermissionError('rfread never writes 0x0030-0x0037 or 0x00cf (eFuse/EEPROM)')
     data = ctypes.create_string_buffer(val.to_bytes(4, 'little'), 4)
     ct = regread.CtrlTransfer(0x40, 0x05, reg, 0, 4, 2000, ctypes.addressof(data))
     fcntl.ioctl(fd, regread.REQ_NEW, ct)

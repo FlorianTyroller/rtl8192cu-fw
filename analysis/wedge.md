@@ -6,10 +6,15 @@ redirect_from:
 
 # The wedge investigation
 
-> **Status (2026-11-12): root cause OPEN.** One real RX wedge was
-> interrogated live (Nov 10 06:53): 8051 alive, H2C answering, TX not
-> paused, MAC init registers intact, receive path dead, driver reload
-> revives it. *Why* the receive path died is not known.
+> **Status (2026-11-29): root cause OPEN.** Three live wedges were
+> interrogated (Nov 10, 25, 28): 8051 alive, H2C answering, TX not
+> paused, MAC init registers intact; driver reload revives the stick.
+> In two of them reception worked except that no authentication was
+> ever answered. New on Nov 29, from the USB capture: while wedged the
+> stick receives no unicast frame at all (n=1 wedge captured), and
+> right after a reload unicast frames follow every answered probe
+> request. *Why* is not known; see "Nov 29: the USB captures and the
+> journals".
 >
 > **A root cause published here on Nov 10 ("calibration register
 > wipe") was wrong and is retracted.** The registers it was built on
@@ -195,7 +200,8 @@ Observations from one event (n=1); nothing here is a cause.
   driver reload at 00:20 recovered it on the first authentication.
 - **Before the onset:** the median beacon rate fell from 8.7/s
   (16:00–19:00) to 7.4/s (19:00) and 6.8/s (20:00). Whether this is a
-  precursor is untested.
+  precursor is untested. [2026-11-29: tested against the other seven known
+  onsets — not a precursor, see the Nov 29 section.]
 - **8051 side, as on Nov 10:** heartbeat toggling, mailbox idle, TX not
   paused, RX filters open.
 - **Unlike Nov 10, receive worked:** scans listed 8 BSSs with plausible
@@ -233,7 +239,9 @@ Observations from one event (n=1); nothing here is a cause.
   differs in the healthy scanning control (2A800, taken on channel 1),
   so it varies with state on its own. One wedged reading; not a
   candidate until it is seen again in a wedge and its healthy range is
-  known.
+  known. [2026-11-29: it was seen in the second wedge and then, at
+  21:17 that day, on the healthy stick — dropped, see the Nov 28
+  section.]
 
 Evidence (local, not in the repo): `~/wedge-captures/20261125-2047-wedge/` and `~/wedge-captures/20261126-controls/`
 with a SUMMARY.md.
@@ -245,11 +253,15 @@ independent reviewer checked the RF items against the raw files; its
 verdicts are given in brackets.
 
 - **Onset 00:51** (passive logger only: the authentication-retry spam
-  rotated the whole journal, and usbmon keeps ~4 h, so the onset
+  rotated the whole journal, and usbmon keeps only hours, so the onset
   journal and USB capture are lost). At 00:50:36 the stick was on AP-P
-  at 8.0 beacons/s (normal ~9); at 00:51:06 it was briefly on one of the repeaters at
-  −62 dBm; from 00:51:36 on it was never associated again. Unlike
-  Nov 25, there was no inactivity deauthentication to see (no journal).
+  at 8.0 beacons/s (normal ~9); at 00:51:06 the logger showed a
+  station entry for one of the repeaters at −62 dBm; from 00:51:36 on
+  it was never associated again. [Corrected 2026-11-29: `assoc=` in the
+  health log only means that a station entry exists, i.e. that an
+  attempt is in progress; it does not show an association with the
+  repeater.] Unlike Nov 25, there was no inactivity deauthentication
+  to see (no journal).
 - **Interrogated after ~62 h, still wedged** (Nov 29 15:02): same
   fingerprint as Nov 25 — 8051 heartbeat alive, mailbox idle, TX not
   paused, RX filters open; receive works (scan lists AP-P at −32 dBm
@@ -260,21 +272,26 @@ verdicts are given in brackets.
   unnamed) reads 21 in all three wedges (Nov 10, 25, 28) and 31 in
   every healthy dump. No healthy dump exists at long uptime or after a
   long disconnect, which is the confound that removed 0x0403/0x040B.
-- **RF (path A):** RF 0x07 (RF6052_REG_GAIN_TX) reads 4A400 in both
-  RF-read wedges (channel 11 on Nov 25, channel 1 now), and 4C000 /
-  2A800 in the two healthy reads [numbers hold; as a wedge marker:
-  cannot tell — n=2 against one read per healthy state, and the
-  controls were 1 h after a reload and only 2 min disconnected]. RF
-  0x0A/0x0B on the wedged stick at channel 1 match the healthy
-  channel-11 values [does not hold as "not following the channel":
-  channel and scan activity are confounded in the only channel-1
-  control, and RF 0x25/0x29/0x2D/0x2E do follow the channel in both
-  wedges]. RF 0x18 upper bits differ (F4401) in this wedge only
-  [n=1]. The driver writes neither 0x07, 0x0A nor 0x0B at runtime
-  (usbmon: only RF 0x18 via 0x0840), but 0x0A/0x0B read back values
-  the driver never wrote, so something on the chip changes them.
-  "TX-side RF state frozen in the wedge" [does not hold as stated;
-  hypothesis at most].
+- **RF (path A) — candidates dropped 2026-11-29.** [Original wording:
+  RF 0x07 (RF6052_REG_GAIN_TX) reads 4A400 in both RF-read wedges,
+  and 4C000 / 2A800 in the two healthy reads; RF 0x0A/0x0B on the
+  wedged stick matched the healthy channel-11 values; "TX-side RF
+  state frozen in the wedge" was called a hypothesis at most.] The
+  healthy controls of Nov 29 ended this: the same healthy stick,
+  associated and with no reload or disconnect, read (0x07, 0x0A, 0x0B)
+  = (2AC00, 1AD81, 54E67) at 15:28, (2A800, 1AD91, 54E67) at 18:17 and
+  **(4A400, 1ADB1, 54667) at 21:17** — at 21:17 exactly the wedged
+  triple. RF 0x0A and RF 0x0B are `RF6052_REG_TXBIAS_G` and
+  `RF6052_REG_TXPA_AG` (rtl8xxxu_regs.h); all three change on a
+  healthy stick within hours, so their values do not separate wedged
+  from healthy (n=3 healthy reads, n=2 control reads; independent
+  review: "holds as an observation, not a general rule"). Why they move
+  is unknown; the driver writes none of them at runtime. RF 0x18
+  (`RF6052_REG_MODE_AG`): the F4401 of the Nov 28 wedge is simply the
+  driver's own value for channel 1 (written through 0x0840,
+  `REG_FPGA0_XA_LSSI_PARM`, with the RF address in bits 20–27), and
+  bits 12–14 of that register changed between healthy reads too
+  (0740B at 15:28 and 18:17, 0040B at 21:17).
 
 - **Router log** (main router only; it logs successful logins and
   sign-offs, not failed attempts): the router logged the stick as
@@ -294,6 +311,101 @@ verdicts are given in brackets.
 
 Evidence (local): `~/wedge-captures/20261128-0051-wedge/` with a
 SUMMARY.md.
+
+## Nov 29: the USB captures and the journals (observations)
+
+Everything here is an observation with its n. An independent reviewer
+rebuilt each statement from the raw files (three reviews of 2026-11-29)
+and corrected the first wording of several; the corrections are worked
+in. No cause is claimed.
+
+**While wedged, the stick receives no unicast frame.** The usbmon
+capture keeps the first 32 bytes of every USB transfer: for a received
+frame that is the whole RX descriptor (`struct rtl8xxxu_rxdesc16` in
+`rtl8xxxu.h`) and none of the 802.11 header. Its `bc` and `mc` bits
+(bits 31 and 30 of the second dword) still sort every frame. In the
+capture of 2026-11-29 14:00–15:00 (wedged since Nov 28 00:51) the stick
+sent 2,382 probe requests and received 30,643 frames, all broadcast or
+multicast, **0 unicast**. In the next file, from 15:00:29 until the
+reload that began at 15:24:27 (including the `ip link` down/up of
+15:20): 954 probe requests, 11,627 frames received, again 0 unicast.
+Right after the reload, in the same unassociated scanning state,
+unicast frames followed the probe requests on channels 1, 2, 3 and 11
+(5–23 ms later; the replies on 2 and 3 carry the sequence numbers of
+the channel-1 APs), and the authentication exchange went through:
+TX 128 bytes, RX 128 unicast, TX 64, RX 64, then association. n=1 wedge
+captured, n=1 reload. Four later files while associated (background
+scans every 5 min) show 181–234 probe requests and 65–83 unicast frames
+within 40 ms of a probe each; that is a different state, not a control.
+The capture cannot tell two explanations apart: the stick's frames
+never reach the air or are undecodable, or the unicast answers are
+dropped inside the stick. That no access point answered while
+neighbouring APs answered at once after the reload argues against the
+APs blocking this station.
+
+**Every beacon-loss disconnect in the logs ended in unanswered
+authentication until a reload.** In the journals of 2026-11-12 to
+11-26, six disconnects were preceded by a `CTRL-EVENT-BEACON-LOSS`
+three seconds earlier (all `CTRL-EVENT-DISCONNECTED reason=4
+locally_generated=1`, 118–815 min after the previous driver reload).
+In five of them 8–12 `send auth` attempts followed and none was
+answered before the watchdog reloaded the driver 176–209 s after the
+disconnect; the first attempt after the reload succeeded in each. The
+sixth was reloaded in the same second. None of the 404 other episodes
+had a beacon loss in the two minutes before it. None of the six could
+show recovery without a reload, because the watchdog of that era always
+reloaded; in the log-only era the two onsets (Nov 25, Nov 28) did not
+recover in 3.5 h and 62 h. Not tested: whether a deliberate disconnect
+on a long-loaded driver ends the same way.
+
+**Nov 25, when traffic stopped.** The watchdog's gateway pings through
+wlan0 ran every 60–90 s. No run failed between 18:00:03 (first line of
+that day's journal copy) and 20:46:26. The run that started at 20:47:45
+failed, the AP's deauthentication arrived at 20:47:47, and the first
+unanswered authentication was sent in the same second. Whether the
+pings were already lost before the deauthentication cannot be decided at
+this resolution. The reduced beacon rate of the hours before (next
+paragraph) did not stop the stick's own traffic.
+
+**Beacon rate before onsets is not a precursor.** Passive logger, one
+sample per 30 s, 2026-11-12 to 11-29: in 249 hours that were entirely
+associated to AP-P the hourly median beacon rate was 7.4–9.2/s (1st to
+99th percentile 8.6–9.2). Before the Nov 25 20:47 onset it was 7.4/s in
+the hour before, with a low tenth percentile already two hours earlier;
+before the other seven known onsets (the six beacon-loss disconnects
+and Nov 28) it was 8.8–9.1/s. Brief dips occur at other times without
+any onset. Whether the Nov 25 dip was the AP or the stick cannot be
+told without a second receiver.
+
+**Hypotheses (untested):** the wedge is a state that appears between
+the last good traffic and the first authentication attempt after a
+disconnect: either the stick's transmissions are then no longer
+answered, or unicast answers no longer reach the host. It may depend on
+the time since the driver was loaded (the six episodes above are
+118 min or more after a reload; reconnection at once was only seen
+right after one). Wrong if deliberate disconnect/reconnect cycles
+succeed after hours of uptime, or if unicast frames arrive on a wedged
+stick once the MAC's own-address filter is bypassed (`RCR_ACCEPT_AP`,
+bit 0 of `REG_RCR`, rtl8xxxu_regs.h).
+
+Tool notes from this evening, so they are not rediscovered:
+
+- usbmon text stamps wrap every 4096 s. Unwrapping them as 32-bit
+  microseconds invents a gap of 199 s per file and stretches every span
+  by 3.3 min; the captures themselves are continuous.
+- `tools/scanstats.py` and `usbstats.py` count frames by class,
+  `tools/episodes.py` lists disconnect episodes, `tools/healthstats.py`
+  the beacon statistics. `tools/regwrite.py` is the register write path
+  (refuses the eFuse/EEPROM registers in code and logs every write; so
+  far never used on hardware).
+- The AP advertises PSK and SAE (RSN element of its probe response);
+  the exchange sizes after the reload (128, 128, 64, 64 bytes) are
+  those of SAE commit and confirm frames, inferred from lengths only.
+
+Evidence (local): `~/wedge-captures/20261129-agent-run/` (scan
+statistics, reload transition, episode table, beacon statistics, the
+three reviews) and `~/wedge-captures/20261129-controls/` (the healthy
+RF reads with their review).
 
 ## Current monitoring
 
@@ -325,7 +437,12 @@ SUMMARY.md.
   also copies the journal from 30 min before an onset, the usbmon
   files and the health log to `/var/log/wifi-calmond/events/` once the
   link has been bad for 5 min (copy only, at most 10 events kept).
-- **usbmon capture**: unchanged.
+- **usbmon capture**: `cat /sys/kernel/debug/usb/usbmon/1u` appended to
+  `/var/log/usbmon-wifi.log`, rotated every 15 min by `usbmon-rotate`
+  when the file is above 20 MB; 8 rotated files are kept (60–90 min of
+  capture each on Nov 29). Only the first 32 bytes of each transfer are
+  recorded: the RX descriptor without the frame header, the TX
+  descriptor without the frame.
 - **Healthy controls (Nov 29–30, user-approved, transient systemd
   timers on the Pi, gone after a reboot):** `tools/wedge-controls`
   reads the candidate registers and RF path A every 3 h until Nov 30
@@ -333,7 +450,9 @@ SUMMARY.md.
   with continuous scanning and reads in the last 15 min (`disc`).
   Results in `/var/log/wifi-calmond/controls/` on the Pi. First read
   (4 min after the reload, associated, ch 11): RF 0x07 = 2AC00,
-  0x0A = 1AD81, 0x0B = 54E67 — a third healthy RF 0x07 value.
+  0x0A = 1AD81, 0x0B = 54E67 — a third healthy RF 0x07 value. The reads
+  at 18:17 and 21:17 gave (2A800, 1AD91, 54E67) and (4A400, 1ADB1,
+  54667); 0x001D was 31 in all three.
 
 ## Verdict so far
 
@@ -341,6 +460,14 @@ SUMMARY.md.
   **mechanism unknown**. The 8051-side suspects that were checked are
   eliminated (see the fingerprint table); nothing is established about
   baseband, RF, or the driver.
+- Three live wedges now share the fingerprint. In the two with working
+  reception (Nov 25, 28) nothing unicast reached the host in the USB
+  capture of Nov 29 — no probe response, no authentication answer
+  (n=1 wedge captured). Which side fails, transmissions not answered or
+  answers dropped in the stick, is not known.
+- Re-authentication failed after every beacon-loss disconnect in the
+  logs (6 of 6) until a reload; after a reload the first attempt is
+  answered.
 - "Reload recovers it" does **not** show the fault is in the firmware:
   a reload also resets the baseband and RF and reruns calibration.
 - The Nov 7–9 zombie phase (2.5 days externally unreachable while
@@ -355,24 +482,32 @@ SUMMARY.md.
 
 ## Open items
 
-- **Controls for 0x001D and RF 0x07/0x0A/0x0B** (from the review):
-  healthy reads repeated every few minutes at the same uptime as the
-  wedges; a healthy stick disconnected and retrying for ≥1 h, read on
-  channels 1 and 11; a healthy associated read on channel 1. RF reads
-  on a healthy stick need the user's OK. RF 0x07 = 4A400 means
-  something only if it never appears in these controls.
+- **Controls for 0x001D** (21 in all three wedges, 31 in every healthy
+  read so far, up to 6 h of uptime): still missing at long uptime and
+  after a long disconnect (running until 2026-11-30 16:00). The RF
+  candidates 0x07/0x0A/0x0B are dropped (Nov 28 section).
 - **Router log** for each onset (all three APs), since the stick's own
   onset evidence was lost on Nov 28.
-- **Staged recovery on the next real wedge.** Give `regread.py` a
-  write path and, instead of reloading, try in order: baseband reset,
-  recalibration, firmware re-download — and record which step revives
-  RX. This is the experiment that separates firmware from PHY/driver.
+- **On the next real wedge** (playbook in `agent/BACKLOG.md`):
+  evidence first, then with `tools/regwrite.py` write 0x001D = 0x31
+  (the healthy value) and, if that changes nothing, keep `RCR_ACCEPT_AP`
+  set across the driver's own writes (`tools/rcrwatch.py`); reload last.
+  Neither tool has touched hardware yet.
+- **A second receiver** on the AP's channel during a wedge (an ESP32 in
+  promiscuous mode, or another adapter in monitor mode): do the stick's
+  probe and authentication frames go out, and do the APs answer? The
+  USB capture cannot tell.
+- **Deliberate disconnect and reconnect at several uptimes** (about
+  10 min, 1 h, 6 h and 14 h after a reload; several cycles each, same
+  script, similar hour, watchdog log-only): does re-authentication fail
+  once the driver has been loaded for hours? A local disconnect is not
+  the same event as a beacon loss or an AP deauthentication.
 - **A control.** Second stick on the same Pi, or this stick on another
   host. Cheapest way to split stick / host / environment.
 - **Driver as suspect.** The saturating counters show rtl8xxxu does
   not service the PHY error counters on this chip; check what gain /
   false-alarm adaptation it does at all compared with rtlwifi.
-- **RF registers** were never dumped (only MAC and baseband).
+- RF registers: dumped since 2026-11-25 (`tools/rfread.py`).
 - **Smaller diffs dismissed without a baseline**: 0x0C14/0x0C80 (IQ
   imbalance results) and the 0x0E9x block differ wedged vs healthy and
   were called "per-run variance" with no measurement of that variance.

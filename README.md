@@ -41,14 +41,16 @@ Published are only analysis, annotations, and code (see
 - All seven active interrupt sources are named. The TX power/queue
   state engine, power-save engine, and both halves of rate adaptation
   are decoded.
-- **The wedge: one live event fully fingerprinted, root cause open**
-  (see [wedge.md](analysis/wedge.md)): during a real RX failure the
-  8051 stayed alive, H2C kept answering, TXPAUSE stayed clear, and a
-  driver reload revived it in seconds. A claimed root cause
-  ("calibration register wipe") was published and then retracted after
-  external review — the registers were saturating PHY error counters.
-  Errata kept; the hunt continues with a passive RX-health logger
-  (beacon and packet rates; no automatic action on register values).
+- **The wedge: three live events fingerprinted, root cause open**
+  (see [wedge.md](analysis/wedge.md)): while the stick is wedged the
+  8051 stays alive, H2C keeps answering, TXPAUSE stays clear, and only
+  a driver reload revives it. The USB capture of 2026-11-29 showed a
+  wedged stick receiving no unicast frame at all (no probe response, no
+  authentication answer), while a freshly reloaded one is answered at
+  once. A claimed root cause ("calibration register wipe") was
+  published and then retracted after external review — the registers
+  were saturating PHY error counters. Errata kept; the hunt continues
+  with a passive RX-health logger and an autonomous research agent.
 
 ## Quick start
 

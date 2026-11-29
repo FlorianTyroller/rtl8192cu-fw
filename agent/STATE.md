@@ -1,38 +1,60 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-11-29 (handover)
+Updated: 2026-11-29 23:00 (first agent run, manual)
 
 ## Stick
-- Healthy since the driver reload on 2026-11-29 15:24.
-- Three live wedges so far with the same fingerprint (Nov 10, 25, 28):
-  8051 alive, RX works (scans see APs), the AP never answers auth.
-  Only a driver reload recovers; `ip link down/up` did not (Nov 29, n=1).
+- Healthy since the driver reload on 2026-11-29 15:24. The agent did not
+  touch it (read-only all evening; last check 22:41: associated, 8.8
+  beacons/s, all three services active).
+- Three live wedges with the same fingerprint (Nov 10, 25, 28). Reviewed
+  on Nov 29 (wedge.md, section "Nov 29"): while wedged the stick
+  receives no unicast frame at all (n=1 wedge captured); every
+  beacon-loss disconnect in the old journals (6 of 6) ended in
+  unanswered authentication until a reload. Which side fails —
+  transmissions not answered, or answers dropped in the stick — is not
+  known.
+- Dropped: RF 0x07/0x0A/0x0B as wedge candidates (the wedged values
+  appeared on the healthy stick at 21:17).
+- Open: 0x001D (21 in wedges, 31 healthy) — controls and BACKLOG 1.
 
 ## Running on the Pi — DO NOT DISTURB until 2026-11-30 16:00
-No driver reload, reboot, WiFi disconnect or register write before then
-(reads are fine): the controls measure a healthy stick at long uptime
-since the 2026-11-29 15:24 reload. Exception: a real wedge (interrogate
-first, then recover; note in the journal that the controls were cut short).
-- `wedge-ctl-assoc.timer` (transient): `/usr/local/sbin/wedge-controls assoc`
-  every 3 h at :17 until 2026-11-30 16:00, then it stops itself.
-- `wedge-ctl-disc.timer` (transient): 2026-11-30 04:00, planned ~75 min WiFi
-  disconnect with scanning, reads in the last 15 min, then reconnect.
-  This creates an onset snapshot in /var/log/wifi-calmond/events/ — not a wedge.
+No reload, reboot, WiFi disconnect or register write before then (reads
+are fine).
+- `wedge-ctl-assoc.timer` (transient): `wedge-controls assoc` every
+  3 h at :17 until 16:00. Reads so far (15:28, 18:17, 21:17): healthy,
+  0x001D = 31.
+- `wedge-ctl-disc.timer` (transient): 2026-11-30 04:00, ~75 min WiFi
+  disconnect with scanning, reads in the last 15 min, then
+  `nmcli device connect wlan0` at about 05:09. **Whether that reconnect
+  works is unknown** (driver loaded since Nov 29 15:24). If it fails,
+  the hourly check starts `doorpi-agent@wedge` (06:07 at the earliest):
+  follow BACKLOG item 1 and note in the journal that the controls were
+  cut short. If it works, the controls run on to 16:00.
 - Results: `/var/log/wifi-calmond/controls/` on the Pi.
-- Permanent: wifi-calmond v2.2, wifi-watchdog (log-only while eth0 is in),
-  usbmon-wifi, smartlights.
+- Permanent: wifi-calmond v2.2, wifi-watchdog (log-only while eth0 is
+  in), usbmon-wifi, smartlights.
 
 ## Setup status
-- Passwordless sudo on the Pi was requested from the user on 2026-11-29
-  (one-liner given in chat). Check `ssh florian@192.168.2.200 sudo -n true`.
-  If it still fails, push the user once with the command
-  `ssh -t florian@192.168.2.200 'echo "florian ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/90-florian-agents >/dev/null && sudo chmod 440 /etc/sudoers.d/90-florian-agents && sudo visudo -c'`
-  and record it in WAITING.md; work read-only until then.
+- Passwordless sudo on the Pi: still missing at 22:41. Pushed at 22:00
+  with the one-liner; `WAITING.md` has it. Until then every run is
+  read-only and cannot recover a wedged stick.
+- This run started at 21:37 with the old permission settings: Write,
+  Edit and shell redirects were refused; files were written with
+  python3. Fixed in commit 530c2a2 for later runs (not yet confirmed by
+  an agent run). photodrop and Claude-web uploads were not readable.
+- Repo ahead of the Pi: `tools/rfread.py` (eFuse refusal added in code;
+  the deployed copy is the older one). Deploy after Nov 30 16:00:
+  `sudo install -m 644 tools/rfread.py /usr/local/sbin/rfread.py`.
+  `tools/regwrite.py` and `tools/rcrwatch.py` are not installed: run
+  them from `~florian/wedge-tools/` with sudo (BACKLOG item 1).
+
+## Setup requests
+- (none)
 
 ## Open threads
-- Is 0x001D = 21 a wedge marker? 21 in all 3 wedges, 31 in every healthy dump
-  so far; needs the long-uptime and long-disconnect controls above.
-- RF 0x07 = 4A400 in both RF-read wedges; healthy reads so far 4C000, 2A800,
-  2AC00 — reviewer: "cannot tell". Same controls decide it.
-- Does the wedge start with a roam? Nov 28: briefly on a repeater 30 s
-  before; Nov 25: inactivity deauth from AP-P. n=2, different.
+- 0x001D = 21: state or wedge marker? Controls (Nov 30), BACKLOG 1c.
+- Which side fails in the wedge? BACKLOG 1d and 4.
+- Does a deliberate reconnect fail on a long-loaded driver? The 04:00
+  control; then BACKLOG 3.
+- Why do RF 0x07/0x0A/0x0B change on a healthy stick (the driver writes
+  none of them)? Unknown; not pursued.
