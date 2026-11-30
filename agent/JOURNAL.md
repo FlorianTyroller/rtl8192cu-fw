@@ -120,3 +120,60 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - Next: after 16:00 — write the wedged values into the healthy stick and
   back, provoke a beacon loss and an AP deauth, start healthy dumps every
   3 h; then part 2 of this entry.
+
+## 2026-11-30 10:15–11:05 — daily run (GLM 5.4), part 2
+- **No register was written in this run, and nothing was provoked.** The
+  plan of part 1 (writes and provoked link events after 16:00) was dropped:
+  - The Nov 10 capture `20261110-recovery-blips.gz` (saved 00:12:54) is a
+    working link — data both ways — with 0x00000400 / 0x01802809 at its only
+    writes to 0x0884 / 0x0E08.
+  - The six Nov 25 capture files chain into one capture of 26,206 s
+    (anchored by the deauth frame at +3758.7 s of the third file ↔ journal
+    20:47:47). From about 16:48 until the onset — 3 h 59 min — the driver
+    read back 0x00000400 and 0x0180280B at all 1,376 / 1,377 writes, while
+    the stick was associated, lightly loaded, with working pings.
+  So the "wedged values" are not specific to the wedge. What the archives
+  cannot show is *when* they change in a healthy session and what the link
+  does from then on; the watcher can, if the stick is left alone. BACKLOG 2.
+- Reviews 2 and 3 (10:41 and 10:49; saved in the capture dir):
+  - C12 partly holds: my traffic ranges included the scan bin, and
+    "0x01802809 is the value of every wedged dump" is wrong (Nov 10 only).
+  - C13 cannot tell: the load time of that Nov 6–10 session has no
+    surviving log.
+  - C14 does not hold as worded: "the values follow the age of the session"
+    is confounded — every old session had also had a fault.
+  - C15 holds (one continuous capture, start about 16:45).
+  - C16 partly holds: a write count that ran past the onset, two ranges,
+    and a wrong reload time (I took 01:16:54; the journal shows another
+    reload with firmware at 02:38:25, so the session was at most 14.2 h old).
+  - C17: "present 3 h 59 min before the onset with the link working" holds
+    (n=1); "15.5 h old" does not hold; "not specific to the wedge" cannot
+    tell — the data also fit an early stage of the fault. Published in the
+    reviewer's wording.
+- Also corrected from review 1's pointer: the dump of 09:01 is 17.6 h after
+  the load (I had 16.6 h).
+- Firmware reading (not published, BACKLOG 9): routines at 0x7C4A/0x7C50
+  and 0x7D42 pause TX, save and rewrite four TX/RX path registers and set
+  bits in REG_SPS0_CTRL; the firmware switches the RF front end itself.
+- Deployed: `wifi-regdump.timer` (healthy snapshot every 3 h from 12:27);
+  `exp-rxblind.sh`, `exp-txstarve.sh`, `exp-regval.sh`, `linkmon.sh`
+  installed on the Pi, never run; ESP32 sniffer firmware and collector
+  written, unbuilt (setup request in STATE.md); memory notes refreshed.
+- My mistakes in part 2, for the record: the wrong reload time above; a
+  wrong age (16.6 h); "the values of every wedged dump" for a Nov 10
+  value; I had all but decided the registers mark session age before the
+  reviewer showed the confound; and the evening's write experiments were
+  planned and half prepared before the Nov 10 capture showed they would
+  have spoiled the better observation.
+- End-of-run check 10:56 (from the Pi): wlan0 associated on channel 11 at
+  -44 dBm, 7.6–10.2 beacons/s over the last six samples, beacon loss 0;
+  wifi-calmond, usbmon-wifi, smartlights and wifi-regwatch active; ping
+  through wlan0 3/3; no wedge-* unit active; no register write ever made
+  (`/var/log/wifi-regwrite.log` does not exist). Watcher log 09:16–10:56
+  (42 lines): only RCR moved.
+- One push at about 11:10 (reconnect result; registers read four hours
+  before a wedge; stick stays untouched until the next wedge or Dec 1
+  16:00).
+- Next: BACKLOG 2 — read markers.log, the snapshots and the journal of the
+  healthy session; then a wedge run if one happened, else items 3 and 4
+  from 2026-12-01 16:00.

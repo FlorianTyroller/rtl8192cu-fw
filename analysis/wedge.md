@@ -22,8 +22,11 @@ redirect_from:
 > not reproduce the failure. 0x001D, the last register candidate, reads
 > the "wedged" value on the healthy stick too. Two registers that the
 > driver writes only when it is loaded (0x0884, 0x0E08) read other
-> values in every wedged dump and the driver's values in every healthy
-> one; what changes them, when, and whether it matters is not known.
+> values in every wedged dump — and, on Nov 25, for four hours before
+> the wedge while the link still worked. Today's healthy session still
+> reads the driver's values at 19 h. What changes them, and whether
+> they come with the fault, before it, or independently of it, is not
+> known; a read-only watcher on the Pi now records every change.
 >
 > **A root cause published here on Nov 10 ("calibration register
 > wipe") was wrong and is retracted.** The registers it was built on
@@ -211,6 +214,11 @@ Observations from one event (n=1); nothing here is a cause.
   (16:00–19:00) to 7.4/s (19:00) and 6.8/s (20:00). Whether this is a
   precursor is untested. [2026-11-29: tested against the other seven known
   onsets — not a precursor, see the Nov 29 section.]
+- **Before the onset, in the saved capture** [added 2026-11-30]: from
+  about 16:48 until 20:47:47 the driver read 0x00000400 at 0x0884 and
+  0x0180280B at 0x0E08 — the values of the wedged dumps below — at
+  every write, while the stick was associated and lightly loaded. See
+  the Nov 30 section.
 - **8051 side, as on Nov 10:** heartbeat toggling, mailbox idle, TX not
   paused, RX filters open.
 - **Unlike Nov 10, receive worked:** scans listed 8 BSSs with plausible
@@ -285,7 +293,7 @@ verdicts are given in brackets.
   unnamed) reads 21 in all three wedges (Nov 10, 25, 28) and 31 in
   every healthy dump. No healthy dump exists at long uptime or after a
   long disconnect, which is the confound that removed 0x0403/0x040B.
-  [2026-11-30: the healthy dumps of that day, 13.6 and 16.6 h after
+  [2026-11-30: the healthy dumps of that day, 13.6 and 17.6 h after
   the driver load, read 31 and 21; the healthy stick reads 21 too. Not
   specific to the wedge; see the Nov 30 section.]
 - **RF (path A) — candidates dropped 2026-11-29.** [Original wording:
@@ -430,7 +438,7 @@ statistics, reload transition, episode table, beacon statistics, the
 three reviews) and `~/wedge-captures/20261129-controls/` (the healthy
 RF reads with their review).
 
-## Nov 30: the reconnect control, 0x001D, and two registers that differ in every wedged dump
+## Nov 30: the reconnect control, 0x001D, and registers 0x0884 and 0x0E08
 
 Observations with their n. An independent reviewer checked them
 against the raw files (review of 2026-11-30 09:55, saved with the
@@ -482,8 +490,10 @@ is the 8051 reset).
 other values in every wedged dump (observation; n=3 events).** Redone
 over all full dumps with `tools/regcmp.py`: 7 wedged (Nov 10 ×1, Nov 25
 ×3, Nov 28 ×3) and 13 healthy (Nov 10 ×2, Nov 26 ×9, Nov 30 ×2; between
-2 min and 16.6 h after a driver load, associated and scanning — none as
-old as any of the wedged dumps).
+2 min and 17.6 h after a driver load, associated and scanning — none as
+old as any of the wedged dumps). "Healthy" here means: taken from a
+session without a recorded fault. The wedged values are also read
+hours before a wedge; see below.
 
 - 0x0884 (`REG_FPGA0_ANALOG2`, rtl8xxxu_regs.h;
   `RFPGA0_ANALOGPARAMETER2` in rtlwifi's reg.h): low byte D5 in all 13
@@ -535,25 +545,65 @@ and 0x7D95 it passes the addresses 0x0878 (`REG_FPGA0_XA_RF_PARM`),
 blocks — to its ROM routines. But no such pair encodes 0x0884 or
 0x0E08–0x0E0C, and the image holds no literal address for them; an
 address computed or taken from a table, the unreadable boot ROM and the
-hardware are not excluded. No capture covers an onset, so it is not
-known whether the values change before the link fails, then, or after.
-Whether they matter for the failure is not known.
+hardware are not excluded. Whether they matter for the failure is not
+known.
 
-**The same registers read other values in a recovery that worked
-(n=1).** In the capture of the Nov 6 01:09 event — AP-P's beacons
-stopped, the stick roamed to AP-R1 and had a working link for 13
-minutes — 0x0E08 read 0xB0BF2800 from the first write of the file on,
-with data flowing (about 730 unicast frames per 10 s), so for at least
-ten minutes before the beacons stopped. 0x0884 read 0x000004D5 up to
-the channel write at +669.8 s from the file's first stick event and
-0x00BF4400 from the next one (+669.9 s), in the middle of one of the
-periodic background scans (eleven probe requests and channel writes in
-those ten seconds); the traffic collapsed in the following ten seconds
-(22 unicast frames) and the stick began scanning for another AP. In
-every other archived healthy capture (Nov 6 15:08 and 15:40–16:09, Nov
-10 17:50–18:02, Nov 29–30) both read the driver's values at every
-write. So neither register is fixed, and a value other than the
-driver's does not by itself stop traffic.
+**The other values are not only read in wedges (three sessions).**
+
+- *Nov 25, before the onset (n=1).* The six capture files saved at
+  00:01 on Nov 26 are one continuous capture of 26,206 s (each file is
+  the next rotation and starts 2.5–7.4 s after the previous one ends).
+  The AP's deauthentication frame is in the third file at +3758.7 s —
+  the last unicast frame before the wedge — which places the start of
+  the capture at about 16:45. From the first write to these registers
+  (about 16:48) until the onset at 20:47:47 — 3 h 59 min — the driver's
+  read-backs
+  showed 0x00000400 and 0x0180280B at all 1,376 writes to 0x0884 and
+  all 1,377 to 0x0E08, while the stick was associated and lightly
+  loaded: probe requests only in the five-minute background scans,
+  141–185 unicast frames received per 15 min in the two older files and
+  102–134 per 10 min in the third up to the onset. The watchdog's pings
+  succeeded from 18:00:03 (the start of that evening's journal) to
+  20:46:26. The session was at most 14.2 h old then: the journal shows
+  a reload with the firmware loaded at 02:38:25 and ends at 03:01, so
+  a later one is not excluded.
+- *Nov 10, about 00:09 (n=1).* In a capture with data flowing — 1,846–1,863
+  unicast frames received and about 900 frames handed to the stick in
+  each of the six 30-s bins before the scan — the only writes to these
+  registers (+205 to +210 s) carried 0x00000400 and 0x01802809, the
+  Nov 10 value of byte 0. That session had had the Nov 7–9 zombie phase
+  and data-path blips since the roam of Nov 9 17:33; six and a half
+  hours later (06:53) the stick wedged for good. Its load time (Nov 6
+  01:26 by the timeline above, about 95 h earlier) has no surviving
+  log.
+- *Nov 6, a recovery that worked (n=1).* In the capture of the Nov 6
+  01:09 event — AP-P's beacons stopped, the stick roamed to AP-R1 and
+  had a working link for 13 minutes — 0x0E08 read 0xB0BF2800 from the
+  first write of the file on, with data flowing (about 730 unicast
+  frames per 10 s), so for at least ten minutes before the beacons
+  stopped. 0x0884 read 0x000004D5 up to the channel write at +669.8 s
+  from the file's first stick event and 0x00BF4400 from the next one
+  (+669.9 s), in the middle of one of the periodic background scans
+  (eleven probe requests and channel writes in those ten seconds); the
+  traffic collapsed in the following ten seconds (22 unicast frames)
+  and the stick began scanning for another AP.
+
+In every dump and capture from a session without a recorded fault —
+all younger than 18.9 h; the oldest is the dump of Nov 30 10:20, taken
+after a 68-minute disconnect and reconnect — both registers read the
+driver's values, and so did the healthy captures of Nov 6 15:08 and
+15:40–16:09 and Nov 10 17:50–18:02. A value other than the driver's
+does not by itself stop traffic.
+
+So the other values do not only occur in wedges. Observed (n=1): on
+Nov 25 the driver's read-backs showed them for 3 h 59 min with a
+working link before the wedge, in a session at most 14.2 h old. Today's
+healthy session reads the driver's values at 18.9 h, so a fixed age of
+the session does not explain them (n=2 sessions). Whether they precede
+the fault as an early stage of it, react to something else, or are
+unrelated to it is not known: in the two sessions with a reading before
+the wedge, a wedge followed 4 h and 6.7 h later, and no session is
+known in which they appeared and the stick then ran on without one.
 
 **The host cannot see an unanswered frame on this chip.**
 `rtl8xxxu_tx_complete` reports every completed transfer as acknowledged
@@ -600,8 +650,11 @@ none is open.
 TXPAUSE and RCR once a second and logs every change to
 `/var/log/wifi-calmond/markers.log`, so that the next natural onset
 shows whether and when these registers move relative to the link event.
-In its first half hour only RCR moved (at each 5-minute background
-scan).
+In its first hour and forty minutes (09:16–10:56, 19.5 h after the
+load) only RCR moved, at each 5-minute background scan. A second
+transient timer, `wifi-regdump`, takes a full snapshot every 3 h from
+12:27 on, so that a healthy dump of the same session exists from shortly
+before any onset.
 
 Tool notes:
 
@@ -697,8 +750,11 @@ README.txt that lists every file and command.
 - 0x001D, the last register candidate of Nov 28, reads the "wedged"
   value on the healthy stick too. Two registers the driver writes only
   when it is loaded (0x0884, 0x0E08) read other values in every wedged
-  dump and read other values again in a recovery that worked (Nov 6);
-  what changes them and whether it matters is not known (Nov 30).
+  dump, for four hours before the Nov 25 wedge with the link working,
+  and in a recovery that worked (Nov 6); they read the driver's values
+  in every session without a recorded fault so far (none older than
+  19 h). What changes them, and whether they come before the fault,
+  with it or independently of it, is not known (Nov 30).
 - "Reload recovers it" does **not** show the fault is in the firmware:
   a reload also resets the baseband and RF and reruns calibration.
 - The Nov 7–9 zombie phase (2.5 days externally unreachable while
@@ -718,11 +774,16 @@ README.txt that lists every file and command.
   reflects is unknown. The RF candidates 0x07/0x0A/0x0B are dropped
   (Nov 28 section).
 - **0x0884 and 0x0E08** (Nov 30 section): do they hold other values or
-  read back wrongly, what changes them, and before, during or after the
-  link event? The watcher on the Pi records the readings at the next
-  natural onset. Untested: writing the wedged values into the healthy
-  stick (does traffic stop?), and writing the driver's values back
-  into a wedged one (does it recover without a reload?).
+  read back wrongly, what changes them, and how long before a wedge do
+  they change? On Nov 25 they were there 3 h 59 min before the wedge
+  with the link working. The watcher on the Pi records the second they
+  change in the healthy session. Until it has shown a natural change
+  the stick should stay undisturbed — no register writes, no provoked
+  link events — because that is the one observation the archived data
+  cannot give. Postponed for that reason: writing the wedged values
+  into the healthy stick (does traffic stop?). Writing the driver's
+  values back into a wedged stick stays the first test of the next
+  wedge run.
 - **Router log** for each onset (all three APs), since the stick's own
   onset evidence was lost on Nov 28.
 - **On the next real wedge** (playbook in `agent/BACKLOG.md`):

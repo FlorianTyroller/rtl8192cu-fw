@@ -25,9 +25,9 @@ open_filters() {
 }
 echo "$(date -Is) exp-rxblind: closing RX filters for $S s (reg 0x06A0, 0x06A4 = 0)"
 logger -t wedge-exp "planned RX filter outage for an experiment (${S}s, not a wedge)"
-trap 'open_filters' EXIT INT TERM
-$RW --write 06A0:2=0000 --write 06A4:2=0000 --expect FFFF --expect FFFF
+trap 'open_filters' EXIT INT TERM HUP
+$RW --write 06A0:2=0000 --write 06A4:2=0000 --expect FFFF --expect FFFF || { echo "$(date -Is) exp-rxblind: filters not closed, nothing changed"; exit 1; }
 sleep "$S"
 open_filters
-trap - EXIT INT TERM
+trap - EXIT INT TERM HUP
 echo "$(date -Is) exp-rxblind: filters written back; uptime $(cut -d' ' -f1 /proc/uptime) s"

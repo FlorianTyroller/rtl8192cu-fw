@@ -55,10 +55,12 @@ Published are only analysis, annotations, and code (see
   driver was loaded was answered at once (n=1), so uptime alone does
   not explain it. The last register candidate (0x001D) is read on the
   healthy stick too. Two registers the driver writes only when it is
-  loaded (0x0884, 0x0E08) read other values in every wedged dump and
-  the driver's values in every healthy one — what changes them, and
-  whether it matters, is not known; a read-only watcher on the Pi now
-  records every change of them.
+  loaded (0x0884, 0x0E08) read other values in every wedged dump — and
+  on Nov 25 for four hours before the wedge, while the link still
+  worked. Every session without a recorded fault has read the driver's
+  values so far. What changes them, and whether they come before the
+  fault or with it, is not known; a read-only watcher on the Pi now
+  records every change.
 
 ## Quick start
 

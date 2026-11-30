@@ -3,7 +3,7 @@
 # link state, a full MAC register dump (regread.py) and RF path A (rfread.py).
 #
 # Why: the wedged register dumps were taken 23 h to 4 days after a driver load,
-# and no healthy dump was older than 16.6 h, so "differs wedged vs healthy" could
+# and no healthy dump was older than 17.6 h, so "differs wedged vs healthy" could
 # not be separated from "differs young vs old". Run every 3 h from a transient
 # timer (wifi-regdump, see agent/STATE.md) the snapshots give a healthy dump of
 # the same driver session from shortly before any natural onset.

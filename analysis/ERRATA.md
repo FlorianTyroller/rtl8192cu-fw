@@ -85,8 +85,12 @@ for transparency; each entry cites the final correct state.
    seven wedged dumps (Nov 10, 25, 28) and the driver's values in all
    thirteen healthy dumps. "The only register that differs is 0x001D"
    was therefore incomplete. What changes them, and whether it matters,
-   is open (wedge.md, Nov 30 section). Lesson: a register the driver
-   rewrites is not a register the driver controls.
+   is open (wedge.md, Nov 30 section). Later the same day: the wedged
+   values are not specific to the wedge either — on Nov 25 the driver
+   read them back for four hours before the wedge while the link
+   worked. Lesson: a register the driver rewrites is not a register the
+   driver controls, and a value found only in wedges is not yet a
+   cause.
 
 13. **"0x001D = 21 only in wedges"; "after a reload the first attempt
    is answered" (Nov 28–29).** 0x001D read 21 on the healthy,

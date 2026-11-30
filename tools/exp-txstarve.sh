@@ -30,7 +30,7 @@ cleanup() {
 echo "$(date -Is) exp-txstarve: blackholing traffic from $IF for up to $MAX s"
 logger -t wedge-exp "planned transmission pause for an experiment (up to ${MAX}s, not a wedge)"
 since=$(date -Is)
-trap 'cleanup' EXIT INT TERM
+trap 'cleanup' EXIT INT TERM HUP
 prio=100
 for a in $(ip -4 -o addr show dev $IF scope global | awk '{split($4, s, "/"); print s[1]}') \
          $(ip -6 -o addr show dev $IF scope global | awk '{split($4, s, "/"); print s[1]}') \
@@ -51,4 +51,4 @@ done
 echo "$(date -Is) exp-txstarve: $(( $(date +%s) - t0 )) s after the rules went in; kernel lines since then:"
 journalctl -k --since "$since" --no-pager -o short-iso 2>/dev/null | grep -E "wlan0:" | sed -E 's/ doorpi kernel: / /'
 cleanup
-trap - EXIT INT TERM
+trap - EXIT INT TERM HUP
