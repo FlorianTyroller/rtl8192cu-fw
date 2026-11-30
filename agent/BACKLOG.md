@@ -69,11 +69,12 @@ of them — read it before repeating anything.
 4. **Independent sniffer.** Question: do the stick's frames reach the air
    while wedged, and do the APs answer? The USB capture cannot tell: it has
    no frame types, the host gets no TX status on this chip, and a faulty
-   read path would look the same as changed registers. Cheapest: an ESP32 in
-   promiscuous mode on channel 11 logging frames from the stick with RSSI,
-   and the AP's replies. Needs firmware (build first, test on homesever) and
-   the user to plug it in near the router: ask only when it is ready
-   (WAITING.md).
+   read path would look the same as changed registers. Firmware and
+   collector exist since 2026-11-30 (`tools/esp32-sniffer/`,
+   `tools/snifferd.py`) but were never built: blocked on "Setup requests"
+   in STATE.md. Then: build and test on homesever, collect a healthy
+   baseline with the stick associated, and only then ask the user to plug
+   the board in near the router (WAITING.md).
 5. **Healthy register dumps at long uptime** (none later than 16.6 h after a
    driver load exists): a full dump every 3 h on the healthy stick, read-only.
 6. **Onset statistics:** with the v2.2 snapshots, collect the journal around

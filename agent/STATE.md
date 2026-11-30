@@ -30,6 +30,11 @@ are fine).
   after a reboot; recreate with
   `sudo systemd-run --unit=wifi-regwatch -p Restart=always -p RestartSec=5 -p Nice=10 /usr/bin/python3 -I /usr/local/sbin/regwatch.py`.
 - Results: `/var/log/wifi-calmond/controls/` and `markers.log`.
+- `wifi-regdump.timer` (transient, read-only, since 10:20): a full
+  register dump and RF path A every 3 h at :27, into
+  `/var/log/wifi-calmond/controls/dump-*.txt` — the healthy baseline at
+  the uptime of the next natural onset. Gone after a reboot; recreate
+  with `sudo systemd-run --unit=wifi-regdump --on-calendar='00/3:27:00' /usr/local/sbin/regdump.sh`.
 - Permanent: wifi-calmond v2.2, wifi-watchdog (log-only while eth0 is
   in), usbmon-wifi, smartlights.
 
@@ -49,13 +54,29 @@ still applies (evidence first).
   parentheses in grep patterns, `<`/`>` inside inline python. Use script
   files in `tools/` or the capture directory. `ssh doorpi ...` must start
   literally with `ssh doorpi`.
-- Pi: `~florian/wedge-tools/` holds the playbook and analysis tools
-  (checksums compared 09:14; compare again after tool changes).
+- Pi: `~florian/wedge-tools/` holds the playbook and analysis tools, the
+  experiment scripts (`linkmon.sh`, `exp-rxblind.sh`, `exp-txstarve.sh`,
+  `regdump.sh`) and `snifferd.py` (checksums identical to the repo at
+  10:40; compare again after tool changes).
   `/usr/local/sbin/rfread.py` is still the older copy; deploy after
   16:00: `sudo install -m 644 ~florian/wedge-tools/rfread.py /usr/local/sbin/rfread.py`.
 
 ## Setup requests
-- (none)
+- **Build and flash the ESP32 sniffer** (`tools/esp32-sniffer/` and
+  `tools/snifferd.py`, written 2026-11-30, never built or run on hardware).
+  1. Allow the agent to run PlatformIO: add `"Bash(/home/florian/.venvs/pio/bin/pio:*)"`
+     to the allow list in `agent/bin/glm-settings.json`. It runs build
+     scripts from the repo, which `python3:*` already allows; it adds no
+     privilege beyond that.
+  2. Provide the home WiFi credentials as `tools/esp32-sniffer/include/secrets.h`
+     (gitignored; template `secrets.example.h`), or name a file the agent
+     may read them from. The board needs them only to upload its log.
+  The agent then builds, flashes a free classic ESP32 on homesever's rear
+  USB port, tests it against `tools/snifferd.py` (3 offline tests pass),
+  installs the collector on the Pi as `wifi-snifferd`, and asks the user to
+  plug the board into a USB charger near the router (WAITING.md).
+  Why it matters: it is the only experiment on the list that can tell
+  "frames never reach the air" from "answers are dropped in the stick".
 
 ## Open threads
 - 0x0884 and 0x0E08: changer, timing, relevance (watcher running).

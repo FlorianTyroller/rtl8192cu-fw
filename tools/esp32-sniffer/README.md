@@ -1,0 +1,70 @@
+# ESP32 sniffer for the wedge investigation
+
+**Status: written on 2026-11-30, never built, never run on hardware.** The
+agent that wrote it may not run the toolchain in its permission mode
+(see "Setup requests" in `agent/STATE.md`). Build and test on homesever
+before asking the user to plug a board in.
+
+## The question
+
+While the stick is wedged, do its frames reach the air, and do the access
+points answer? The USB capture on the Pi cannot tell (`analysis/wedge.md`):
+it has no frame types, and for this chip the driver reports every frame as
+acknowledged. A second receiver on the AP's channel can.
+
+## What it does
+
+A classic ESP32 devkit (`esp32dev`) in promiscuous mode on the channel of the
+WiFi network it joins — the network of the stick's AP. It logs only frames
+that have the stick's or the AP's address as receiver or transmitter, other
+traffic on the channel is counted only. Every line goes to the serial port
+and, if a collector is set, as one UDP datagram to it.
+
+| line | content |
+|------|---------|
+| `F ...` | one frame that involves the stick, or a deauth/disassoc sent by the AP: channel, RSSI, mgmt/data, subtype, the three addresses as `stick`/`ap`/`bc`/address, sequence number, length |
+| `S ...` | per second: frames on the channel by type, beacons from the AP, and `from_stick`, `to_stick`, `ack_to_stick`, `ack_to_ap`, the last RSSI seen from the stick and from the AP, dropped frames |
+| `H ...` | every 10 s: uptime, free heap, WiFi state, channel, address; and on WiFi events |
+
+How the four counts read a wedge in which the host receives no unicast frame:
+
+| from_stick | ack_to_stick | to_stick | ack_to_ap | reading |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | the stick's frames do not reach the air (TX side), or the sniffer is deaf — check that `bcn` counts and that a healthy stick was seen before |
+| > 0 | 0 | 0 | 0 | on the air, nobody hears them |
+| > 0 | > 0 | 0 | 0 | the AP hears the stick but does not answer |
+| > 0 | > 0 | > 0 | 0 | the AP answers and the stick does not acknowledge: RX side |
+
+While the stick is associated and healthy, expect `from_stick` and `to_stick`
+in the same order of magnitude and `ack_to_stick` close to `from_stick`
+(unicast frames only). Collect a healthy baseline first.
+
+## Build, test, deploy
+
+```
+cp include/secrets.example.h include/secrets.h      # home WiFi credentials; gitignored
+~/.venvs/pio/bin/pio run -e esp32dev                 # build
+~/.venvs/pio/bin/pio run -e esp32dev -t upload       # flash, rear USB port of homesever
+~/.venvs/pio/bin/pio device monitor -b 115200        # configure:
+    stick=<the stick's MAC>                          #   on the Pi: cat /sys/class/net/wlan0/address
+    ap=<the AP's BSSID>                              #   on the Pi: iw dev wlan0 link | head -1
+    coll=<the Pi's Ethernet address>:5511
+```
+
+Test on homesever: start `python3 -I ../snifferd.py --bind 0.0.0.0 --dir /tmp/sniffer-test`
+there, watch the log for `H` and `S` lines, sensible channel and `bcn` count.
+Then start the collector on the Pi as a unit named `wifi-snifferd` (not
+`wedge-*`: the hourly check stays out of the way of any `wedge-*` unit):
+
+```
+sudo python3 -I /home/florian/wedge-tools/snifferd.py &   # try it by hand first
+```
+
+and ask the user to plug the board into a USB charger within a metre or two
+of the router (not into the Pi: its USB power is shared with the stick under
+test) — through `agent/WAITING.md`, once the board works.
+
+Limits: one channel (the AP's), 2.4 GHz, frames up to 28 bytes of header, no
+retransmission flags. It cannot see a frame that neither the stick nor the AP
+addresses to each other, and an ACK says "heard by *somebody*" only when its
+receiver address is the AP's or the stick's.
