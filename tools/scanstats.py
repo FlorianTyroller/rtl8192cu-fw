@@ -28,6 +28,7 @@ Usage: python3 -I scanstats.py FILE.gz|FILE [...] [--min-dwell 50] [--split] [--
 """
 import collections
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,8 +42,33 @@ AFTER_MS = 40
 WRAP_US = 4096 * 1000000
 
 
+_ADDR = {}
+
+
+def stick_addr(fn):
+    """'bus:address' of the stick in this capture, or None.
+
+    The address changes at every re-enumeration (004 on Nov 6, 013 since Nov 29), so
+    the stick is recognised by its protocol: the only device with vendor control
+    transfers, bmRequestType 0xc0/0x40, bRequest 0x05 (REALTEK_USB_CMD_REQ,
+    rtl8xxxu_core.c), on its control endpoint.
+    """
+    key = (fn, os.path.getmtime(fn))
+    if key not in _ADDR:
+        m = _CTRL_RE.search(U.open_any(fn).read(8000000))
+        _ADDR[key] = m.group(1) if m else None
+    return _ADDR[key]
+
+
+_CTRL_RE = re.compile(r'^\S+ \d+ S C[io]:(\d+:\d+):0 s (?:c0|40) 05 ', re.M)
+
+
 def events(fn):
     """Yield (ts unwrapped, kind, payload) in file order; kind: 'ch', 'tx', 'rx'."""
+    addr = stick_addr(fn)
+    if addr is None:
+        return
+    co, bo, bi = 'Co:' + addr + ':0', 'Bo:' + addr, 'Bi:' + addr
     off = 0
     prev = None
     for line in U.open_any(fn):
@@ -58,7 +84,7 @@ def events(fn):
             off += WRAP_US
         prev = ts
         ts += off
-        if ep.startswith('Co:1:013:0'):
+        if ep.startswith(co):
             # control-out submit: s bmRequestType bRequest wValue wIndex wLength len = data
             if p[2] == 'S' and p[4] == 's' and len(p) > 12 and p[11] == '=' and p[7] == '0840':
                 w = U.bytes_le(p[12:])
@@ -68,10 +94,10 @@ def events(fn):
         if p[6] != '=':
             continue
         d = p[7:]
-        if ep.startswith('Bo:1:013') and p[2] == 'S' and len(d) >= 2:
+        if ep.startswith(bo) and p[2] == 'S' and len(d) >= 2:
             w0, w1 = U.le32(d[0]), U.le32(d[1])
             yield ts, 'tx', (w0 & 0xffff, (w0 >> 24) & 1, (w1 >> 8) & 0x1f)   # size, broadcast flag, queue
-        elif ep.startswith('Bi:1:013') and p[2] == 'C' and len(d) >= 2:
+        elif ep.startswith(bi) and p[2] == 'C' and len(d) >= 2:
             w1 = U.le32(d[1])
             f0 = U.le32(d[0])
             yield ts, 'rx', (f0 & 0x3fff, (w1 >> 31) & 1, (w1 >> 30) & 1)   # length, bc, mc

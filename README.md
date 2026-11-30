@@ -51,6 +51,14 @@ Published are only analysis, annotations, and code (see
   published and then retracted after external review — the registers
   were saturating PHY error counters. Errata kept; the hunt continues
   with a passive RX-health logger and an autonomous research agent.
+- **Nov 30:** a planned disconnect and reconnect 13 h 44 min after the
+  driver was loaded was answered at once (n=1), so uptime alone does
+  not explain it. The last register candidate (0x001D) is read on the
+  healthy stick too. Two registers the driver writes only when it is
+  loaded (0x0884, 0x0E08) read other values in every wedged dump and
+  the driver's values in every healthy one — what changes them, and
+  whether it matters, is not known; a read-only watcher on the Pi now
+  records every change of them.
 
 ## Quick start
 

@@ -16,6 +16,15 @@ redirect_from:
 > request. *Why* is not known; see "Nov 29: the USB captures and the
 > journals".
 >
+> **Nov 30, observations (see the Nov 30 section):** a planned
+> disconnect and reconnect, 13 h 44 min after the driver was loaded,
+> was answered at once (n=1) — long uptime plus a local disconnect does
+> not reproduce the failure. 0x001D, the last register candidate, reads
+> the "wedged" value on the healthy stick too. Two registers that the
+> driver writes only when it is loaded (0x0884, 0x0E08) read other
+> values in every wedged dump and the driver's values in every healthy
+> one; what changes them, when, and whether it matters is not known.
+>
 > **A root cause published here on Nov 10 ("calibration register
 > wipe") was wrong and is retracted.** The registers it was built on
 > (0x0DA2–0x0DA9, 0x0F80+) are saturating PHY error counters, not
@@ -229,7 +238,11 @@ Observations from one event (n=1); nothing here is a cause.
   - Still different in every wedged dump and no healthy one: 0x06B8
     (unnamed; 03 vs 00) and 0x001D (byte 1 of REG_RSV_CTRL, bit 4
     unnamed; 21 vs 31). n=2 events, meaning unknown. Neither was
-    checked for drift over hours on a healthy stick.
+    checked for drift over hours on a healthy stick. [2026-11-30: both
+    parts of this did not hold. 0x001D later read 21 on the healthy
+    stick too, so it is not a marker; and 0x0884 and 0x0E08 were
+    wrongly excluded above, because the driver only mirrors them there.
+    See the Nov 30 section and ERRATA #12.]
 - **RF registers** (path A, 0x00–0x3F, `tools/rfread.py`, which
   repeats the driver's own 3-wire read sequence; 3 passes each). Wedged
   (Nov 25, channel 11) vs healthy associated (Nov 26, channel 11): all
@@ -272,6 +285,9 @@ verdicts are given in brackets.
   unnamed) reads 21 in all three wedges (Nov 10, 25, 28) and 31 in
   every healthy dump. No healthy dump exists at long uptime or after a
   long disconnect, which is the confound that removed 0x0403/0x040B.
+  [2026-11-30: the healthy dumps of that day, 13.6 and 16.6 h after
+  the driver load, read 31 and 21; the healthy stick reads 21 too. Not
+  specific to the wedge; see the Nov 30 section.]
 - **RF (path A) — candidates dropped 2026-11-29.** [Original wording:
   RF 0x07 (RF6052_REG_GAIN_TX) reads 4A400 in both RF-read wedges,
   and 4C000 / 2A800 in the two healthy reads; RF 0x0A/0x0B on the
@@ -350,8 +366,11 @@ three seconds earlier (all `CTRL-EVENT-DISCONNECTED reason=4
 locally_generated=1`, 118–815 min after the previous driver reload).
 In five of them 8–12 `send auth` attempts followed and none was
 answered before the watchdog reloaded the driver 176–209 s after the
-disconnect; the first attempt after the reload succeeded in each. The
-sixth was reloaded in the same second. None of the 404 other episodes
+disconnect; after the reload authentication succeeded without a
+retransmission in each (in the other 197 reloads of these journals the
+first frame was not answered either: a retransmission was logged and
+the answer came 2–5 s after the first `send auth`; see the Nov 30
+section). The sixth was reloaded in the same second. None of the 404 other episodes
 had a beacon loss in the two minutes before it. None of the six could
 show recovery without a reload, because the watchdog of that era always
 reloaded; in the log-only era the two onsets (Nov 25, Nov 28) did not
@@ -386,7 +405,11 @@ the time since the driver was loaded (the six episodes above are
 right after one). Wrong if deliberate disconnect/reconnect cycles
 succeed after hours of uptime, or if unicast frames arrive on a wedged
 stick once the MAC's own-address filter is bypassed (`RCR_ACCEPT_AP`,
-bit 0 of `REG_RCR`, rtl8xxxu_regs.h).
+bit 0 of `REG_RCR`, rtl8xxxu_regs.h). [2026-11-30: the first "wrong
+if" was tested once — a deliberate disconnect of 68 min and a
+reconnect 13 h 44 min after the driver load were answered at once; a
+local disconnect is still not a beacon loss or an AP deauth. See the
+Nov 30 section.]
 
 Tool notes from this evening, so they are not rediscovered:
 
@@ -407,6 +430,194 @@ statistics, reload transition, episode table, beacon statistics, the
 three reviews) and `~/wedge-captures/20261129-controls/` (the healthy
 RF reads with their review).
 
+## Nov 30: the reconnect control, 0x001D, and two registers that differ in every wedged dump
+
+Observations with their n. An independent reviewer checked them
+against the raw files (review of 2026-11-30 09:55, saved with the
+evidence; its corrections are worked in). No cause is claimed.
+
+**A planned reconnect 13 h 44 min after the driver load was answered at
+once (n=1).** The `disc` control disconnected wlan0 with `nmcli` at
+04:00:07 and reconnected it at 05:08:58. The kernel log shows the driver
+loaded on 2026-11-29 at 15:24:33 and nothing driver-related in between.
+At 05:08:59 authentication was answered without a retransmission being
+logged (the kernel notes the first `send auth` twice because two
+requests were issued), the association response (status 0) arrived and
+the key handshake completed, all within that second; the watchdog's
+ping through wlan0, which had failed 51
+times during the disconnect, succeeded again at 05:09:46. So a
+deliberate disconnect and reconnect on a driver loaded 13 h 44 min
+earlier did not reproduce the failure. It was a local disconnect, not a
+beacon loss or a deauth from the AP, and it is one cycle.
+
+**In the healthy scanning state the answers arrive (n=1 control).** The
+control kept the stick unassociated, one scan every 4 s. Its three
+15-minute capture files (04:15–05:00) each hold 2,920–2,931 probe
+requests sent and 2,112–2,220 unicast frames received, 2,089–2,162 of
+them within 40 ms after a probe request; on channel 11, 437–438 unicast
+frames within 40 ms after 225–226 probe requests. The wedged capture of
+Nov 29 14:00–15:00 holds 2,382 probe requests and no unicast frame. In
+the file that holds the reconnect, the exchange is the same as after
+the Nov 29 reload: TX 128 bytes, RX 128 18 ms later, TX 64, RX 64 4 ms
+later, then the association request (TX 164) and its response (RX 208
+after 13 ms, RX 155 after 18 ms).
+
+**0x001D also reads 0x21 on the healthy stick (observed).** The control
+read 0x31 at 00:17, 03:17 and in its eight reads from 05:00:12 to
+05:07:54 (unassociated), and 0x21 at 06:17:11, eight minutes after the
+reconnect, the stick associated. A full dump at 09:01:31, a twelve-second
+test run of the register watcher (three lines, 09:14:47 to 09:14:57)
+and three direct reads at 09:15:31 also gave 0x21, between logger
+samples of 9.3 and 9.1 beacons/s. So 0x21 has been read in every wedged
+dump and on the healthy stick: it is not specific to the wedge. It
+changed between 05:07:54 and 06:17:11, across the disconnect and
+reconnect — 31 while associated before them, 21 while associated
+after. What it reflects is not known (bit 4 has no name in either
+driver header), and it has not been read after a fresh driver load and
+a second reconnect; the watcher now records it. The playbook's step
+that writes 0x31 to a wedged stick is withdrawn (bit 0 of the register
+is the 8051 reset).
+
+**Two registers read the driver's init values in every healthy dump and
+other values in every wedged dump (observation; n=3 events).** Redone
+over all full dumps with `tools/regcmp.py`: 7 wedged (Nov 10 ×1, Nov 25
+×3, Nov 28 ×3) and 13 healthy (Nov 10 ×2, Nov 26 ×9, Nov 30 ×2; between
+2 min and 16.6 h after a driver load, associated and scanning — none as
+old as any of the wedged dumps).
+
+- 0x0884 (`REG_FPGA0_ANALOG2`, rtl8xxxu_regs.h;
+  `RFPGA0_ANALOGPARAMETER2` in rtlwifi's reg.h): low byte D5 in all 13
+  healthy dumps, 00 in all 7 wedged ones.
+- 0x0E08 (`REG_TX_AGC_A_CCK1_MCS32`): byte 0 reads 2A in every healthy
+  dump, 0B in Nov 25 and Nov 28, 09 in Nov 10; byte 2 (0x0E0A) reads 90
+  against 80 and byte 3 (0x0E0B) 03 against 01 — these two have no
+  names in either driver. Byte 1 is written by the driver for the
+  channel and reads 28 in both groups.
+- A third register separates the groups with two values each: 0x0484
+  (`REG_INIDATA_RATE_SEL`), 10 or 12 in the wedged dumps, 13 or 53 in
+  the healthy ones. For this chip the driver only sends the rate mask
+  to the firmware; the firmware's rate adaptation programs this
+  register (firmware.md). Whether the difference is state or status was
+  not examined.
+- 0x04E8 (no name) reads 00 or 01 in all healthy dumps and seven
+  different values (32 to 88) in the seven wedged ones: it moves, so it
+  is a counter or a status, not a fixed state.
+- Nothing else separates the groups. The other 18 bytes on which no
+  value is shared each take several values within one group; eight
+  belong to the TSF timers (`REG_TSFTR`, `REG_TSFTR1`) and two to the
+  RX error report (`REG_RXERR_RPT`, 0x0664).
+
+The first two registers were left out on Nov 26 as "values the driver
+itself writes per state". That was wrong. The driver writes both once,
+in its PHY init table when it is loaded (`{0x884, 0x000004d5}`,
+`{0xe08, 0x03902a2a}`, rtl8xxxu_core.c). Afterwards it only reads them,
+changes one field and writes the word back: bit 10 of 0x0884 at each
+channel configuration and bits 15–8 of 0x0E08 for the channel's power.
+The capture shows that on the wire (`tools/cwtally.py`): while wedged
+on Nov 29, all 6,886 writes to 0x0884 carried 0x00000400 and all 6,883
+writes to 0x0E08 carried 0x0180280B; in the healthy captures of Nov
+29–30 every write carried 0x000004D5 and 0x0390282A. In the file that
+spans the Nov 29 reload the values switch between the last channel
+write before the reload and the first one after the driver's init table
+(about 1,300 control writes in ten seconds).
+
+So in the wedge these registers no longer *read* what the driver wrote,
+and an interface down/up does not change that (the Nov 29 `ip link`
+attempt left the stick wedged). Two things are not known. First,
+whether they hold other values or read back wrongly: every observation
+goes through the same register read path, the driver's and that of
+`tools/regread.py`, so a changed register and a faulty read cannot be
+told apart. Second, what changes them, and when. It is not the driver.
+The firmware does write baseband registers at run time: between 0x7C50
+and 0x7D95 it passes the addresses 0x0878 (`REG_FPGA0_XA_RF_PARM`),
+0x0C04 (`REG_OFDM0_TRX_PATH_ENABLE`), 0x0800 (`REG_FPGA0_RF_MODE`) and
+0x0E70 (`REG_RX_WAIT_CCA`) — TX/RX path registers of the same two
+blocks — to its ROM routines. But no such pair encodes 0x0884 or
+0x0E08–0x0E0C, and the image holds no literal address for them; an
+address computed or taken from a table, the unreadable boot ROM and the
+hardware are not excluded. No capture covers an onset, so it is not
+known whether the values change before the link fails, then, or after.
+Whether they matter for the failure is not known.
+
+**The same registers read other values in a recovery that worked
+(n=1).** In the capture of the Nov 6 01:09 event — AP-P's beacons
+stopped, the stick roamed to AP-R1 and had a working link for 13
+minutes — 0x0E08 read 0xB0BF2800 from the first write of the file on,
+with data flowing (about 730 unicast frames per 10 s), so for at least
+ten minutes before the beacons stopped. 0x0884 read 0x000004D5 up to
+the channel write at +669.8 s from the file's first stick event and
+0x00BF4400 from the next one (+669.9 s), in the middle of one of the
+periodic background scans (eleven probe requests and channel writes in
+those ten seconds); the traffic collapsed in the following ten seconds
+(22 unicast frames) and the stick began scanning for another AP. In
+every other archived healthy capture (Nov 6 15:08 and 15:40–16:09, Nov
+10 17:50–18:02, Nov 29–30) both read the driver's values at every
+write. So neither register is fixed, and a value other than the
+driver's does not by itself stop traffic.
+
+**The host cannot see an unanswered frame on this chip.**
+`rtl8xxxu_tx_complete` reports every completed transfer as acknowledged
+(it sets `IEEE80211_TX_STAT_ACK` whenever the URB status is 0,
+rtl8xxxu_core.c), and the 8192cu has no TX report. "Transmit, host
+side, looked normal" therefore only means that the stick accepted the
+frames.
+
+**After most reloads the first authentication frame is not answered
+either.** Of the 206 driver reloads with a firmware-load line in the
+archived journals (2026-11-12 21:00 to 2026-11-25 03:00), all ended
+with `authenticated` 4–24 s after the firmware load (median 8 s). In
+9 reloads no retransmission was logged: `authenticated` followed the
+`send auth (try 1/3)` lines within a second; the six reloads that
+ended the beacon-loss episodes are among them. In the other 197 the
+kernel logged `send auth (try 2/3)` 2–3 s after the first line, so the
+first frame had not been answered, and `authenticated` followed 2–5 s
+after the first line, after that retransmission and usually a new
+request as well (for example Nov 14 10:08:53–55). The kernel logs two
+`send auth (try 1/3)` lines whenever wpa_supplicant sends two requests,
+as on Nov 29 15:24:36 and Nov 30 05:08:59, so which frame was answered
+cannot be seen. An unanswered first frame is thus not unique to the
+wedge; a link on which nothing is ever answered is.
+
+**No spontaneous ping failure since the watchdog stopped reloading
+(about 20 h so far).** In the journals of the reload era (2026-11-12
+21:00 to 2026-11-25 02:39) the watchdog failed 1,246 times in 662
+episodes of a median 2 runs, 284 of them starting between :00 and :09
+past the hour and 258 between :30 and :39; whether that rhythm is the
+Pi's own (a periodic job) or the router's was not checked. In the two
+short episodes of Nov 12 that were read line by line (22:01, 22:31) no
+disconnect or other line from the supplicant, the kernel or
+NetworkManager appears, and one other line in all: a completed group
+rekey at 22:00:43, 31 s before the first failed run. With the watchdog
+log-only there was no failed run from 18:00:03 on Nov 25 to the onset
+at 20:47:49 (2 h 47 min), none from the reload of Nov 29 15:24 to the
+planned disconnect at 04:00:07 on Nov 30 (12 h 35 min; 51 failed runs
+followed during the disconnect) and none from 05:09:46 on Nov 30 to
+10:14. Why the reload era had these failures and the settled link has
+none is open.
+
+**Monitoring added.** `wifi-regwatch` (a transient unit on the Pi,
+`tools/regwatch.py`, read-only) samples 0x0884, 0x0E08, 0x001D, 0x06B8,
+TXPAUSE and RCR once a second and logs every change to
+`/var/log/wifi-calmond/markers.log`, so that the next natural onset
+shows whether and when these registers move relative to the link event.
+In its first half hour only RCR moved (at each 5-minute background
+scan).
+
+Tool notes:
+
+- `tools/scanstats.py` and the tools built on it now find the stick by
+  its protocol (vendor request 0x05 on the control endpoint) instead
+  of USB address 013, so captures from before Nov 29 (address 004) can
+  be read; the numbers for the Nov 29–30 captures are unchanged.
+- `tools/regcmp.py` (dump comparison), `tools/cwtally.py` (what the
+  driver wrote to a register, with its data), `tools/markertimeline.py`
+  (runs of echoed values over time), `tools/exchange.py` (the unicast
+  exchange around a time), `tools/watchdogstats.py` (ping-failure
+  episodes), `tools/regwatch.py` (the watcher; 6 offline tests).
+
+Evidence (local): `~/wedge-captures/20261130-agent-run/` with a
+README.txt that lists every file and command.
+
 ## Current monitoring
 
 - **Watchdog** (`wifi-watchdog`, every minute): gateway ping pinned to
@@ -419,7 +630,9 @@ RF reads with their review).
   repeatedly, so **Nov 12–25 gives no usable wedge-frequency data**.
   The failures cluster at :05/:35 past the hour; why is open (the :35
   ones follow the router's hourly group-key renewal in 155 of 292
-  cases — a correlation, not a mechanism).
+  cases — a correlation, not a mechanism). [2026-11-30: since the
+  watchdog stopped reloading, no such failure in about 20 h of settled
+  link (Nov 30 section).]
 - **ARP**: the Pi answered ARP for its WiFi address on its Ethernet
   port, so LAN traffic to the WiFi address went over the cable. Fixed
   2026-11-25 (`arp_ignore=1`, `arp_announce=2`); verified from another
@@ -452,7 +665,13 @@ RF reads with their review).
   (4 min after the reload, associated, ch 11): RF 0x07 = 2AC00,
   0x0A = 1AD81, 0x0B = 54E67 — a third healthy RF 0x07 value. The reads
   at 18:17 and 21:17 gave (2A800, 1AD91, 54E67) and (4A400, 1ADB1,
-  54667); 0x001D was 31 in all three.
+  54667); 0x001D was 31 in all three. On Nov 30 the `disc` control ran
+  (04:00:07–05:08:59) and the reconnect succeeded; 0x001D read 31 at
+  00:17 and 03:17 and 21 at 06:17 (Nov 30 section).
+- **Register watcher** (`wifi-regwatch`, transient unit on the Pi since
+  2026-11-30 09:16, read-only, `tools/regwatch.py`): six registers once
+  a second, every change logged to `/var/log/wifi-calmond/markers.log`.
+  Gone after a reboot, like the controls.
 
 ## Verdict so far
 
@@ -466,8 +685,20 @@ RF reads with their review).
   (n=1 wedge captured). Which side fails, transmissions not answered or
   answers dropped in the stick, is not known.
 - Re-authentication failed after every beacon-loss disconnect in the
-  logs (6 of 6) until a reload; after a reload the first attempt is
-  answered.
+  logs (6 of 6) until a reload; after those six reloads authentication
+  succeeded without a retransmission. After the watchdog's other 197
+  reloads in the same journals the first frame went unanswered and the
+  answer came 2–5 s later, so one unanswered frame is not the wedge.
+- A planned disconnect and reconnect 13 h 44 min after the driver load
+  was answered at once (n=1, Nov 30). Uptime plus a local disconnect
+  does not reproduce it. None of the natural onsets was a local
+  disconnect: six began with a beacon loss, one with a deauth from the
+  AP (Nov 25), two have no recorded trigger (Nov 10, Nov 28).
+- 0x001D, the last register candidate of Nov 28, reads the "wedged"
+  value on the healthy stick too. Two registers the driver writes only
+  when it is loaded (0x0884, 0x0E08) read other values in every wedged
+  dump and read other values again in a recovery that worked (Nov 6);
+  what changes them and whether it matters is not known (Nov 30).
 - "Reload recovers it" does **not** show the fault is in the firmware:
   a reload also resets the baseband and RF and reruns calibration.
 - The Nov 7–9 zombie phase (2.5 days externally unreachable while
@@ -482,17 +713,24 @@ RF reads with their review).
 
 ## Open items
 
-- **Controls for 0x001D** (21 in all three wedges, 31 in every healthy
-  read so far, up to 6 h of uptime): still missing at long uptime and
-  after a long disconnect (running until 2026-11-30 16:00). The RF
-  candidates 0x07/0x0A/0x0B are dropped (Nov 28 section).
+- **0x001D is settled as a candidate** (2026-11-30): it reads 21 on the
+  healthy stick too, so it is not specific to the wedge; what it
+  reflects is unknown. The RF candidates 0x07/0x0A/0x0B are dropped
+  (Nov 28 section).
+- **0x0884 and 0x0E08** (Nov 30 section): do they hold other values or
+  read back wrongly, what changes them, and before, during or after the
+  link event? The watcher on the Pi records the readings at the next
+  natural onset. Untested: writing the wedged values into the healthy
+  stick (does traffic stop?), and writing the driver's values back
+  into a wedged one (does it recover without a reload?).
 - **Router log** for each onset (all three APs), since the stick's own
   onset evidence was lost on Nov 28.
 - **On the next real wedge** (playbook in `agent/BACKLOG.md`):
-  evidence first, then with `tools/regwrite.py` write 0x001D = 0x31
-  (the healthy value) and, if that changes nothing, keep `RCR_ACCEPT_AP`
-  set across the driver's own writes (`tools/rcrwatch.py`); reload last.
-  Neither tool has touched hardware yet.
+  evidence first; the write of 0x001D is withdrawn; the remaining tests
+  with `tools/regwrite.py` are the driver's values for 0x0884/0x0E08
+  and, if that changes nothing, keeping `RCR_ACCEPT_AP` set across the
+  driver's own writes (`tools/rcrwatch.py`); reload last. Neither tool
+  has touched hardware at the time of writing.
 - **A second receiver** on the AP's channel during a wedge (an ESP32 in
   promiscuous mode, or another adapter in monitor mode): do the stick's
   probe and authentication frames go out, and do the APs answer? The
@@ -501,7 +739,9 @@ RF reads with their review).
   10 min, 1 h, 6 h and 14 h after a reload; several cycles each, same
   script, similar hour, watchdog log-only): does re-authentication fail
   once the driver has been loaded for hours? A local disconnect is not
-  the same event as a beacon loss or an AP deauthentication.
+  the same event as a beacon loss or an AP deauthentication. One cycle
+  done (13 h 44 min, answered at once, Nov 30 section); a beacon loss
+  and a deauth from the AP still have to be provoked on purpose.
 - **A control.** Second stick on the same Pi, or this stick on another
   host. Cheapest way to split stick / host / environment.
 - **Driver as suspect.** The saturating counters show rtl8xxxu does
@@ -513,7 +753,9 @@ RF reads with their review).
   were called "per-run variance" with no measurement of that variance.
 - **Any future register claim**: look the address up in the kernel
   drivers' register headers *first*, and diff against a control of
-  equal uptime.
+  equal uptime. And when a register is dismissed because "the driver
+  writes it", check whether the driver writes the whole value or only
+  reads-modifies-writes one field (the mistake of Nov 26, ERRATA #12).
 - Nov 12 daytime: the brief reports a "zombie with valid signature"
   after the last reload. Not re-examined; "valid signature" carried no
   information, so this event is unclassified.

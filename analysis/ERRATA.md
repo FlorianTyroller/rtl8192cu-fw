@@ -72,3 +72,31 @@ for transparency; each entry cites the final correct state.
     open again. Lesson recorded: the "name the cluster via the
     datasheet" step flagged as optional was the cheap falsification
     that would have prevented this.
+
+12. **Registers dismissed as "values the driver itself writes per
+   state" (Nov 26).** The comparison of wedged and healthy dumps left
+   0x0884 and 0x0E08–0x0E0B out because writes to them appear in the
+   capture. The driver writes both once, in its PHY init table at
+   probe (`{0x884, 0x000004d5}`, `{0xe08, 0x03902a2a}`,
+   rtl8xxxu_core.c), and afterwards only reads them, changes one field
+   and writes the word back (bit 10 of 0x0884; bits 15–8 of 0x0E08), so
+   those writes carry whatever the register holds. Redone on
+   2026-11-30: 0x0884 reads 0x00000400 and 0x0E08 0x01802 80x in all
+   seven wedged dumps (Nov 10, 25, 28) and the driver's values in all
+   thirteen healthy dumps. "The only register that differs is 0x001D"
+   was therefore incomplete. What changes them, and whether it matters,
+   is open (wedge.md, Nov 30 section). Lesson: a register the driver
+   rewrites is not a register the driver controls.
+
+13. **"0x001D = 21 only in wedges"; "after a reload the first attempt
+   is answered" (Nov 28–29).** 0x001D read 21 on the healthy,
+   associated stick on 2026-11-30 (06:17, 09:01, 09:15): it is not
+   specific to the wedge, and the planned write of 0x31 to a wedged
+   stick (playbook step W1) was withdrawn before it was ever used. The
+   second sentence holds for the six reloads that ended the
+   beacon-loss episodes and for the manual reload of Nov 29 (no
+   retransmission, success within the second), but in the watchdog's
+   other 197 reloads in the same journals the first authentication
+   frame went unanswered: a retransmission was logged and the answer
+   came 2–5 s after the first `send auth`. One unanswered frame is not
+   the wedge; a link on which nothing is ever answered is.
