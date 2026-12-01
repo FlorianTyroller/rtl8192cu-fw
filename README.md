@@ -76,19 +76,23 @@ Published are only analysis, annotations, and code (see
   whose values there were clean. Two independent reviews
   ([wedge.md, Dec 1 section](analysis/wedge.md)).
 - **Dec 1, daily run — the driver reads registers wrong:** six such
-  reads are now known from healthy sessions (Nov 6, Nov 29, four in the
-  night of Nov 30–Dec 1), each inside a channel change, each after
+  reads are known from the captures (Nov 6, Nov 29 21:15, four in the
+  files of Nov 30 21:30 – Dec 1 08:48; five of them in one driver
+  session), each inside a channel change of a scan, each after
   something had delayed the driver's sequence — four times a mailbox read
-  made by the rate-adaptation work item in another thread. One started
-  the wedge; one, harmless, is why bits 12–14 of the RF register read 0
-  on Nov 29 after a wrong read of `REG_FPGA0_XA_HSSI_PARM1`. Repeating the
+  made by the rate-adaptation work item in another thread. Four happened
+  while the link went on working; one fell at the start of the Nov 6
+  outage; one started the wedge. One of the four, harmless, is why bits
+  12–14 of the RF register read 0 on Nov 29 after a wrong read of
+  `REG_FPGA0_XA_HSSI_PARM1`. All six fell while the scan was on channel
+  11 or 12; whether that means anything is open. Repeating the
   bus pattern from user space 54,000 times (a C helper with microsecond
   timing, `tools/readprobe.c`) gave no wrong read, so the requests on the
   bus alone do not do it. The mechanism is not known: the stick answering
   with stale data, or the host returning the driver's buffer content from
   before the read (the driver keeps one 4-byte buffer for all register
   transfers); the controls that would decide are named in
-  [wedge.md, Dec 1 daily run section](analysis/wedge.md). Two reviews.
+  [wedge.md, Dec 1 daily run section](analysis/wedge.md). Three reviews.
 
 ## Quick start
 

@@ -142,8 +142,39 @@ for transparency; each entry cites the final correct state.
    wrong read. The night holds four wrong reads, not three; a fifth that
    the first version of the counting tool reported was a lost-line
    artefact. With Nov 6 and Nov 29 21:15 there are six, and one more that
-   was harmless (Dec 1, daily run section). In the same text, 0x0820 holds
+   was harmless (Dec 1, daily run section). *[Dec 1, later: "one more
+   that was harmless" is withdrawn, see #17.]* In the same text, 0x0820 holds
    0x01000100 (`{0x820, 0x01000100}`, rtl8xxxu_core.c:124), not 0x00010001,
    and the event called "23:10:45" is at 23:12 by the file's rotation
    time. Lesson: a count of coincidences needs a distance limit, and a
    check of who issued each transfer.
+
+17. **"The driver reads registers wrong in healthy sessions … six such
+   reads are now known from healthy sessions" and "a seventh, harmless"
+   (Dec 1, daily run section of wedge.md, README, STATE, BACKLOG and the
+   journal entry of that run; committed 2026-12-01 12:50, corrected the
+   same day before any push).**
+   (a) It is six *reads* in two driver sessions, not six sessions, and
+   one of the six (Dec 1 00:13:42) is the moment the wedge began, which
+   the first reviewer had pointed out. Another (Nov 6) fell 0.35–0.37 s
+   after the AP's frames had stopped, at the start of the Nov 6 outage,
+   not on an undisturbed link. Four reads happened with the link going
+   on working.
+   (b) The seventh case (Dec 1 07:13), called harmless, cannot be told
+   from lost capture lines (review 3): that channel change shows one
+   write to 0x0840 instead of two and lacks the second read-modify-write,
+   and lost lines produce exactly that. It is not counted any more.
+   (c) Not published, for the record: in the same run "four of the seven
+   reads in the home channel's pass" was taken for a finding (about
+   0.09 % under an even spread). Review 3 rejected the test: the mailbox
+   code runs every 2.07 s, about five scan slots, so its checks sit on
+   every fifth slot, and the test ignored which changes had a check at
+   all.
+   (d) In the same run a script that did not unwrap the capture's 4096-s
+   stamp reported a 10-s gap in the AP's beacons before the read of
+   Nov 30 23:53; the health log showed none. A capture file longer than
+   4096 s holds every stamp twice.
+   Lesson: say what was counted (reads, sessions, changes); an event in
+   a capture that loses 0.36 % of its lines is not an event until its
+   lines are accounted for; and a test of "where in a periodic sequence"
+   must start from what else in that sequence is periodic.

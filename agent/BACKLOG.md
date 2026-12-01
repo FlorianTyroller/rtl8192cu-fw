@@ -2,11 +2,11 @@
 
 Each item: question, what result would disprove the idea, how.
 
-Revised 2026-12-01 12:40 (daily run). Read the "Dec 1, daily run" section
-of `analysis/wedge.md` first: in six healthy sessions the driver read a
-register wrong inside a channel change; on Dec 1 one such read started the
-wedge. The mechanism is not known (two hypotheses below). The wedge
-playbook stays as it is (item 1).
+Revised 2026-12-01 13:25 (daily run, after its third review). Read the
+"Dec 1, daily run" section of `analysis/wedge.md` first: six times, Nov 6
+to Dec 1, the driver read a register wrong inside a channel change of a
+scan; on Dec 1 one such read started the wedge. The mechanism is not known
+(two hypotheses in item 2). The wedge playbook stays as it is (item 1).
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery.
@@ -46,12 +46,14 @@ playbook stays as it is (item 1).
    e. ask-opus before any result of this playbook is published or pushed.
    f. Never write 0x001D (withdrawn Nov 30).
 2. **What produces the wrong reads — decide between the two hypotheses.**
-   Facts: six wrong reads by the driver in about 15 h of captured healthy
-   time (four in one night), each inside a channel change and each after
-   something delayed the driver's sequence: four times the mailbox read of
-   the rate-adaptation work item (88–342 µs before, or 0.4–4 ms after), twice
-   a pause of 0.4–3.5 ms in the driver's own sequence. A seventh (Dec 1
-   07:13, harmless) came after three writes that took 1.2–2.8 ms.
+   Facts: six wrong reads by the driver in about 16 h of captured time
+   (four in one night; events 2–6 in one driver session), each inside a
+   channel change of a scan and each after something delayed the driver's
+   sequence: four times the mailbox read of the rate-adaptation work item
+   (88–342 µs before, or 0.4–4.2 ms after), twice a pause of 0.38–3.5 ms
+   in the driver's own sequence. All six fell while the scan was on channel
+   11 or 12 (review 3 holds). A seventh case (Dec 1 07:13) is not counted:
+   it cannot be told from lost capture lines (review 3).
    54,000 user-space repetitions of the bus pattern (1-byte read of 0x01CC,
    then a 4-byte read) in the quiet minutes: 0 wrong.
    Hypothesis (a): the stick answers with stale data of its register bus
@@ -63,11 +65,27 @@ playbook stays as it is (item 1).
    buffer still reads wrong; (b) the same stick on a host with coherent
    DMA reads wrong.
    How, in order of cost:
-   (i) Review the seventh case and check the 34 "other channel" readbacks
-       of the wedged hours one by one (`scripts/channelevents.py` in the
-       Dec 1 capture directory): each is either lost write lines or a wrong
-       readback that happened to be harmless. More cases = better timing
-       statistics (how long before the read was the stick last busy?).
+   (0) **Exposure table (unreviewed lead of Dec 1).** With
+       `scripts/changetypes.py` (in `~/wedge-captures/20261201-0830-daily/`)
+       over every healthy capture — the rotated files of the Pi before they
+       are gone, `20261130-agent-run/`, `20261129-controls/usbmon-healthy/`
+       — extend the table in wedge.md: mailbox reads inside a channel
+       change by the channel the scan was on, and the wrong reads after
+       them. Dec 1's count: channels 11–12: 5 wrong of 7; other channels:
+       0 of 11 (Nov 6: 1 of 1, 0 of 5). Then ask-opus. If it holds with
+       more data: is it the channel (what the stick receives there: its own
+       AP's frames on 11, the same strong signals one channel up on 12) or
+       the place in the scan (the last slots)? They can be told apart when
+       the stick is associated on another channel.
+   (0b) Count the `rtl8xxxu_config()` calls that show no write to 0x0840
+       afterwards (review 3 saw four in the dumps of the six events: lost
+       lines, or something else?). Same tool, small extension.
+   (i) Check the 34 "other channel" readbacks of the wedged hours one by
+       one (`scripts/channelevents.py` in the Dec 1 capture directory):
+       each is either lost write lines or a wrong readback. The seventh
+       case of Dec 1 (07:13) is of this kind until its lines are accounted
+       for. More cases = better timing statistics (how long before the
+       read was the stick last busy?).
    (ii) Find out whether `struct rtl8xxxu_priv` starts on a 32-byte cache
        line (it is `hw->priv` of the `ieee80211_hw`; `sizeof(struct
        ieee80211_hw)` and the allocation's alignment in the kernel
@@ -143,7 +161,9 @@ playbook stays as it is (item 1).
    baseband bus while the driver is reading it?
 12. **Capture quality.** usbmon drops about 0.36 % of its text events
    (counter 1,342,600 of 369.8 M). `cat` on a Pi 1 does not keep up at
-   times. If counts from the capture matter, say so with the numbers; a
+   times. A file longer than 4096 s holds every stamp twice: a script must
+   unwrap the stamp and find an event by stamp *and* data (ERRATA #17 d).
+   If counts from the capture matter, say so with the numbers; a
    faster reader (binary usbmon `1b`, or reading through the binary API)
    would need a tool on the Pi — propose it under "Setup requests" before
    building it.

@@ -7,17 +7,20 @@ redirect_from:
 # The wedge investigation
 
 > **Dec 1, daily run — the wedge's trigger is one of several wrong
-> register reads by the driver (see the section "Dec 1, daily run").** In
-> six healthy sessions a read inside a channel change came back with other
-> data than the register held; on Dec 1 one of them put 0xF400B into
-> `RF6052_REG_MODE_AG`. In each, something had delayed the driver's
+> register reads by the driver (see the section "Dec 1, daily run").** Six
+> such reads are known from the captures, Nov 6 to Dec 1, five of them in
+> one driver session. Four happened while the link was working and it went
+> on working; the fifth, on Dec 1, put 0xF400B into
+> `RF6052_REG_MODE_AG` and started the wedge; the sixth fell at the start
+> of the Nov 6 outage. In each, something had delayed the driver's
 > sequence just before (four times a mailbox read made by the
-> rate-adaptation work item in another thread). Repeating the bus pattern
+> rate-adaptation work item in another thread), and each fell while a
+> scan was on channel 11 or 12 (review 3). Repeating the bus pattern
 > from user space 54,000 times gave no wrong read. The mechanism is not
 > known: the stick answering with stale data, or the host returning the
 > driver's buffer content from before the read; the controls that would
 > decide are named in the section. A wrong read of Nov 29 21:15, harmless
-> that time, is why bits 12–14 of the register read 0 afterwards. Two
+> that time, is why bits 12–14 of the register read 0 afterwards. Three
 > reviews; evidence in `~/wedge-captures/20261201-0830-daily/`.
 >
 > **Dec 1, 2026 — a recovery without reload, and a lead (see the Dec 1
@@ -796,18 +799,27 @@ the clock rule for the captures). Driver rtl8xxxu, loaded 2026-11-29
 
 ## Dec 1, daily run: the driver reads registers wrong
 
-Observed unless marked as hypothesis. Two independent reviews
-(`out/review-1.md`, `out/review-2.md` in the capture directory). Evidence:
+Observed unless marked as hypothesis. Three independent reviews
+(`out/review-1.md` to `review-3.md` in the capture directory). Evidence:
 `~/wedge-captures/20261201-0830-daily/` (README.txt is the index; the raw
 lines around each event are in `out/six-events-raw.txt`). No register was
 written in that run; the driver is still the one loaded 2026-11-29 15:24:33.
 
-### Six wrong reads in healthy sessions
+### Six wrong reads by the driver
 
 The driver's read of a baseband register came back with other data than the
-register held, inside `rtl8xxxu_config()` (the channel change), and the
-driver acted on the wrong data. One occurrence each; the register's names
-are those of `rtl8xxxu_regs.h`.
+register held, inside `rtl8xxxu_config()` (a channel change of a scan), and
+the driver acted on the wrong data. One occurrence each; the register's
+names are those of `rtl8xxxu_regs.h`. Events 2–6 lie in one driver session
+(the one loaded 2026-11-29 15:24:33), event 1 in another. In 2, 3, 4 and
+6 the link was working before the read and went on working (for 3 and 4
+the health log shows 8.6–9.6 beacons/s in every sample from 23:00 on
+Nov 30 to 00:12:28, and 0.0 at 00:15:28). 5 is the moment the wedge began.
+1 fell 0.35–0.37 s after the AP's data and beacon frames had stopped —
+the start of the Nov 6 outage (timeline: environment-side) — in the
+return from the dwell on channel 11 of a scheduled scan. That stop is not
+a precursor: the same stream stops in every dwell of that scan; what
+differs afterwards is only that it never came back (review 3; n=1).
 
 | # | when | read | returned | the register held | the driver's H2C mailbox code (a 1-byte read of `REG_HMTFR`, from a work item in another thread) |
 |---|------|------|----------|-------------------|------------------|
@@ -827,15 +839,14 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
 - Event 2 is why RF 0x18 read 0x0740B at 18:17 and 0x0040B at 21:17 on
   Nov 29 (observed, n=1): a wrong read that happened to be harmless cleared
   bits 12–14, without a reload.
-- A seventh, harmless and not reviewed (found after the second review):
-  Dec 1 07:13, healthy. In the channel change that sets channel 1 at the
-  start of a scan, the readback of RF 0x18 returned channel 1 before the
-  driver had written it; the change before had written channel 11, 30 ms
-  earlier. The driver wrote channel 1 anyway. Right before it, three
-  writes of the driver's own sequence took 1.2, 2.0 and 2.8 ms (about
-  0.18 ms normally). No mailbox read was near.
+- A seventh case (Dec 1 07:13: in the channel change that sets channel 1
+  at the start of a scan, the readback of RF 0x18 appeared to show
+  channel 1 before the driver wrote it) is **not counted**. Review 3:
+  cannot tell. The capture lines of that change are incomplete — one
+  write to 0x0840 instead of two, the second read-modify-write missing —
+  and lost lines produce exactly this picture.
 
-### What holds (both reviews)
+### What holds (reviews 1–3)
 
 - The six are not capture artefacts: in each the driver's next step shows
   it got the value usbmon logged.
@@ -845,6 +856,16 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   driver's transfers; in 6 the driver paused 3.49 ms between the last
   0x0824 write and the 0x0820 read (about 0.25 ms normally); in 2 that gap
   was 379 µs.
+- Where in a scan they fell (review 3). A scan makes, for each of the 13
+  channels, a change to the channel and, 84–115 ms later, the change back
+  to the home channel; once per scan the channel is the home channel
+  itself. One change is one `rtl8xxxu_config()` call, with two writes to
+  0x0840 (two read-modify-writes of RF 0x18). In five files with the
+  link working (1,888 changes) the home channel's own pass is 140 changes
+  (7.4 %). Events 2 and 3 fell in the return of that pass, 4 and 5 in its
+  dwell, 1 in the return from the dwell on channel 11 (the home channel
+  was 6 then), 6 in the return from the dwell on channel 12: all six
+  while the scan was on channel 11 or 12.
 - One night (Nov 30 21:30 – Dec 1 08:48, ten files): 16,388 mailbox
   reads; 24 lay within 2 ms after a transfer of a channel change (21
   inside the call, 3 at its end). Three of the 21 inside were followed by
@@ -871,7 +892,7 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
 
 - *(a) The stick answered with stale data of its register bus* — for
   instance its firmware using the baseband bus at the same moment. The
-  slow transfers before 2, 6 and the seventh case would be a busy
+  slow transfers before 2 and 6 would be a busy
   register interface.
 - *(b) The host returned the content of the driver's register buffer from
   before the read.* rtl8xxxu keeps one 4-byte union for all register
@@ -880,8 +901,8 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   transfer returned (rtl8xxxu_core.c:669–674). In the kernel's build for
   this Pi the two lie 12 bytes apart (offsets 436 and 424), in one 32-byte
   cache line if the structure starts on a line; the host (BCM2835) has no
-  coherent DMA. This fits 2, 3, 4 and 6, only bytes 0 and 3 of 1 and 5,
-  and not the seventh case.
+  coherent DMA. This fits 2, 3, 4 and 6, and only bytes 0 and 3 of 1 and
+  5.
 - The bytes 0x40 0xBF of 1 and 5 have no source in either. That the stick
   returned the whole word at 0x01CC is contradicted by the dumps (a 4-byte
   read of 0x01CC gives 0x00000000).
@@ -891,11 +912,38 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   a separate, cache-line-aligned buffer, logging the transfer length and
   when the channel-change thread is delayed or the mutex is contended,
   run for at least as many channel changes as produced the six events
-  (six in about 15 h of captured healthy time, four of them in one
-  night); or the same stick on a host with coherent DMA. For (a), the
+  (six in about 16 h of captured time with the link working — roughly
+  9 h in the ten files of Nov 30 21:30 – Dec 1 08:48, 7 h on Nov 29
+  after the reload, under 1 h on Nov 6 — four of them in one night); or
+  the same stick on a host with coherent DMA. For (a), the
   user-space probe timed to the driver's channel changes — which may
   provoke a wrong read in the driver, so only in a run that can repair a
   wedge.
+
+### Exposure: mailbox reads inside channel changes, by the channel the scan was on (not reviewed)
+
+I first took "four of the seven reads in the home channel's pass" for a
+finding (about 0.09 % under an even spread). Review 3 rejected that
+test: the mailbox code runs every 2.07 s, about five scan slots, so its
+checks sit on every fifth slot, and the test ignored which changes had a
+check at all. The control the reviewer named was then run
+(`scripts/changetypes.py`, `out/changetypes*.txt` in the capture
+directory). Mailbox reads inside a `rtl8xxxu_config()` call, by the
+channel the scan was on at that moment, and the wrong reads after them:
+
+| channel the scan was on | 1 | 4 | 5 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|
+| mailbox reads inside a change (six files of Nov 29 – Dec 1; none in the other slots) | 2 | 1 | 2 | 3 | 5 | 2 | 3 |
+| followed by a wrong read | 0 | 0 | 0 | 0 | 4 (events 2–5) | 1 (event 6) | 0 |
+| Nov 6, home channel 6 (one file; 3 more in slots 7 and 8, 0 wrong) | 1 | 0 | 0 | 1 | 1 | 0 | 0 |
+| followed by a wrong read | 0 | 0 | 0 | 0 | 1 (event 1) | 0 | 0 |
+
+*Hypothesis (unreviewed; n = 5; the groups were chosen after the events
+were seen; three of the events lie within one hour):* a wrong read needs
+the mailbox read inside the call *and* the scan being on channel 11 or
+12. Wrong if wrong reads keep appearing in the other slots as the table
+grows, or if slots 11 and 12 with a mailbox read inside stay clean.
+Next: the same table over every healthy capture, then a review.
 
 ### Capture artefacts that look like wrong reads
 
@@ -906,7 +954,8 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   `tools/readbacks.py` does not judge transfers longer than 2 ms.
 - When the write lines of one dwell are lost, the next readback of RF 0x18
   shows that dwell's channel: so in two of three such events in the healthy
-  morning of Dec 1 (the third is the seventh case). The 34 of the wedged
+  morning of Dec 1 (the third is the seventh case, which cannot be told
+  from lost lines either). The 34 of the wedged
   hours were not checked one by one.
 
 ## Current monitoring
@@ -975,14 +1024,18 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
 
 ## Verdict so far
 
-- **Dec 1, daily run (observed):** the driver read a register wrong in six
-  healthy sessions, each time inside a channel change and each time after
-  something had delayed its sequence (four times a mailbox read of the
-  rate-adaptation work item); one of them started the Dec 1 wedge and one
-  cleared bits 12–14 of RF 0x18 on Nov 29. The bus pattern alone did not
+- **Dec 1, daily run (observed):** six times, in about 16 h of captured
+  time, the driver read a register wrong inside a channel change of a
+  scan, each time after something had delayed its sequence (four times a
+  mailbox read of the rate-adaptation work item): four while the link
+  went on working, one at the start of the Nov 6 outage, and one that
+  started the Dec 1 wedge. One of the four (Nov 29) cleared bits 12–14 of
+  RF 0x18. All six fell while the scan was on channel 11 or 12 (review
+  3); whether that means anything is open (exposure table in the Dec 1,
+  daily run section, not reviewed). The bus pattern alone did not
   reproduce it from user space (54,000 pairs). Whether the stick or the
   host's handling of the driver's register buffer produces the wrong data
-  is not known (Dec 1, daily run section).
+  is not known.
 - **Dec 1 (observed):** a wedge was undone without a driver reload by
   writing one RF register: clearing bits 12–19 of `RF6052_REG_MODE_AG`
   restored the link within seconds (n=3 on one stick in one evening). In
@@ -1041,9 +1094,13 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   run, every wedge may be one wrong read away: on a channel change whose
   readback of RF 0x18 comes back with bits 12–19 outside the healthy range
   (0x00 in the healthy session of Dec 1; 0x07 right after a reload).
-- **The seventh case** (Dec 1 07:13, harmless) is not reviewed; the 34
-  "other channel" readbacks of the wedged hours were not checked one by
-  one — some may be wrong reads too.
+- **The seventh case** (Dec 1 07:13) cannot be told from lost capture
+  lines (review 3) and is not counted; the 34 "other channel" readbacks
+  of the wedged hours were not checked one by one — some may be wrong
+  reads too.
+- **Why all six fell while the scan was on channel 11 or 12** (Dec 1,
+  daily run section): the exposure table is unreviewed and small; count
+  it over every healthy capture first.
 - **Count wrong reads after each wedge** with `tools/readbacks.py` over the
   archived captures (it needs the files before rotation), and note what
   delayed the driver before each.

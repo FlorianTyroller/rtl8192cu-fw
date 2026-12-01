@@ -250,10 +250,14 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - Next: BACKLOG 1 (playbook with the RF write), 2 (what makes the
   readback wrong), 3 (single bits, 10 min, repeated), 5 (Nov 10/25).
 
-## 2026-12-01 08:30-12:50 — daily run (GLM 5.4)
-- **The driver reads registers wrong in healthy sessions; the Dec 1 wedge
-  was one such read.** Six are known (one occurrence each), all inside
-  `rtl8xxxu_config()`, the link working until then. Register / returned /
+## 2026-12-01 08:30-13:35 — daily run (GLM 5.4)
+- **The driver reads registers wrong during scans; the Dec 1 wedge was
+  one such read.** Six are known (one occurrence each; five in the driver
+  session loaded Nov 29 15:24:33), all inside a channel change of a scan
+  (`rtl8xxxu_config()`): four with the link going on working afterwards,
+  one (Dec 1 00:13:42) at the start of the wedge, one (Nov 6) 0.35-0.37 s
+  after the AP's frames stopped, at the start of that outage. Register /
+  returned /
   held / the work item's 1-byte mailbox read (0x01CC, another thread):
   Nov 6 0x0884 / 0x00BF4000 / 0x4D5 / ended 90 µs before; Nov 29 21:15:48
   0x0820 / 0x80390004 / 0x01000100 / next one 4.20 ms after; Nov 30 23:12
@@ -262,12 +266,13 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x0010040B / 88 µs before (the wedge); Dec 1 08:35 0x0820 / 0x80390004 /
   0x01000100 / next one 428 µs after. In each, something delayed the
   driver's sequence right before the wrong read (review 2).
-- A seventh, harmless, found after review 2 (not reviewed): Dec 1 07:13,
-  healthy. In the channel change that sets channel 1 at the start of a
-  scan the readback of RF 0x18 returned channel 1 before the driver wrote
-  it (channel 11 had been written 30 ms earlier); the driver wrote
-  channel 1 anyway. Three writes right before it took 1.2, 2.0, 2.8 ms
-  (normally 0.18 ms).
+- A seventh case, Dec 1 07:13 (in the change that sets channel 1 at the
+  start of a scan the readback of RF 0x18 appeared to show channel 1
+  before the driver wrote it), is NOT counted: review 3 found that
+  change's capture lines incomplete (one write to 0x0840 instead of two,
+  the second read-modify-write missing) and cannot tell it from lost
+  lines. Until 13:10 it stood here and in wedge.md as "harmless"
+  (ERRATA #17).
 - Nov 29's 0x0740B -> 0x0040B is event 2 (n=1, review holds): a wrong read
   of 0x0820 made the driver read 0x08A0 (0x00100000) and write RF 0x18
   with bits 12-14 clear, bandwidth restored 4 ms later. BACKLOG 6 is half
@@ -318,6 +323,38 @@ The run continues after this entry (experiments after 16:00, see part 2).
   D5, D6 hold; D4 could not be told from its evidence file - redone per
   event: two lost-line artefacts, one real (the seventh case); D7 remains
   a hypothesis. All worked into wedge.md, README and ERRATA #16.
+  Review 3 (13:09, on where in a scan the reads fall; `out/review-3.md`):
+  E1 holds (a scan makes per channel a change to it and, 84-115 ms later,
+  the change back; 1,888 changes in five healthy files, 140 = 7.4 % in the
+  home channel's own pass) with my description corrected: one change is
+  ONE config() call with two writes to 0x0840, not two calls. E2 holds for
+  events 1-6 (by the order of the writes: 1 = return from channel 11 with
+  home channel 6; 2, 3 = return of the home channel's pass; 4, 5 = its
+  dwell; 6 = return from channel 12), cannot tell for event 7. E3 ("4 of
+  7 in the home pass, 0.09 % under an even spread") does NOT hold: the
+  mailbox code runs every 2.07 s, about five scan slots, so its checks
+  sit on every fifth slot and the test ignored which changes had a check
+  at all. E4 (event 1: the AP's data frames stop 0.354 s and its beacons
+  0.370 s before the read; the beacon stream of the other events runs
+  across the read) holds for the numbers with two corrections (reception
+  is zero from 0 s, not +1.0 s; frame lengths 434-481) and cannot be read
+  as a precursor: the same stream stops in every dwell of that scan.
+- The control review 3 named was run afterwards (`scripts/changetypes.py`,
+  `out/changetypes.txt`, `out/changetypes-wedge-file.txt`; unreviewed):
+  mailbox reads inside a config() call by the channel the scan was on,
+  six files of Nov 29 - Dec 1: 1: 2, 4: 1, 5: 2, 10: 3, 11: 5, 12: 2,
+  13: 3; wrong reads after them: channel 11: 4 of 5 (events 2-5), channel
+  12: 1 of 2 (event 6), others: 0 of 11. Nov 6 (home channel 6): channel
+  11: 1 of 1 (event 1), others: 0 of 5. Hypothesis, n = 5, groups chosen
+  after the events were seen: a wrong read needs the mailbox read inside
+  the call AND the scan being on channel 11 or 12. In wedge.md as a
+  hypothesis with the table; not in README's findings; not pushed.
+- Frame counts around each read (`scripts/airaround.py`, `out/airaround.txt`,
+  `out/event-dumps.txt`): in events 2, 3, 4, 6 and 7 the 441-byte beacon
+  frames run across the read (last 7-172 ms before, next 33-169 ms
+  after); in event 5 until 5.3 s after it. Health log 23:00-00:18 of
+  Nov 30/Dec 1: 8.6-9.6 beacons/s in every sample until 00:12:28, 0.0 at
+  00:15:28 (`out/link-around-events-3-4-5.txt`).
 - My mistakes this run, for the record: a write's length taken from the
   value's bits; the probe's gate comparing bytes with text; 0x0820's value
   written with permuted digits in my notes, brief and README (reviewer);
@@ -330,17 +367,35 @@ The run continues after this entry (experiments after 16:00, see part 2).
   Python too slow for the driver's gap (C helper written); fcntl.ioctl
   through ctypes needed for URBs; several commands refused by the
   permission mode (cd compounds, for loop, curl, rm, gcc, git -C).
-- Not done: reviewing the seventh case; checking the 34 "other channel"
-  readbacks of the wedged hours; the firmware side (BACKLOG 2 v); a
-  follower that counts wrong reads live (the tool needs whole files).
+  After the first commit of this run: "six healthy sessions" written
+  although the six are two driver sessions and one of them is the wedge's
+  start, which reviewer 1 had pointed out (ERRATA #17 a); the seventh case
+  called harmless although its lines were never accounted for (#17 b); a
+  script that did not unwrap the capture's 4096-s stamp reported a 10-s
+  gap in the beacons before the read of Nov 30 23:53 - the health log
+  showed none, the file is 4,488 s long and holds every stamp twice
+  (#17 d); "4 of 7 in the home channel's pass, 0.09 %" taken for a
+  finding until review 3 (#17 c); three more bugs in fresh scripts on the
+  way (event looked up by data only, channel compared with all bits,
+  a stale loop variable printed), each caught by its own output.
+- Not done: the exposure table over all healthy captures and its review
+  (BACKLOG 2 (0)); counting config() calls without a write to 0x0840
+  (2 (0b)); checking the 34 "other channel" readbacks of the wedged
+  hours; the firmware side (BACKLOG 2 v); a follower that counts wrong
+  reads live (the tool needs whole files). The new analysis scripts
+  (`airaround.py`, `changetypes.py`) have no tests and are not in the
+  repo.
 - Evidence: `~/wedge-captures/20261201-0830-daily/` (README.txt is the
   index; `out/six-events-raw.txt` has the raw lines of the six events,
-  `out/event-c-raw.txt` those of the seventh).
-- End-of-run check 12:26 (from the Pi): wlan0 associated, 8.7-9.2
-  beacons/s over the last four logger samples, beacon loss 0, pings
-  through wlan0 3/3, RF 0x18 = 0x0040B; wifi-calmond, usbmon-wifi,
+  `out/event-c-raw.txt` those of the seventh; `out/airaround.txt`,
+  `out/event-dumps.txt`, `out/changetypes*.txt` the later counts).
+- End-of-run check 13:21 (from the Pi): wlan0 associated on channel 11
+  at -40 dBm, 8.9-9.3 beacons/s over the last three logger samples,
+  beacon loss 0, pings through wlan0 3/3, smartlights HTTP 200, RF 0x18 =
+  0x0040B in the modeag heartbeat of 13:19; wifi-calmond, usbmon-wifi,
   smartlights, wifi-regwatch, wifi-regdump and wifi-modeag-log active; no
-  wedge-* unit, no failed unit; the tools `readprobe.c` and
-  `readprobe.py` on the Pi have the repo's checksums.
-- One push (six wrong reads; the wedge was one; null result).
-- Next: BACKLOG 1 (with step 1d) and 2 (the controls, cheapest first).
+  wedge-* unit, no failed unit. An earlier check at 12:35 was the same.
+- One push (six wrong reads during scans; the wedge was one; null
+  result; a later grouping of mine did not survive review).
+- Next: BACKLOG 1 (with step 1d) and 2 (the exposure table first, then
+  the controls, cheapest first).
