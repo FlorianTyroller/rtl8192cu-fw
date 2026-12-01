@@ -75,6 +75,20 @@ Published are only analysis, annotations, and code (see
   wrong readback, why the bits matter, and the Nov 10 and Nov 25 wedges,
   whose values there were clean. Two independent reviews
   ([wedge.md, Dec 1 section](analysis/wedge.md)).
+- **Dec 1, daily run — the driver reads registers wrong:** six such
+  reads are now known from healthy sessions (Nov 6, Nov 29, four in the
+  night of Nov 30–Dec 1), each inside a channel change, each after
+  something had delayed the driver's sequence — four times a mailbox read
+  made by the rate-adaptation work item in another thread. One started
+  the wedge; one, harmless, is why bits 12–14 of the RF register read 0
+  on Nov 29 after a wrong read of `REG_FPGA0_XA_HSSI_PARM1`. Repeating the
+  bus pattern from user space 54,000 times (a C helper with microsecond
+  timing, `tools/readprobe.c`) gave no wrong read, so the requests on the
+  bus alone do not do it. The mechanism is not known: the stick answering
+  with stale data, or the host returning the driver's buffer content from
+  before the read (the driver keeps one 4-byte buffer for all register
+  transfers); the controls that would decide are named in
+  [wedge.md, Dec 1 daily run section](analysis/wedge.md). Two reviews.
 
 ## Quick start
 

@@ -249,3 +249,98 @@ The run continues after this entry (experiments after 16:00, see part 2).
   covered).
 - Next: BACKLOG 1 (playbook with the RF write), 2 (what makes the
   readback wrong), 3 (single bits, 10 min, repeated), 5 (Nov 10/25).
+
+## 2026-12-01 08:30-12:50 — daily run (GLM 5.4)
+- **The driver reads registers wrong in healthy sessions; the Dec 1 wedge
+  was one such read.** Six are known (one occurrence each), all inside
+  `rtl8xxxu_config()`, the link working until then. Register / returned /
+  held / the work item's 1-byte mailbox read (0x01CC, another thread):
+  Nov 6 0x0884 / 0x00BF4000 / 0x4D5 / ended 90 µs before; Nov 29 21:15:48
+  0x0820 / 0x80390004 / 0x01000100 / next one 4.20 ms after; Nov 30 23:12
+  0x0820 / 0x80390004 / 0x01000100 / 140 µs before; Nov 30 23:53 0x0884 /
+  0 / 0x4D5 / 342 µs before; Dec 1 00:13:42 0x08B8 / 0x01BF4000 /
+  0x0010040B / 88 µs before (the wedge); Dec 1 08:35 0x0820 / 0x80390004 /
+  0x01000100 / next one 428 µs after. In each, something delayed the
+  driver's sequence right before the wrong read (review 2).
+- A seventh, harmless, found after review 2 (not reviewed): Dec 1 07:13,
+  healthy. In the channel change that sets channel 1 at the start of a
+  scan the readback of RF 0x18 returned channel 1 before the driver wrote
+  it (channel 11 had been written 30 ms earlier); the driver wrote
+  channel 1 anyway. Three writes right before it took 1.2, 2.0, 2.8 ms
+  (normally 0.18 ms).
+- Nov 29's 0x0740B -> 0x0040B is event 2 (n=1, review holds): a wrong read
+  of 0x0820 made the driver read 0x08A0 (0x00100000) and write RF 0x18
+  with bits 12-14 clear, bandwidth restored 4 ms later. BACKLOG 6 is half
+  answered.
+- Tally (corrected, review 2): night of Nov 30 21:30 - Dec 1 08:48, ten
+  files: 16,388 mailbox reads; 24 within 2 ms after a transfer of a
+  channel change (21 inside the call, 3 at its end); 3 of the 21 inside
+  followed by a wrong read; the night's other 11,217 channel changes hold
+  1. Nov 6: 771 reads, 3 adjacent, 1 wrong.
+- User-space repetition of the bus pattern (`tools/readprobe.c`, a C
+  helper for microsecond timing, supervised by `tools/readprobe.py` which
+  runs it only in the quiet stretch after a scan and the helper stops at
+  the first config() write it sees in the capture): 1 byte of 0x01CC,
+  then 4 bytes of 0x0884 / 0x0820 / 0x0824, queued or 0-500 µs after;
+  1 byte of 0x0522 and nothing as controls: 54 variants, 54,000 pairs,
+  0 wrong. In the capture 6,815 of 7,786 visible pairs have the second
+  read submitted under 400 µs after the first one's completion. A null
+  result: it rules out the requests on the bus as the sole cause; it does
+  not test the driver's register buffer (usbfs has its own).
+- Hypotheses (not shown, "cannot tell" in both reviews): (a) the stick
+  answers with stale data of its register bus; (b) the host returns the
+  content of the driver's register buffer from before the read (one
+  4-byte union `usb_buf` behind `usb_buf_mutex`, rtl8xxxu.h:1889-1894;
+  offsets 424 and 436 in the kernel's build; `read32` ignores the
+  transfer's result). (b) fits four events fully, two partly, the seventh
+  not. "40 BF" has no source in either. Deciding controls in wedge.md.
+- Capture losses: usbmon's counter 1,338,398 of 368.6 M text events lost
+  (0.36 %; 1,342,600 of 369.8 M at the end). Consequences found: (i) a
+  lost callback line pairs a read with a later callback of the same URB
+  address - a "5-20 ms read returning another register's value" (three
+  such cases were my own artefact, D3 in review 2); (ii) lost write lines
+  of a dwell make the readback show that dwell's channel (two of three
+  morning cases; the third is the seventh event).
+- Tools: `tools/readbacks.py` (38 tests; compares every driver read of
+  the registers it rewrites with what was last written, refuses transfers
+  > 2 ms, separates channel-only and cut-sequence cases), `tools/readprobe.py`
+  (17 tests) + `tools/readprobe.c` (read-only, refuses eFuse/EEPROM
+  addresses, stops at the first config() write), `tools/h2cinside.py`,
+  `tools/channelevents.py`, `tools/probetiming.py`, `tools/sixevents.py`,
+  `tools/scanperiod.py`. Scripts not in the repo stay in the capture
+  directory.
+- Two ask-opus reviews (11:52 and 12:17; saved in the capture dir and in
+  `~/.local/share/doorpi-agent/reviews/`). Review 1: C1 holds with errors
+  in my numbers (0x0820 holds 0x01000100, not 0x00010001; a gap 4.2 ms);
+  C3 and C8 did not hold (the tally counted the routine mailbox pairs of
+  the quiet minutes; the 0x08A0 read was classed as another reader's);
+  C2, C5, C7 cannot tell; C4, C6 hold. Review 2 (after the fixes): D1-D3,
+  D5, D6 hold; D4 could not be told from its evidence file - redone per
+  event: two lost-line artefacts, one real (the seventh case); D7 remains
+  a hypothesis. All worked into wedge.md, README and ERRATA #16.
+- My mistakes this run, for the record: a write's length taken from the
+  value's bits; the probe's gate comparing bytes with text; 0x0820's value
+  written with permuted digits in my notes, brief and README (reviewer);
+  "311 mailbox pairs next to channel changes" without an adjacency limit,
+  MAC events counted twice; three lost-line artefacts taken for slow reads
+  returning another register, and for a while for a second kind of fault;
+  an evidence file for the lost-dwell claim that showed writes only
+  (reviewer); the seventh case sorted as an artefact for hours; Python's
+  fcntl.ioctl() copies its argument (asynchronous URBs mis-paired);
+  Python too slow for the driver's gap (C helper written); fcntl.ioctl
+  through ctypes needed for URBs; several commands refused by the
+  permission mode (cd compounds, for loop, curl, rm, gcc, git -C).
+- Not done: reviewing the seventh case; checking the 34 "other channel"
+  readbacks of the wedged hours; the firmware side (BACKLOG 2 v); a
+  follower that counts wrong reads live (the tool needs whole files).
+- Evidence: `~/wedge-captures/20261201-0830-daily/` (README.txt is the
+  index; `out/six-events-raw.txt` has the raw lines of the six events,
+  `out/event-c-raw.txt` those of the seventh).
+- End-of-run check 12:26 (from the Pi): wlan0 associated, 8.7-9.2
+  beacons/s over the last four logger samples, beacon loss 0, pings
+  through wlan0 3/3, RF 0x18 = 0x0040B; wifi-calmond, usbmon-wifi,
+  smartlights, wifi-regwatch, wifi-regdump and wifi-modeag-log active; no
+  wedge-* unit, no failed unit; the tools `readprobe.c` and
+  `readprobe.py` on the Pi have the repo's checksums.
+- One push (six wrong reads; the wedge was one; null result).
+- Next: BACKLOG 1 (with step 1d) and 2 (the controls, cheapest first).

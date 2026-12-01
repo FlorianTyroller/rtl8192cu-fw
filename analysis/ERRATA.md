@@ -129,3 +129,21 @@ for transparency; each entry cites the final correct state.
    28 wedge, still unrecovered: the value is present in one earlier
    event, not two. Lesson: a field name borrowed from other chips is a
    guess, and an event is not a second event because it was read twice.
+
+16. **"In all three wrong reads of that evening the driver's periodic H2C
+   mailbox code ran inside the same channel-switch sequence; that is so in
+   about 5 % of switches (75 of 1,560 in the healthy files)" (Dec 1
+   section, wedge run).** The count came from a script that took the
+   register watcher's reads of 0x0E08 for the driver's and did not require
+   the mailbox read to be near a channel change. Recounted in the daily run
+   of Dec 1 with an adjacency limit of 2 ms: of 16,388 mailbox reads in the
+   ten files of that night, 24 were adjacent to a `rtl8xxxu_config()` call
+   (21 inside a call, 3 at its end); three of the 21 were followed by a
+   wrong read. The night holds four wrong reads, not three; a fifth that
+   the first version of the counting tool reported was a lost-line
+   artefact. With Nov 6 and Nov 29 21:15 there are six, and one more that
+   was harmless (Dec 1, daily run section). In the same text, 0x0820 holds
+   0x01000100 (`{0x820, 0x01000100}`, rtl8xxxu_core.c:124), not 0x00010001,
+   and the event called "23:10:45" is at 23:12 by the file's rotation
+   time. Lesson: a count of coincidences needs a distance limit, and a
+   check of who issued each transfer.
