@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests for regwrite.py: no root, no USB, no files. Run: python3 -I tools/test_regwrite.py"""
+import ctypes
 import errno
 import os
 import struct
@@ -295,6 +296,58 @@ class Usb(unittest.TestCase):
         with mock.patch('fcntl.ioctl', ioctl_ok):
             R.ctrl_write(7, 0x1d, b'\x31')
         self.assertEqual(seen, [regread.REQ_OLD])
+
+    def test_a_read_before_the_write_keeps_the_new_layout(self):
+        """2026-12-01: the first write on hardware failed with EFAULT. A read had set
+        REQ_NEW, and the write then sent the old-layout buffer with the new request
+        number, so the kernel took the data bytes for a pointer."""
+        seen = []
+
+        def ioctl_new_kernel(fd, req, arg, mutate=False):
+            seen.append((req, hasattr(arg, 'data')))
+            if req == regread.REQ_NEW:
+                return 4 if arg.bRequestType == 0xC0 else 0
+            raise OSError(errno.ENOTTY, 'not a tty')
+        with mock.patch('fcntl.ioctl', ioctl_new_kernel):
+            regread.ctrl_read(7, 0x0884, 4)            # what every write is preceded by
+            self.assertIs(regread.REQ, regread.REQ_NEW)
+            R.ctrl_write(7, 0x0884, bytes.fromhex('00040000'))
+        self.assertEqual(seen, [(regread.REQ_NEW, True), (regread.REQ_NEW, True)])
+
+    def test_write_register_through_the_real_transfer_on_a_new_kernel(self):
+        reg = bytearray.fromhex('00040000')             # 0x00000400, little-endian
+        types = []
+
+        def ioctl_new_kernel(fd, req, arg, mutate=False):
+            self.assertIs(req, regread.REQ_NEW)
+            types.append(arg.bRequestType)
+            if arg.bRequestType == 0xC0:               # IN: the register's bytes
+                ctypes.memmove(arg.data, bytes(reg), arg.wLength)
+                return arg.wLength
+            reg[:] = ctypes.string_at(arg.data, arg.wLength)   # OUT: what the tool sends
+            return 0
+
+        with mock.patch('os.open', return_value=7), mock.patch('os.close'), \
+                mock.patch('fcntl.ioctl', ioctl_new_kernel):
+            dev = R.UsbDev('/dev/bus/usb/001/013')
+            old, back = R.write_register(dev, 0x0884, 4, 0x4D5, 0x400, lambda t: None)
+        self.assertEqual((old, back), (0x400, 0x4D5))
+        self.assertEqual(types, [0xC0, 0x40, 0xC0])
+        self.assertEqual(reg, bytes.fromhex('d5040000'))
+
+    def test_new_layout_failure_after_reads_does_not_fall_back(self):
+        def ioctl(fd, req, arg, mutate=False):
+            raise OSError(errno.ENOTTY, 'not a tty')
+        regread.REQ = regread.REQ_NEW
+        with mock.patch('fcntl.ioctl', ioctl):
+            with self.assertRaises(OSError):
+                R.ctrl_write(7, 0x1d, b'\x31')
+        self.assertIs(regread.REQ, regread.REQ_NEW)
+
+    def test_nothing_or_too_much_to_send_is_refused(self):
+        for data in (b'', b'\x00' * 4097):
+            with self.assertRaises(ValueError):
+                R.ctrl_write(7, 0x1d, data)
 
     def test_other_errors_propagate(self):
         def ioctl_broken(fd, req, arg, mutate=False):

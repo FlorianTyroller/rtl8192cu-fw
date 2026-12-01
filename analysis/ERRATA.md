@@ -104,3 +104,28 @@ for transparency; each entry cites the final correct state.
    frame went unanswered: a retransmission was logged and the answer
    came 2–5 s after the first `send auth`. One unanswered frame is not
    the wedge; a link on which nothing is ever answered is.
+
+14. **0x0884 and 0x0E08 as wedge candidates (Nov 30 section; ERRATA
+   #12).** On 2026-12-01 the watcher recorded the change of 0x0884 in a
+   healthy session: at 23:53:21 one of the driver's reads of the
+   register returned 0x00000000 and the driver's read-modify-write
+   (read, OR bit 10, write; rtl8xxxu_core.c:1237–1239) wrote
+   0x00000400, which then stayed. The link worked for 20 min 37 s after
+   it, and on the healthy stick 0x00000400 did not affect the link.
+   "What changes 0x0884" is settled: a wrong read, made permanent by the
+   driver; it is not a marker of the fault. In the Dec 1 wedge 0x0E08
+   read the driver's value throughout, so its changed bytes are not
+   needed for a wedge either. What does mark that wedge, and the Nov 28
+   one, is a wrong value in the RF register RF6052_REG_MODE_AG — the
+   same pattern, a wrong readback written back by the driver (wedge.md,
+   Dec 1 section).
+
+15. **Bits 12–17 of RF6052_REG_MODE_AG called "the capacitor field";
+   "Nov 28" and "the Nov 29 read" counted as two wedges (Dec 1, before
+   review).** Nothing in the kernel sources names those bits for this
+   chip (`rtl8xxxu_regs.h:1335–1340` names the channel and bandwidth
+   bits; the crystal-capacitor code of rtl8xxxu is for other chips), so
+   they are unnamed. The wedged stick read on Nov 29 15:02 is the Nov
+   28 wedge, still unrecovered: the value is present in one earlier
+   event, not two. Lesson: a field name borrowed from other chips is a
+   guess, and an event is not a second event because it was read twice.

@@ -60,7 +60,21 @@ Published are only analysis, annotations, and code (see
   worked. Every session without a recorded fault has read the driver's
   values so far. What changes them, and whether they come before the
   fault or with it, is not known; a read-only watcher on the Pi now
-  records every change.
+  records every change. *[Dec 1: 0x0884 is the driver's own write after
+  a read that returned zero, seen 20 min before a wedge with the link
+  working — not a marker; see ERRATA #14.]*
+- **Dec 1 — a recovery without reload:** the wedge of that night began
+  when, during a background scan, the driver's read of the RF register
+  `RF6052_REG_MODE_AG` returned a wrong value and the driver wrote it
+  back (bits 14, 16 and 17 set instead of clear). Writing the register
+  back with bits 12–19 cleared restored the link within seconds, with no
+  driver reload. On the healthy stick, three values with those bits set
+  made every transmission go unanswered, and clearing them restored the
+  link each time (n=3, one stick, one evening). Hypothesis: those bits
+  stop the AP from receiving the stick. Not known: what produces the
+  wrong readback, why the bits matter, and the Nov 10 and Nov 25 wedges,
+  whose values there were clean. Two independent reviews
+  ([wedge.md, Dec 1 section](analysis/wedge.md)).
 
 ## Quick start
 

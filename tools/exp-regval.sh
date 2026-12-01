@@ -2,6 +2,12 @@
 # exp-regval.sh - write one value to a MAC register of the healthy stick, keep it
 # for SECONDS, then write the original value back. For the register experiments.
 #
+# SUPERSEDED 2026-12-01: 0x0884 = 0x00000400 did not affect the healthy link (n=1,
+# 6 s) and is the driver's own write after a read that returned zero (ERRATA #14);
+# the experiment it was written for needs no answer. Kept as the template for a
+# provoke-and-restore test with a MAC register; the RF equivalent is exp_modeag.py /
+# exp_roundd.py in ~/wedge-captures/20261201-0107-wedge/.
+#
 # Why: 0x0884 and 0x0E08 read the driver's init values in every healthy dump and
 # other values in every wedged dump. Two questions on the healthy stick:
 #   1. does traffic stop while the register holds the wedged value?

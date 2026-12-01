@@ -177,3 +177,75 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - Next: BACKLOG 2 — read markers.log, the snapshots and the journal of the
   healthy session; then a wedge run if one happened, else items 3 and 4
   from 2026-12-01 16:00.
+
+## 2026-12-01 01:07–03:30 — wedge run (GLM 5.4)
+- **The wedge was undone without a driver reload, by writing one RF
+  register.** RF 0x18 (`RF6052_REG_MODE_AG`) was written back with bits
+  12-19 cleared at 02:03:23; probe responses arrived at 02:03:26.9 and
+  the stick authenticated and associated at 02:03:27. The driver is
+  still the one loaded 2026-11-29 15:24:33.
+- **How the wedge started (observed, from the USB capture):** at
+  00:13:42.095, during the five-minute scan, the driver's read of the
+  HSPI readback register 0x08B8 returned 0x01BF4000 (earlier readbacks
+  look like 0x0010040B); the driver's read-modify-write wrote RF 0x18 =
+  0xF400B, then 0xF440B, and kept bits 16-19 = 0xF and bit 14 = 1 until
+  the repair. 16 s later the AP deauthenticated the stick (reason 4);
+  seven unicast 42-byte frames were the last unicast received until
+  02:03:26.9; broadcast and multicast reception continued.
+- **Experiments on the healthy stick** (pings through wlan0): 0xF440B ->
+  11 of 11 fail, AP deauth after 20 s, restore -> authenticated 02:10:42,
+  52 of 52 answered. Bits 18-19 only (0xC040B): 16 of 16 answered. Bits
+  14,16,17 only (0x3440B): 8 of 8 fail, restored at once. Round D
+  (reviewer's control): 0x0884 = 0x400 and RF 0x18 = 0xF440B -> 13 of
+  13 fail including 5 after a sham write; deauth at 02:48:37.63; RF-only
+  restore 130 ms later, authentication request 142 ms after that,
+  authenticated within a millisecond; 59 of 59 answered.
+- 0x0884: the watcher saw it change at 23:53:21 - one read returned
+  0x00000000 and the driver wrote 0x00000400 back (rtl8xxxu_core.c:
+  1237-1239). The link worked for 20 min 37 s after it, and 0x00000400
+  on the healthy stick changed nothing. Not a marker. 0x0E08 read the
+  driver's value all through the wedge. ERRATA #14, #15.
+- Earlier events: the Nov 28 wedge carried the same value (945 driver
+  writes 0x018F4401 in the Nov 29 capture; 0x0840 = 0x018F4401 in its
+  dump). Nov 10 and Nov 25 did not (0x01800401, 0x01807401): this does
+  not cover them.
+- Two ask-opus reviews (02:36 and 02:53; saved in the capture dir and in
+  `~/.local/share/doorpi-agent/reviews/`). Review 1: C9, C10, C11 did
+  not hold as worded (the driver's init table writes 0xF401 into RF 0x18;
+  "capacitor field" is not named for this chip; Nov 28 and the Nov 29
+  read are one event); C5, C7 had wrong counts; it asked for round D and
+  for the raw readback line. Review 2: R8 did not hold as written (59
+  pings, not 62; order of write and authentication unresolved to the
+  second - settled afterwards from the capture: 130 ms and 142 ms);
+  "healthy reads carry bits 12-14 = 7" was false for that evening;
+  R11 published only with its edits. All worked into wedge.md, README
+  and ERRATA.
+- Deployed: `wifi-modeag-log` (transient, log-only, since 02:30; first
+  change it logged was my own provoked one at 02:47:50). Tools: new
+  `rfwrite.py` (RF write as the driver does it, 14 tests),
+  `modeaglog.py` (6 tests); `regwrite.py` fixed (its first write on
+  hardware failed with EFAULT: old buffer, new request number; 30 tests).
+  `cwtally.py` docstring corrected. Analysis scripts stay in the capture
+  directory (README.txt there is the index, with the clock rule).
+- My mistakes this run, for the record: cwtally's time base (placed the
+  RF change at 00:10 instead of 00:13:42); usbmon byte order read
+  backwards once; two wrong clock anchors; took the driver's H2C mailbox
+  read of 0x01CC for the passive logger's read; counted from memory
+  (two rounds instead of nine, 10 and 46 instead of 11 and 52, 62
+  instead of 59); called unnamed bits "the capacitor field"; counted
+  one wedge as two; a netdev-statistics brace expansion that dash does
+  not expand (05-netdev-stats.txt is empty).
+- Not done: the router log for this onset was not asked for; the
+  frequency-offset measurement failed (no OFDM frame of another station
+  on the channel).
+- Evidence: `~/wedge-captures/20261201-0107-wedge/` (README.txt).
+- End-of-run check 03:03 (from the Pi): wlan0 associated, 8.7-9.0
+  beacons/s over the last four logger samples, beacon loss 0, pings
+  through wlan0 3/3, 0x0884 = D5, RF 0x18 = 0x0040B; wifi-calmond,
+  usbmon-wifi, smartlights, wifi-regwatch, wifi-regdump and
+  wifi-modeag-log active; no wedge-* unit; the 16 tools in
+  `~florian/wedge-tools/` have the repo's checksums.
+- One push (recovery without reload; the RF register; Nov 10/25 not
+  covered).
+- Next: BACKLOG 1 (playbook with the RF write), 2 (what makes the
+  readback wrong), 3 (single bits, 10 min, repeated), 5 (Nov 10/25).

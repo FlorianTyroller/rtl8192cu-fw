@@ -106,9 +106,19 @@ def parse_spec(text):
 
 
 def ctrl_write(fd, reg, data, timeout_ms=3000):
-    """One vendor control OUT (bmRequestType 0x40, bRequest 0x05), both usbfs layouts."""
+    """One vendor control OUT (bmRequestType 0x40, bRequest 0x05), both usbfs layouts.
+
+    regread.REQ holds the layout that worked for the reads so far (None: none tried).
+    The write uses that layout: on a kernel with the new struct (6.18+) it is the
+    ctypes struct with a data pointer, on an older kernel the 12-byte header followed
+    by the data. Sending the old buffer with the new request number makes the kernel
+    read the data bytes as a pointer (EFAULT) - that was this function's bug until
+    2026-12-01, found by the first write on hardware (a read had set REQ_NEW).
+    """
     data = bytes(data)
-    if regread.REQ is None:
+    if not 0 < len(data) <= 4096:
+        raise ValueError('a control transfer carries 1 to 4096 bytes')
+    if regread.REQ in (None, regread.REQ_NEW):
         buf = ctypes.create_string_buffer(data, len(data))
         ct = regread.CtrlTransfer(0x40, 0x05, reg, 0, len(data), timeout_ms,
                                   ctypes.addressof(buf))
@@ -117,11 +127,13 @@ def ctrl_write(fd, reg, data, timeout_ms=3000):
             regread.REQ = regread.REQ_NEW
             return
         except OSError as e:
-            if e.errno != 25:        # ENOTTY: kernel with the old struct layout
+            # ENOTTY: kernel with the old struct layout; only then fall back.
+            # If reads already worked with the new layout, any error is a real failure.
+            if e.errno != 25 or regread.REQ == regread.REQ_NEW:
                 raise
         regread.REQ = regread.REQ_OLD
     raw = bytearray(struct.pack('<BBHHHI', 0x40, 0x05, reg, 0, len(data), timeout_ms) + data)
-    fcntl.ioctl(fd, regread.REQ, raw, True)
+    fcntl.ioctl(fd, regread.REQ_OLD, raw, True)
 
 
 class UsbDev:

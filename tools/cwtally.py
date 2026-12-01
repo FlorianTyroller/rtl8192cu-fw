@@ -3,9 +3,11 @@
 
 Lists every control-out transfer (bmRequestType 0x40, bRequest 0x05, wValue = register)
 to the requested registers with its data word, counted, in order of first appearance,
-with the time of the first and last write (seconds from the first stick event in the
-file). Reads are not listed. Firmware writes go over the chip's own bus and are not
-visible here.
+with the time of the first and last write. Times are seconds from the FIRST WRITE TO
+THE REQUESTED REGISTERS in the file (+0), not from the file's start (corrected
+2026-12-01: the docstring said "first stick event"; a scan's worth of writes lies
+between the two). Reads are not listed. Firmware writes go over the chip's own bus and
+are not visible here.
 
 Usage: python3 -I cwtally.py FILE.gz|FILE REG[:WIDTH] [REG[:WIDTH] ...] [--all]
        --all   list every write with its time instead of counting
@@ -71,7 +73,7 @@ def main():
         print('no write to %s in %s' % (' '.join(regs), os.path.basename(fn)))
         return
     span = (last - first) / 1e6
-    print('%s: %d writes to %s between +0 and +%.0f s of the stick traffic in this file'
+    print('%s: %d writes to %s, times counted from the first of them (+0) to +%.0f s'
           % (os.path.basename(fn), n, ' '.join(regs), span))
     if every:
         return
