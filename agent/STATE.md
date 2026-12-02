@@ -2,6 +2,17 @@
 
 Updated: 2026-12-02 20:10 (end of the daily run)
 
+## Run policy (user decision 2026-12-02)
+- Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
+  loaded as a long test; daily runs are short checks (cap 60 turns, set by
+  the runner); no experiments or driver changes in daily runs. Wedge,
+  inbox and manual runs stay unlimited — a wedge on the control build is
+  the most important possible event: interrogate it fully.
+- The Dec 16 daily run evaluates the long test (uncapped) and pushes the
+  result. After that daily runs are capped at 250 turns.
+- Reason: the Dec 2 run (851 turns) used up the weekly z.ai quota, which
+  trendbot and the user's own GLM use share.
+
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
   with one write). **The driver is the control build**: rtl8xxxu with

@@ -24,13 +24,40 @@ set -a; . "$HOME/.config/cloudcli/glm.env"; set +a  # z.ai: model "opus" = glm-5
 export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=5400000   # < 2 h stall guard
 log="$S/runs/$(date +%Y%m%d-%H%M%S)-$reason.jsonl"
 cd "$HOME/rtl8192cu-fw" || exit 1
+# Quota policy (user decision 2026-12-02): while the patched driver soaks,
+# the daily run is a short check; wedge/inbox/manual runs stay unlimited.
+SOAK_END=$(date -d '2026-12-16 00:00' +%s)
+extra=""; mode=""
+if [ "$reason" = daily ]; then
+    if [ "$(date +%s)" -lt "$SOAK_END" ]; then
+        extra="--max-turns 60"
+        mode="SOAK MODE (until 2026-12-16): the patched driver (control build) is in its long test.
+This daily run is a SHORT CHECK, about 20-30 tool calls, hard stop at 60:
+health of the Pi and the link since the last run; wrong reads or RF 0x18 /
+0x0E08 / 0x0884 changes (markers.log, modeag.log, readbacks on last night's
+capture); any wedge or disconnect; a short journal entry, STATE update,
+commit and push. No experiments, no driver changes, no new tools, no
+ask-opus unless something new is to be claimed. Push the user only if
+something happened (a wrong read, a wedge, a broken service)."
+    elif [ "$(date +%s)" -lt $((SOAK_END + 86400)) ]; then
+        mode="SOAK END: the two-week long test of the patched driver is over.
+Evaluate it fully (wedges, wrong reads, uptime, compared with the stock
+driver's rate before), have the claim reviewed with ask-opus, publish what
+holds, and push the user the result in plain words."
+    else
+        extra="--max-turns 250"
+        mode="Daily run with a turn cap of 250 (quota policy): plan the work to finish,
+with the end-of-run steps, well before that."
+    fi
+fi
 prompt="You are the doorpi research agent. Run reason: $reason.
 Queued reasons from runs that could not start: ${pending:-none}.
 Time now: $(date '+%Y-%m-%d %H:%M %Z').
 Follow CLAUDE.md in this repository exactly, in particular 'How a run works',
 the hard limits, the review rules (ask-opus) and the notification rules.
-Take as long as the investigation needs. End with the end-of-run steps."
-claude -p --model opus --output-format stream-json --verbose \
+Take as long as the investigation needs. End with the end-of-run steps.
+$mode"
+claude -p --model opus --output-format stream-json --verbose $extra \
     --settings "$LIB/glm-settings.json" --permission-mode dontAsk \
     --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" --add-dir "$HOME/doorpi-inbox" --add-dir "$HOME/photodrop/uploads" \
     --add-dir "$HOME/.local/share/cloudcli-anthropic-home/.cloudcli/assets" --add-dir "$S" \
