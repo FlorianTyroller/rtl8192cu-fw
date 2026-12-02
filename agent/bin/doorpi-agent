@@ -12,6 +12,13 @@ if ! flock -n 9; then
     echo "$(date -Is) $reason" >> "$S/pending"     # the running agent / next run picks it up
     echo "another run is active; queued reason '$reason'"; exit 0
 fi
+# z.ai quota exhausted earlier? Then wait for its reset instead of failing.
+until=$(cat "$S/quota-until" 2>/dev/null || echo 0)
+if [ "$(date +%s)" -lt "$until" ]; then
+    echo "$(date -Is) $reason" >> "$S/pending"
+    echo "GLM quota exhausted until $(date -d @$until '+%F %R'); queued reason '$reason'"
+    exit 0
+fi
 pending=$(cat "$S/pending" 2>/dev/null); rm -f "$S/pending"
 set -a; . "$HOME/.config/cloudcli/glm.env"; set +a  # z.ai: model "opus" = glm-5.4
 export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=5400000   # < 2 h stall guard
@@ -30,4 +37,11 @@ claude -p --model opus --output-format stream-json --verbose \
     -- "$prompt" > "$log" 2>&1
 rc=$?
 echo "$(date -Is) $reason rc=$rc $log" >> "$S/runs.log"
+# quota hit? remember the reset time, tell the user once, don't count it as a crash
+reset=$(tail -c 20000 "$log" | grep -o 'Limit Exhausted. Your limit will reset at [0-9-]* [0-9:]*' | tail -1 | sed 's/.*reset at //')
+if [ -n "$reset" ]; then
+    date -d "$reset" +%s > "$S/quota-until"
+    notify "The doorpi agent stopped: the z.ai GLM quota is used up until $reset. Runs pause until then (other GLM tools are affected too)." "doorpi agent" 3
+    exit 0
+fi
 exit $rc
