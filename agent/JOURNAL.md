@@ -399,3 +399,164 @@ The run continues after this entry (experiments after 16:00, see part 2).
   result; a later grouping of mine did not survive review).
 - Next: BACKLOG 1 (with step 1d) and 2 (the exposure table first, then
   the controls, cheapest first).
+
+## 2026-12-02 08:30-20:00 — daily run (GLM 5.4)
+
+- Did: fetched the eight capture files of the night before rotation and
+  counted them (4,646 channel changes, 2 wrong reads: events 7 and 8);
+  read the driver's accessors, the allocation of its private structure,
+  the kernel's DMA cache routine, the mutex code and the USB host path
+  from the running machine code (`tools/kfun.py`); defined the two
+  wrong-word forms and the order classes (`tools/events.py`,
+  `tools/contend.py`, `tools/exposure.py`); built a control driver on
+  the Pi (kernel.org v6.18.50 rtl8xxxu with `usb_buf
+  ____cacheline_aligned`, `tools/rtl8xxxu-fix/`) and ran the scan load
+  on it (phase B); after the second review: read the running code of
+  all three modules through the page tables (`tools/pgwalk.py`), ran
+  the unmodified module again in a fresh session under the same load
+  with a kprobe trace of every thread queuing on a mutex (phase A2,
+  `tools/waitertrace.sh`), repaired the second wedge of the day,
+  reinstalled the control build; after the third review: the same
+  waiter trace under the control build (45 min of load).
+- Saw:
+  - 17 wrong reads by the driver, Nov 6 to Dec 2. Each word is the
+    register buffer's content from before the read: (a) the payload of
+    the last 4-byte transfer, 11 times; (b) mailbox byte, the two USB
+    checksum bytes of that packet, old byte 3, 6 times; neither 0.
+    Order with the mailbox code: bracketed 7, followed 7, alone 3.
+  - Scan load, one scan request every 5 s. Unmodified driver: 8 wrong
+    reads and 2 wedges in 92 load-minutes. Phase A 11:05-11:36 (driver
+    68 h old): 8,273 channel changes, 5 wrong reads (events 9-13),
+    wedge at 11:31:40 (0x0824 = 0x800004D5). Phase A2 15:48-16:49
+    (driver 2 min old): 13,107 channel changes, 3 wrong reads (events
+    14-16), wedge at 16:25:20 (RF 0x18 = 0xF4001, then 0xF4401); event
+    17 at 17:05 in a 5-min load. Control build: 0 wrong reads in 225
+    load-minutes (38,508 channel changes in phase B, reviewed; by the
+    other counter 45,125 in all).
+  - Two wedges undone with one register write and no reload: 0x0824 =
+    0x80390004 at 11:39:17, authenticated 3 s later (n=1 for this kind);
+    RF 0x18 = 0x00401 at 16:51:36, authenticated 1 s later (n=2 with
+    Dec 1). Outages: 11:31-11:39 and 16:26-16:51.
+  - Waiter trace, unmodified module, 15:47-16:32: a thread queued on the
+    register mutex during 14 register reads: 3 wrong (all three wrong
+    reads of that time); without such a thread 0 of 112,849. In the
+    wedge read the watchdog worker queued itself 98 µs into the 208-µs
+    flight. Mirror image, the watchdog's mailbox reads: 7 of 25 with a
+    thread queued during the flight returned the previous payload's
+    first byte, 2 of 1,023 without. Control build, 18:46-19:31: 0 of 11
+    and 0 of 35.
+  - The register mutex is the address on which threads queue right
+    after entering `rtl8xxxu_read8` from the H2C code (function tracer
+    and kprobe in one buffer); on this uniprocessor build `struct
+    mutex` is 12 bytes, so wait list and buffer share the line.
+  - In usbcore's submit path usbmon's hook runs before the DMA mapping
+    (a cond_resched and a kmalloc in between); at giveback the unmap
+    comes before usbmon's copy of the buffer.
+  - The two differing reads of 0x0800 (16:04:41 unmodified, 18:59:02
+    control build) were lost callback lines paired with the read of
+    0x0884 / 0x0824 four transfers later: not wrong reads.
+- Reviews: three, all with the verdict "hypothesis".
+  - Review 1 (10:08): my layout offsets came from a header of another
+    kernel version (running module: mutex +392, buffer +404); counts
+    inconsistent between outputs; the wedged file counted as "link
+    working"; wrong mutex lines cited; durations wrong.
+  - Review 2 (15:27): the wedge of phase A tried both APs (I had written
+    "only the mesh repeater"); the 0x0884 write is the transfer before
+    the read; the patch is not single-variable (the members after the
+    buffer move by 12 bytes); my Poisson test ignored that the classes
+    were chosen after events 1-8 (honest figure about 4e-5); mailbox
+    bytes 0x04 and 0x05 are ordinary busy values, so events 3 and 8 do
+    not show a lost mailbox read. "Supported as a hypothesis by one
+    strong intervention, but not yet the cause"; missing: A-B-A, the
+    waiter step, the running code, more patched hours.
+  - Review 3 (18:37): "strongly supported hypothesis, not the cause".
+    The control build tests the shared line, not the act of queuing
+    (inferred); the waiter times cannot be trusted before the first
+    clock anchor, and inside it the alignment check peaks at +40 to
+    +220 µs; no single harm window explains the register reads and the
+    mailbox reads; the two channel-change counters disagree; D16
+    cannot tell. Asked for, in its order: the waiter trace under the
+    control build; one counter for all phases; to cause the fault on
+    purpose with a host-controller timestamp; a separate look at the
+    0x0800 read. The first two and the last were done after it and are
+    not reviewed.
+- ERRATA #18-#22: the channel grouping; the layout offsets; "which side
+  cannot be told" and "what changes 0x0884/0x0E08 is not known"; "40 bf
+  has no source"; Nov 10 and Nov 25 "not covered".
+- Mistakes:
+  - kprobes on the rtl8xxxu module text arm but never fire on this
+    kernel (three more attempts today); the function tracer does work
+    for module functions.
+  - A probe attempt of mine turned the waiter trace off for 2 min
+    (15:52-15:54).
+  - The offset between trace clock and capture clock was evaluated at
+    the wrong time for an hour (33 ppm x 54 s = 1.8 ms error): the wedge
+    read's waiter seemed to fall outside its flight. Found by building
+    the timeline transfer by transfer.
+  - The capture files were placed on the 4096-s stamp wrap wrongly
+    twice (a file one wrap off; snapshot files that overlap rotated
+    ones). Both times every read fell "outside the traced time".
+  - Selecting the function tracer empties the ring buffer on this
+    kernel: the waiter events of 16:32-16:41 and of 17:00-17:05 were
+    lost that way; and `functrace.sh` spends minutes reading
+    `available_filter_functions`, so two of its windows ran after the
+    load I had started for them had ended.
+  - An alignment check used a window padding of 60,000 µs instead of
+    60 µs and was flat at every shift.
+  - Three ask-opus calls were refused by the permission mode (heredoc
+    too long); the brief went into a file and a short heredoc pointed
+    at it.
+  - `tools/readbacks.py` counted the first read of a channel change as
+    a wrong read when its callback line was lost and the call was not
+    recognised as config() (the "0x0800 reads", on both modules): the
+    rule now holds everywhere (49 tests); a formatting bug for a note
+    without a following transfer came with it and was caught by a new
+    test. `tools/events.py` crashed on reads of the driver's init code
+    (one line).
+  - I wondered for an hour why 0x0E08 read 0x0390282A on the control
+    build and 0x01802806 on the unmodified one: the second is event 14
+    written back.
+  - `tools/repair.sh` had the wrong mask (0xFF00F) until 18:20; the
+    wedge of 16:25 was repaired by hand with the playbook's value.
+  - The 0x0840 write after the wedge read, and the mailbox write, were
+    not in the capture (lost lines) and I first wrote the echo readback
+    and a tracking artefact of the tool up as wrong reads.
+  - The second load of the unmodified module ran 60 min although its
+    first wedge came at 38 min: I was writing analysis scripts and
+    polled only every five minutes, so the stick stayed wedged for
+    26 min (16:25-16:51) before I read the registers. Evidence first,
+    but a wedge found under load should be repaired within minutes.
+  - Several commands refused by the permission mode (cp with many
+    arguments, process substitution, rm, `find /`, `git -C`, paths
+    outside the working directories).
+- Not done: to cause the fault on purpose; all times on one clock (the
+  function tracer on `usb_hcd_map_urb_for_dma` and
+  `usb_hcd_giveback_urb` with the waiter probe); the wedge of 11:31 has
+  no trace; the beacon rate since the AP's channel switch (6.1-6.5/s,
+    since the reload of 17:14 6-8.6/s); the upstream patch; the ESP32
+  sniffer (setup request); BACKLOG 3 (bit tests).
+- Evidence: `~/wedge-captures/20261202-0830-daily/` (README.txt is the
+  index; `out/review-1.md` to `review-3.md`; `out/wedge-section-dec2.md`
+  is the published section as written).
+- End-of-run check 19:56 (from the Pi): wlan0 connected on channel 6,
+  8.3-8.7 beacons/s over the last four logger samples, pings through
+  wlan0 4/4, smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 =
+  0x0390282A, 0x0824 = 0x80390004, RF 0x18 = 0x07406; wifi-calmond,
+  usbmon-wifi, smartlights, wifi-regwatch, wifi-regdump, wifi-modeag-log
+  and wifi-watchdog.timer active; no failed unit, no wedge-* unit;
+  tracefs as before the run (no kprobe, tracing off); eth0 up. The
+  driver is the control build (sha256 08be3112…, running code read:
+  buffer at +416).
+- One push (second wedge caught and repaired; the reviewer's verdict).
+- Next: STATE "Next run"; BACKLOG 2 (iii) first.
+
+## 2026-12-02 21:40 — supervising Claude session: run cut off by the GLM quota
+- The Dec 2 daily run ended at 20:02 with z.ai "Weekly/Monthly Limit
+  Exhausted" (429, resets 2026-12-04 00:52) after 851 turns, before its
+  commit and push. Its journal, STATE, Pi restore and push were already
+  done; the Pi was checked at 21:24: associated, services active, control
+  build loaded.
+- Committed its work as left. Before that, the real SSID was removed from
+  `tools/repair0824.sh` and `tools/rtl8xxxu-fix/install_patched.sh`
+  (publishing rule 3); they now look the WiFi connection name up with
+  nmcli. The copies on the Pi still have the literal name: sync them.

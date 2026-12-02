@@ -71,11 +71,13 @@ CFG_WRITE = {0x0E08, 0x086C, 0x0838, 0x0E00, 0x0830, 0x0E04, 0x0834, 0x0E10, 0x0
              0x0E14, 0x0848, 0x0E18, 0x084C, 0x0E1C, 0x0C90, 0x0C91, 0x0C92, 0x0868,
              0x0C98, 0x0C99, 0x0C9A, 0x0603, 0x0800, 0x0900, 0x0884, 0x0824, 0x0840,
              0x0515, 0x0517, 0x063C, 0x063E}
+CONF_AHEAD, CONF_AHEAD_US = 8, 10000   # the driver's next step after a wrong read of config(): looked for in this many
+                                    #   transactions and microseconds (Dec 1 00:13:42: the write of RF 0x18 came 4.2 ms later)
 RMW_AHEAD = 3            # a read followed by a write to the same register within
 RMW_AHEAD_US = 2000      #   these transfers and microseconds is the driver's RMW read
 CHAIN_GAP_US = 5000      # config transfers closer than this belong to one config() call
 SUSPECT_US = 2000        # a control transfer longer than this is taken as a mis-paired callback
-LOOKAHEAD = 3            # transactions kept back until the look-ahead is known
+LOOKAHEAD = 8            # transactions kept back until the look-ahead is known (CONF_AHEAD for the driver's next step)
 
 H2C_BUCKETS_US = (250, 500, 1000, 2000, 5000, 10000, 10 ** 9)
 GAP_BUCKETS_US = (100, 300, 1000, 3000, 10 ** 9)     # µs between the previous transfer's callback and a read's submit
@@ -95,7 +97,7 @@ def rf_classes(ev):
         out.append('bits20-31')
     return out or ['other']
 
-EVENT_KINDS = ('rf', 'mac', 'rf-tag', 'ro')
+EVENT_KINDS = ("rf", "mac", "rf-tag", "ro", "cut", "unconfirmed", "unused")
 
 
 def open_any(fn):
@@ -389,6 +391,19 @@ class Stream:
             if any(k.startswith('h2c') for k in win['inside']):
                 self.counts['windows_h2c'] += 1
 
+    def in_driver_chain(self, t):
+        """Is t the driver's transfer right after one of its config() transfers?
+
+        The driver reuses one URB address for its consecutive transfers (so the capture shows the same
+        tag) and submits the next one within a millisecond after the previous one's callback. A read
+        of the driver whose write-back line was lost is not recognised as config() by is_config();
+        this finds it by its predecessor, up to 3 ms back (the lines of up to six of its transfers
+        were lost before one such read, Dec 2 11:29). Transfers of the register watcher (through
+        usbfs, their own URBs) have another tag.
+        """
+        behind = self.recent[-1] if self.recent else None
+        return bool(behind and behind.get('cfg') and behind['tag'] == t['tag'] and 0 <= t['t_sub'] - behind['t_cb'] <= 3000)
+
     def _finalise(self, t):
         t['cfg'] = is_config(t, self.tail, self.recent[-1] if self.recent else None)
         t['cat'] = category(t)
@@ -443,6 +458,18 @@ class Stream:
         if ev is not None:
             if ev['kind'] == 'mac' and t['reg'] == HSSI_PARM2 and ev['expected'] in CUT_0824:
                 ev['kind'] = 'cut'               # the shadow is out of step, not the register
+            elif ev['kind'] in ('rf', 'mac', 'ro') \
+                    and rf_classes(ev) != ['channel'] and not (ev['kind'] == 'ro' and ev['value'] == HSSI_PARM1_INIT):
+                # (a read of 0x0820 that returns the init value again after a wrong one is not a wrong read)
+                # A differing read counts only when the driver's next step shows it used the wrong
+                # value (a lost callback line makes a read return a later transfer's). Until Dec 2
+                # evening this was applied inside config() only; outside it the first read of a
+                # channel change (0x0800) was twice paired with the callback of the fourth transfer
+                # after it, the read of 0x0884, and counted as a wrong read with a flight of 1.2-1.7 ms
+                # (once on each module; the lines of its next step were missing both times).
+                ev['conf'] = confirmation(t, ev, self.tail)
+                if ev['conf'] is not True:
+                    ev['kind'] = 'unconfirmed' if ev['conf'] is None else 'unused'
             self._event(t, ev, since, watched, bool(self.window))
         if watched:
             bad = ev is not None and ev['kind'] in ('rf', 'mac') and rf_classes(ev) != ['channel']
@@ -477,6 +504,8 @@ class Stream:
             c['bad_in_config' if watched else 'bad_outside_config'] += 1
         elif k == 'cut':
             c['bad_cut'] += 1             # the shadow is out of step, not the register
+        elif k in ('unconfirmed', 'unused'):
+            c['bad_' + k] += 1            # a differing read of the driver that its next step does not confirm
         near = [self.window['inside'].copy() if self.window is not None else collections.Counter()]
         for f in self.trailing:
             near[0][f['cat'] + ':' + ('%04X' % f['reg'] if f['reg'] is not None else '-')] += 1
@@ -489,6 +518,13 @@ class Stream:
             after = [u for u in self.recent if u['i'] > rec['t']['i']]
             if len(after) >= self.context:
                 rec['after'] = after
+                if rec['ev']['kind'] == 'unconfirmed':
+                    # Is the rest of the driver's channel change in the capture? When usbmon dropped a burst of
+                    # lines, the next transfer of a channel change comes with the next call (75 ms or later).
+                    nxt = next((u for u in after if u.get('cfg')), None)
+                    rec['gap_ms'] = None if nxt is None else (nxt['t_sub'] - rec['t']['t_cb']) / 1000.0
+                    if rec['gap_ms'] is None or rec['gap_ms'] > 5:
+                        self.counts['unconfirmed_gap'] += 1
                 self.emit(rec, self)
             else:
                 keep.append(rec)
@@ -511,28 +547,100 @@ def line(t, t0):
         ('status %d ' % t['status']) if t['status'] else '')
 
 
+def confirmation(t, ev, tail):
+    """Does the driver's next step show that it used the wrong value it was just logged?
+
+    A wrong read inside config() counts only when the driver demonstrably acted on it (the rule the
+    Dec 1 record applied by hand). When the capture loses a callback line, the next callback of the
+    same URB address is paired with that submit, and a read then seems to return the data of a later
+    transfer; the driver's real next step is missing from the capture or shows the expected value.
+    Returns True (the driver's next step carries the wrong value), False (it carries the expected
+    value) or None (the next step is not in the capture, or the wrong value cannot show in it).
+
+    tail: the transactions that follow t, in time order (the stream's look-ahead).
+    """
+    V, E, R = ev['value'], ev['expected'], t['reg']
+    nxt = [u for u in tail if u['t_sub'] - t['t_cb'] <= CONF_AHEAD_US][:CONF_AHEAD]
+
+    def first_write(reg):
+        for u in nxt:
+            if u['kind'] == 'w' and u['reg'] == reg:
+                return u
+        return None
+
+    if ev['kind'] == 'rf':                      # a read of the HSPI or LSSI readback register
+        u = first_write(LSSI[0])
+        if u is None:
+            return None
+        w = u['value'] & RF_MASK
+        hi = ~0x3FF & RF_MASK                   # the RF value without the channel bits
+        if (w & hi) == (V & hi):
+            return (w & hi) != (E & hi)         # the written word carries the wrong bits (or both agree: no evidence)
+        return False if (w & hi) == (E & hi) else None
+    if ev['kind'] == 'ro':                      # 0x0820 read something else than the value written at init
+        pi = 1 << 8                             # FPGA0_HSSI_PARM1_PI: with it clear the driver reads 0x08A0
+        if V & pi:
+            return None                         # the driver takes the same path as with the expected value
+        for u in [u for u in nxt if u['t_sub'] - t['t_cb'] <= 3000][:4]:
+            if u['kind'] == 'r' and u['reg'] == LSSI_RB:
+                return True
+            if u['kind'] == 'r' and u['reg'] in HSPI_RB:
+                return False
+        return None
+    u = first_write(R)                          # a register the driver reads and writes back with one field changed
+    if u is None:
+        return None
+    keep, orr = {0x0884: (0xFFFFFFFF, 1 << 10), 0x0603: (0xFF, 1 << 2), 0x0800: (~1 & 0xFFFFFFFF, 0),
+                 0x0E08: (0xFFFF00FF, 0)}.get(R, (0xFFFFFFFF, 0))
+    wv, we = (V & keep) | orr, (E & keep) | orr          # what the driver writes from the wrong / the expected value
+    if (u['value'] & keep) == wv:
+        return wv != we
+    return False if (u['value'] & keep) == we else None
+
+
 def event_text(rec, t0=0):
     t, ev = rec['t'], rec['ev']
     k = ev['kind']
     te = (t['t_cb'] - t0) / 1e6
     if k == 'rf':
         if rf_classes(ev) == ['channel']:
-            head = ('NOTE   %12.6f s  read %04X = %08X  another channel than last written (%05X): lost capture '
-                    'lines make these; not a wrong read' % (te, t['reg'], ev['value'], ev['expected'] & RF_MASK))
+            head = ('NOTE   %12.6f s  stamp %d  read %04X = %08X  another channel than last written (%05X): lost capture '
+                    'lines make these; not a wrong read' % (te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected'] & RF_MASK))
         else:
-            head = 'EVENT %12.6f s  read %04X = %08X  expected %08X (RF 0x%02X as last written: %05X)' % (
-                te, t['reg'], ev['value'], ev['expected'], ev['addr'], ev['expected'] & RF_MASK)
+            head = 'EVENT %12.6f s  stamp %d  read %04X = %08X  expected %08X (RF 0x%02X as last written: %05X)' % (
+                te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected'], ev['addr'], ev['expected'] & RF_MASK)
     elif k == 'rf-tag':
-        head = 'EVENT %12.6f s  read %04X = %08X  bits 20-31 are not 0x001' % (te, t['reg'], ev['value'])
+        head = 'EVENT %12.6f s  stamp %d  read %04X = %08X  bits 20-31 are not 0x001' % (
+            te, t['t_cb'] % WRAP_US, t['reg'], ev['value'])
     elif k == 'mac':
         w = 2 * max(t['nbytes'], 1)
-        head = 'EVENT %12.6f s  read %04X = %0*X  expected %0*X (as last written)' % (te, t['reg'], w, ev['value'], w, ev['expected'])
+        head = 'EVENT %12.6f s  stamp %d  read %04X = %0*X  expected %0*X (as last written)' % (
+            te, t['t_cb'] % WRAP_US, t['reg'], w, ev['value'], w, ev['expected'])
     elif k == 'cut':
-        head = 'NOTE   %12.6f s  read %04X = %08X  last write seen %08X: an HSPI sequence was cut (lost lines, or another reader\'s)' % (
-            te, t['reg'], ev['value'], ev['expected'])
+        head = 'NOTE   %12.6f s  stamp %d  read %04X = %08X  last write seen %08X: an HSPI sequence was cut (lost lines, or another reader\'s)' % (
+            te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected'])
+    elif k == 'unused':
+        head = ('NOTE   %12.6f s  stamp %d  read %04X = %08X  expected %08X: the driver\'s next step carries the expected value, so this '
+                'callback was not the read\'s (a lost callback line paired it with a later one): not a wrong read' % (
+                    te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected']))
+    elif k == 'unconfirmed':
+        gap = rec.get('gap_ms')
+        if gap is None:                   # no transfer of a channel change follows in what was looked at
+            where = ('the rest of its channel change is missing from the capture (a burst of lost lines pairs the submit with a later '
+                     'callback of the same URB address)')
+        elif gap > 5:
+            where = ('the rest of its channel change is missing from the capture: the next transfer of one follows %+.1f ms later (a burst of '
+                      'lost lines pairs the submit with a later callback of the same URB address)' % gap)
+        else:
+            where = 'the rest of its channel change is in the capture (next transfer %+.1f ms later): look at this one by hand' % gap
+        head = ('NOTE   %12.6f s  stamp %d  read %04X = %08X  expected %08X, took %d µs: the driver\'s next step does not confirm the value: '
+                'not counted as a wrong read (%s)' % (te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected'], t['dur'], where))
+    elif k == 'ro' and ev['value'] == HSSI_PARM1_INIT:
+        head = 'NOTE   %12.6f s  stamp %d  read %04X = %08X  the init value again, after a read of %08X: not a wrong read' % (
+            te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], ev['expected'])
     else:
-        head = 'EVENT %12.6f s  read %04X = %08X  0x%04X is written once, at init (%08X); previous read %08X' % (
-            te, t['reg'], ev['value'], t['reg'], HSSI_PARM1_INIT, ev['expected'])
+        head = 'EVENT %12.6f s  stamp %d  read %04X = %08X  0x%04X is written once, at init (%08X); previous read %08X' % (
+            te, t['t_cb'] % WRAP_US, t['reg'], ev['value'], t['reg'], HSSI_PARM1_INIT, ev['expected'])
     since = rec['since_h2c']
     out = [head, '        config() read: %s; transfers of other contexts in the same config() call: %s; H2C code ended %s before; overlap: %s' % (
         'yes' if t['cfg'] else 'no', ', '.join('%s x%d' % kv for kv in sorted(rec['inside'].items())) or 'none',
@@ -568,6 +676,11 @@ def summary(counts, hist, hist_bad, hours, gap_hist=None, gap_hist_bad=None):
     if counts['lost_callback'] or counts['lost_submit']:
         out.append('  capture lines lost: %d callbacks, %d submits (usbmon drops events when the reader falls behind)' % (
             counts['lost_callback'], counts['lost_submit']))
+    if counts['bad_unconfirmed'] or counts['bad_unused']:
+        out.append('  differing reads of the driver in config() not counted, because its next step does not confirm them: %d (next step '
+                   'missing or silent: lost lines?; of these %d with the rest of the channel change missing from the capture), %d (next step '
+                   'carries the expected value: lost callback line)' % (
+                       counts['bad_unconfirmed'], counts['unconfirmed_gap'], counts['bad_unused']))
     out.append('  config() reads of the watched registers by µs since the H2C code last ended (all / differing):')
     for b in list(H2C_BUCKETS_US) + ['none']:
         if hist[b]:

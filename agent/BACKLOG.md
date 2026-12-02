@@ -2,111 +2,148 @@
 
 Each item: question, what result would disprove the idea, how.
 
-Revised 2026-12-01 13:25 (daily run, after its third review). Read the
-"Dec 1, daily run" section of `analysis/wedge.md` first: six times, Nov 6
-to Dec 1, the driver read a register wrong inside a channel change of a
-scan; on Dec 1 one such read started the wedge. The mechanism is not known
-(two hypotheses in item 2). The wedge playbook stays as it is (item 1).
+Revised 2026-12-02 (daily run, after its third review of the day). Read
+the "Dec 2, daily run" section of `analysis/wedge.md` first. Seventeen
+wrong register reads by the driver are known (Nov 6 to Dec 2); each word
+is the content of the driver's register buffer from before the read, and
+the buffer shares a cache line with the driver's register mutex. A build
+with the buffer on a line of its own gave no wrong read under a load
+that gave eight on the unmodified driver. By the third review this is a
+strongly supported hypothesis, not the cause: item 2 says what is
+missing. Two wedges were reproduced under the load and repaired with one
+register write each (item 1).
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
-   With sudo, in this order. Evidence before any recovery.
-   a. Interrogate with the template
-      `~/wedge-captures/20261201-0107-wedge/remote-interrogate.sh` (sudo -n)
-      into `~/wedge-captures/<date>-wedge/`. Add
-      `python3 -I /home/florian/wedge-tools/rfread.py --regs 18:19` and
-      `regread.py 0840:4 0884:4 0E08:4 08B8:4`. Copy `/var/log/wifi-calmond/modeag.log`,
-      `markers.log`, `controls/`, the usbmon files (all rotated ones, before
-      rotation removes them) and the journal since the last good hourly check.
-      `scanstats.py` on the usbmon tail: known wedge = probes sent, no `rx_uc`.
-   b. What do bits 12–19 of RF 0x18 hold? (`rfread.py 18`, `regread.py 0840:4`
-      = the last word the driver wrote, `modeaglog.py --once` on the live capture,
-      `cwtally.py FILE 0840`.) Healthy so far: 0x00 (all of Nov 30–Dec 1) and
-      0x07 (Nov 26, Nov 29 until 18:17).
-   c. If they hold anything else, once the evidence is copied: read the register
-      twice outside a scan (REG_RCR reads `700060ce`), then
+   With sudo, in this order. Evidence before any recovery. Dec 2: both
+   repairs were done by hand with the logged tools; the two scripts named
+   below have not yet run end to end.
+   a. Interrogate with the template `tools/remote-interrogate-1626.sh`
+      (on the Pi as `~florian/wedge-tools/remote-interrogate-1626.sh`;
+      it prints a gzipped tar) into
+      `~/wedge-captures/<date>-wedge/`. Change the journal window in it.
+      Copy `/var/log/wifi-calmond/modeag.log`, `markers.log`,
+      `scanload.log`, all rotated usbmon files (before rotation removes
+      them) and the journal since the last good hourly check.
+      `scanstats.py` on the usbmon tail: known wedge = probes sent, no
+      `rx_uc`.
+   b. Read `regread.py 0824:4 0824:4 0840:4 0884:4 0E08:4 08B8:4` and
+      `rfread.py --regs 18:19` (two reads each; they must agree).
+   c. **0x0824 (`REG_FPGA0_XA_HSSI_PARM2`) is not 0x80390004** (the value
+      of every healthy session): once the evidence is copied,
+      `sudo python3 -I /home/florian/wedge-tools/regwrite.py --write 0824:4=80390004 --expect <value read> --log /var/log/wifi-regwrite.log`,
+      then `timeout 75 nmcli connection up <the home connection>` and
+      watch 90 s (`linkcheck.sh`; `journalctl -k --since -2min | grep -E
+      "send auth|authenticated"`). Observed Dec 2 (n=1): authentication
+      answered 3 s after the write, after nine unanswered attempts and a
+      failed reconnect. `tools/repair0824.sh` does archive, write,
+      connect and link check, but with the old value of that day in
+      `--expect`: change it or do the steps by hand.
+   d. **Else, bits 12–19 of RF 0x18 hold anything but 0x00 or 0x07**
+      (`rfread.py 18`, `regread.py 0840:4` = the last word the driver
+      wrote, `modeaglog.py --once`): read the register twice outside a
+      scan (REG_RCR reads `700060ce`), then
       `sudo python3 -I /home/florian/wedge-tools/rfwrite.py --write 18=<current value with bits 12-19 cleared, e.g. 401 or 40B> --expect <current value> --log /var/log/wifi-regwrite.log`
-      and watch 90 s (`iw dev wlan0 link`; `journalctl -k --since -2min | grep -E "send auth|authenticated"`).
-      rfwrite refuses unless two reads agree with `--expect`.
-      Expected (n=3, one stick): probe responses and authentication within
-      seconds. If the link is back and 0x0884 reads 0x00000400, write
-      `0884:4=000004D5` with regwrite.py (the driver's init value; it is not
-      the fault). Do not reload: the session stays un-reloaded; note the load
-      time in STATE.
-   d. **New (Dec 1, daily run): if the bits hold a healthy value, it is a
-      wedge of the Nov 10 / Nov 25 kind or another wrong read.** Before
-      anything else run `python3 -I tools/readbacks.py --carry --context 16
-      <rotated capture files in order>` here (fetch them first) and read
-      its events: which register was read wrong in the last channel
-      changes, and what delayed the driver before it. Candidates to
-      restore with the tools (each once, watching 90 s): 0x0884 to
-      0x000004D5 (tested: no effect on the Dec 1 wedge), 0x0E08 to
-      0x03902A2A and 0x086C to 0x00282800 / 0x0838 to 0 (never tested),
-      0x0824 to 0x80390004 (never tested; the Nov 25 dump read 0x80BF4000).
-      Then `rcrwatch.py --seconds 60` (RCR bit 0), then reload as before.
-   e. ask-opus before any result of this playbook is published or pushed.
-   f. Never write 0x001D (withdrawn Nov 30).
-2. **What produces the wrong reads — decide between the two hypotheses.**
-   Facts: six wrong reads by the driver in about 16 h of captured time
-   (four in one night; events 2–6 in one driver session), each inside a
-   channel change of a scan and each after something delayed the driver's
-   sequence: four times the mailbox read of the rate-adaptation work item
-   (88–342 µs before, or 0.4–4.2 ms after), twice a pause of 0.38–3.5 ms
-   in the driver's own sequence. All six fell while the scan was on channel
-   11 or 12 (review 3 holds). A seventh case (Dec 1 07:13) is not counted:
-   it cannot be told from lost capture lines (review 3).
-   54,000 user-space repetitions of the bus pattern (1-byte read of 0x01CC,
-   then a 4-byte read) in the quiet minutes: 0 wrong.
-   Hypothesis (a): the stick answers with stale data of its register bus
-   (firmware using the bus at that moment). Hypothesis (b): the host
-   returns the content of the driver's register buffer from before the
-   read (one 4-byte union, `priv->usb_buf`, 12 bytes behind its mutex, on a
-   host without coherent DMA).
-   Wrong if: (a) a driver build with its own cache-line-aligned register
-   buffer still reads wrong; (b) the same stick on a host with coherent
-   DMA reads wrong.
-   How, in order of cost:
-   (0) **Exposure table (unreviewed lead of Dec 1).** With
-       `scripts/changetypes.py` (in `~/wedge-captures/20261201-0830-daily/`)
-       over every healthy capture — the rotated files of the Pi before they
-       are gone, `20261130-agent-run/`, `20261129-controls/usbmon-healthy/`
-       — extend the table in wedge.md: mailbox reads inside a channel
-       change by the channel the scan was on, and the wrong reads after
-       them. Dec 1's count: channels 11–12: 5 wrong of 7; other channels:
-       0 of 11 (Nov 6: 1 of 1, 0 of 5). Then ask-opus. If it holds with
-       more data: is it the channel (what the stick receives there: its own
-       AP's frames on 11, the same strong signals one channel up on 12) or
-       the place in the scan (the last slots)? They can be told apart when
-       the stick is associated on another channel.
-   (0b) Count the `rtl8xxxu_config()` calls that show no write to 0x0840
-       afterwards (review 3 saw four in the dumps of the six events: lost
-       lines, or something else?). Same tool, small extension.
-   (i) Check the 34 "other channel" readbacks of the wedged hours one by
-       one (`scripts/channelevents.py` in the Dec 1 capture directory):
-       each is either lost write lines or a wrong readback. The seventh
-       case of Dec 1 (07:13) is of this kind until its lines are accounted
-       for. More cases = better timing statistics (how long before the
-       read was the stick last busy?).
-   (ii) Find out whether `struct rtl8xxxu_priv` starts on a 32-byte cache
-       line (it is `hw->priv` of the `ieee80211_hw`; `sizeof(struct
-       ieee80211_hw)` and the allocation's alignment in the kernel
-       sources; the Pi has the headers, not the sources of mac80211).
-   (iii) Ask the user (STATE, "Setup requests") for a test build of rtl8xxxu
-       whose register transfers use a separate, cache-line-aligned buffer
-       and which logs (dynamic debug) every transfer that comes back short
-       or late and every time the channel-change thread waits for the
-       mutex. With it, the existing log-only followers record the same
-       quantities from the outside; wrong reads that persist under it
-       decide for (a).
-   (iv) The user-space probe timed to the driver's channel changes (the
-       helper can watch the capture for the driver's writes and fire its
-       pair right after them). This can provoke a wrong read in the driver
-       — only in a run that can repair a wedge (playbook 1c), with pings
-       running and the capture archived first. Wrong for (a) if nothing
-       wrong is read in the driver or by the probe over several hundred
-       channel changes.
-   (v) Firmware listing: which routines use the baseband register bus or
-       the RF 3-wire interface, and when (H2C command 0x05's handler; the
-       routine at 0x7D42, item 11).
+      and watch 90 s. rfwrite refuses unless two reads agree with
+      `--expect`. Observed: Dec 1 02:03 and Dec 2 16:51:36 (n=2, one
+      stick): authentication within a second to seconds. `tools/repair.sh`
+      archives and does this; its mask was wrong until Dec 2 18:20
+      (it would have kept bits 16-19) and the corrected script has not
+      run on a wedged stick: check the value it prints before it writes,
+      or do the steps by hand.
+   e. **Else both are healthy:** another lost read. Before anything else
+      run `python3 -I tools/readbacks.py --carry --context 16 <rotated
+      capture files in order>` here (fetch them first) and read its
+      events: which register was read wrong in the last channel changes.
+      Candidates to restore with the tools (each once, watching 90 s):
+      0x0884 to 0x000004D5 (tested once: no effect on a wedge), 0x0E08
+      to 0x0390282A, 0x086C to 0x00282800 and 0x0838 to 0 (never
+      tested). Then `rcrwatch.py --seconds 60` (RCR bit 0), then reload
+      as before.
+   f. If the capture is running when the wedge is found, arm the waiter
+      trace before repairing (`sudo -n sh
+      /home/florian/wedge-tools/waitertrace.sh start`), take a clock
+      anchor (`sudo -n python3 -I /home/florian/wedge-tools/clockmark4.py`),
+      and let the scans of the reconnect attempts run a few minutes
+      before `waitertrace.sh stop`: the wedge read itself is then gone,
+      but reads under the same conditions are traced.
+   g. ask-opus before any result of this playbook is published or pushed.
+   h. Never write 0x001D (withdrawn Nov 30).
+   i. After a repair without reload the driver session stays; note it in
+      STATE. **With the control build running (since Dec 2 17:14) a wedge
+      should not occur; if one does, that is evidence against the
+      hypothesis of item 2:** keep the capture, the dumps and the trace,
+      and do not reload before they are copied.
+2. **From hypothesis to cause: the list of the third review (Dec 2
+   18:37).** Facts: 17 wrong reads; unmodified driver under scan load
+   8 wrong reads and 2 wedges in 92 load-minutes (driver sessions 17
+   min and 68 h old at the first wrong read); control build 0 wrong
+   reads in 180 load-minutes (38,508 channel changes); a thread queued
+   on the register mutex during 14 register reads, 3 of them wrong
+   (against 1 of 112,848 without); on the watchdog's mailbox reads 7 of
+   25 against 2 of 1,023. The verdict: supported, the shared cache line
+   and a write into it during the DMA read; inferred, that the queuing
+   thread is the one that writes; not explained, one differing read of
+   0x0800 (16:04:41, its next step not in the capture, no thread queued
+   within 6 ms); traced, one wedge (16:25); not traced, the other
+   (11:31, 0x0824).
+   Wrong if: the control build reads wrong at the unmodified rate over
+   a comparable load; or the same stick on a host with coherent DMA
+   reads wrong.
+   (i) **Waiter trace under the control build, same load** (the
+       reviewer's deciding control). Done 2026-12-02 18:46-19:31, 45
+       min, after the review: 13,980 channel changes in 17:15-19:33, 0
+       wrong reads; of 134,082 register reads 11 had a thread queued on
+       the register mutex during the flight (+106 to +245 µs into flights
+       of 190-370 µs): 0 wrong; of 1,293 mailbox reads 35 had one: all
+       returned 0x00 (unmodified module: 3 of 14 and 7 of 25 wrong). So
+       threads queue as often on the control build and nothing is lost
+       there (`out/waitevents-B2.txt`, `out/mailboxcheck-B2.txt`). Not
+       reviewed.
+       Repeat when a daily run has an hour to spare: 45 min of
+       `wedge-scanload`, `waitertrace.sh start` before it,
+       `clockmark4.py` at start, middle and end, `waitertrace.sh stop`
+       after; analysis with `tools/waitevents.py` (the register mutex
+       is the address on which threads queue right after entering
+       `rtl8xxxu_read8`; `tools/functrace.sh 60` finds it).
+   (ii) One channel-change counter for all phases: done
+       (`out/callcounts.txt` of the Dec 2 capture directory: reads of
+       0x0800; it undercounts where usbmon lost lines). A better one
+       would count the scans (scan requests) instead.
+   (iii) **All times on one clock.** The alignment between the trace
+       and usbmon cost the review its trust in the waiter times. Trace
+       the kernel functions instead of usbmon's lines: ftrace function
+       tracer on `usb_hcd_map_urb_for_dma` (entry = the mapping, after
+       the invalidation), `usb_hcd_giveback_urb` (entry = the giveback)
+       and `dwc_otg_hcd_urb_enqueue`, together with the waiter probe, in
+       one buffer on the trace clock; the outcome of each read comes
+       from usbmon by order (the driver's transfers are serialized by
+       the mutex). That gives, per read, the mapping, the waiter and the
+       giveback without any alignment, and bounds when the DMA data
+       arrived. Needs the unmodified module for an hour of load, in a
+       run that can repair a wedge (`restore_stock.sh`, item 1).
+   (iv) **Cause it on purpose** (reviewer): a test build of the
+       unmodified layout with a kernel thread that touches the cache
+       line at chosen times relative to the driver's transfers (module
+       parameter), so that the harm window can be measured instead of
+       inferred. Wrong reads would have to follow at a predictable
+       rate; if they do not, the line is not what matters.
+   (v) **The 0x0800 read of Dec 2 16:04:41** (reviewer): its word is
+       seven transfers old, its flight 1349 µs, no waiter within 6 ms.
+       Settled after the review: a capture artefact. usbmon lost the
+       callback line of that read and the callback of the read of 0x0884
+       four transfers later was paired with its submit; the same pairing
+       happened on the control build at 18:59:02 (with the read of
+       0x0824). `tools/readbacks.py` applies its rule outside config()
+       too since then (49 tests). Nothing to do.
+   (vi) **Upstream.** The defect is in rtl8xxxu as such (one buffer for
+       all register transfers, returned without looking at the
+       transfer's result, in the line of its mutex; kernels before and
+       after 6.18 alike). Prepare a patch for linux-wireless once the
+       mechanism has its deciding control: at least
+       `usb_buf ____cacheline_aligned` (the build of Dec 2), better a
+       local DMA-safe buffer per call as `usb_control_msg_recv()`
+       provides, and an error return when the transfer fails. Ask-opus
+       on the text before sending.
 3. **Finish the bit tests** (the reviewer's controls of Dec 1). All on the
    healthy stick with pings, restore in a `finally`, never without a way back:
    bits 12 and 13 alone (0x1040B, 0x2040B), bit 14 alone (0x0440B), bit 14 with
@@ -114,18 +151,19 @@ scan; on Dec 1 one such read started the wedge. The mechanism is not known
    Hold 0xF440B for at least 10 min: does the stick stay wedged? Repeat the
    provoke-and-recover cycle at least three times at different uptimes.
    Scripts: `exp_modeag.py --bad-mask`, `exp_roundd.py` in the Dec 1 capture
-   directory (copied to `~florian/wedge-tools/`).
-4. **Automatic repair?** Not before `wifi-modeag-log` has run log-only for
-   24 h (since 2026-12-01 02:30) and its log has been read for the healthy
-   range of bits 12–19, and not without an ask-opus review. Shape: link down
-   for 2 min and the last driver write of RF 0x18 carrying a value outside the
-   healthy range → one logged rfwrite as in 1c; never a loop.
-5. **Nov 10 and Nov 25 are not covered.** Their 0x0840 read 0x01800401 and
-   0x01807401, Nov 25's RF 0x18 read 0x0740B. The wrong values of their dumps
-   (0x0E08 = 0x01802809/0x0180280B, 0x0884 = 0x00000400, Nov 25 0x0824 =
-   0x80BF4000) look like what the driver writes after wrong reads of
-   those registers; the reads themselves are not in any capture. With the
-   readbacks tool, the next such wedge will show them.
+   directory (copied to `~florian/wedge-tools/`). The same for 0x0824: which
+   of the bits of 0x800004D5 / 0x80BF4000 break the serial interface?
+4. **Automatic repair?** `wifi-modeag-log` has run log-only since Dec 1
+   02:30. With the control build a wedge should not occur, so leave it:
+   an unattended write is justified only by wedges that happen with the
+   control build. Shape if ever: link down for 2 min and 0x0824 or the
+   last driver write of RF 0x18 outside the healthy range → one logged
+   write as in 1c/1d; never a loop; not without an ask-opus review.
+5. **Nov 10 and Nov 25:** their dumps hold 0x0824 values of the two
+   wrong-word forms (Dec 2 section). Hypothesis, untested on those days:
+   the same fault as Dec 2 11:31, one write of 0x0824 = 0x80390004
+   would have repaired them. Nothing to do until such a wedge comes
+   with both registers read (playbook 1b reads it).
 6. **Why do healthy bits 12–14 of RF 0x18 read 7 after a reload** (Nov 29:
    0x0740B until 18:17)? Half settled: the change to 0 on Nov 29 (21:15) was
    a wrong read of 0x0820. Open: who sets 7 after a reload — the register
@@ -139,9 +177,11 @@ scan; on Dec 1 one such read started the wedge. The mechanism is not known
    each onset. Known: Nov 25 and Dec 1 began with an AP deauthentication
    (reason 4) and the first authentication attempt unanswered in the same
    second; in the provoked tests the AP deauthenticated 20 s and 49 s after
-   the transmissions stopped.
-9. **Wedge frequency:** count onsets per week now that nothing reloads
-   automatically. Since Nov 25: three in six days (Nov 25, Nov 28, Dec 1).
+   the transmissions stopped; Dec 2 16:25: link bad 40 s after the wrong
+   read, 29 activation attempts unanswered.
+9. **Wedge frequency:** count onsets per week. Natural rate Nov 25 to Dec 1:
+   three in six days. Under a scan every 5 s on the unmodified driver: two
+   in 92 load-minutes (Dec 2).
 10. **The :05/:35 ping failures of the reload era** have not recurred in the
    log-only era. Before reading anything into the pattern, check it against
    periodic jobs on the Pi and the router.
@@ -157,13 +197,19 @@ scan; on Dec 1 one such read started the wedge. The mechanism is not known
    end and its supply itself; firmware.md calls 0x7D42 a "power-settle
    poll", which is at least incomplete. Check with ask-opus, then put
    it into firmware.md with the register names from rtl8xxxu_regs.h.
-   Ties in with item 2: does that routine touch the RF interface or the
-   baseband bus while the driver is reading it?
-12. **Capture quality.** usbmon drops about 0.36 % of its text events
-   (counter 1,342,600 of 369.8 M). `cat` on a Pi 1 does not keep up at
-   times. A file longer than 4096 s holds every stamp twice: a script must
-   unwrap the stamp and find an event by stamp *and* data (ERRATA #17 d).
-   If counts from the capture matter, say so with the numbers; a
-   faster reader (binary usbmon `1b`, or reading through the binary API)
-   would need a tool on the Pi — propose it under "Setup requests" before
-   building it.
+   For item 2 it matters less now: the wrong word is the host's.
+12. **Capture quality.** usbmon drops about 0.36 % of its text events;
+   under the scan load more (0.1–0.5 % of the lines of a file, in
+   bursts: the lines after a wrong read are sometimes missing). `cat`
+   on a Pi 1 does not keep up at times. A file longer than 4096 s holds
+   every stamp twice: a script must unwrap the stamp and find an event
+   by stamp *and* data (ERRATA #17 d). Rotation is by size, so files
+   overlap snapshots and differ in length (15–75 min). If counts from
+   the capture matter, say so with the numbers; a faster reader (binary
+   usbmon `1b`, or reading through the binary API) would need a tool on
+   the Pi — propose it under "Setup requests" before building it.
+13. **Beacon rate.** 9.1/s before the AP's channel switch of Dec 1
+   19:50:52 (11 to 6), 6.1–6.5/s on every session until Dec 2 17:14
+   (with pings fine), 6–8.6/s since the reload of 17:14. No second
+   receiver on channel 6: the router log or the sniffer of item 7 would
+   tell which side loses the beacons.

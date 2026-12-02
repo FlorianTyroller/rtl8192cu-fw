@@ -62,7 +62,8 @@ Published are only analysis, annotations, and code (see
   fault or with it, is not known; a read-only watcher on the Pi now
   records every change. *[Dec 1: 0x0884 is the driver's own write after
   a read that returned zero, seen 20 min before a wedge with the link
-  working — not a marker; see ERRATA #14.]*
+  working — not a marker; see ERRATA #14. Dec 2: both registers are the
+  driver's own writes after lost reads; see ERRATA #20.]*
 - **Dec 1 — a recovery without reload:** the wedge of that night began
   when, during a background scan, the driver's read of the RF register
   `RF6052_REG_MODE_AG` returned a wrong value and the driver wrote it
@@ -74,7 +75,9 @@ Published are only analysis, annotations, and code (see
   stop the AP from receiving the stick. Not known: what produces the
   wrong readback, why the bits matter, and the Nov 10 and Nov 25 wedges,
   whose values there were clean. Two independent reviews
-  ([wedge.md, Dec 1 section](analysis/wedge.md)).
+  ([wedge.md, Dec 1 section](analysis/wedge.md)). *[Dec 2: a hypothesis
+  for the wrong readback and for the two older wedges, see the last
+  item.]*
 - **Dec 1, daily run — the driver reads registers wrong:** six such
   reads are known from the captures (Nov 6, Nov 29 21:15, four in the
   files of Nov 30 21:30 – Dec 1 08:48; five of them in one driver
@@ -93,6 +96,33 @@ Published are only analysis, annotations, and code (see
   before the read (the driver keeps one 4-byte buffer for all register
   transfers); the controls that would decide are named in
   [wedge.md, Dec 1 daily run section](analysis/wedge.md). Three reviews.
+  *[Dec 2: "all six on channel 11 or 12" does not hold (ERRATA #18);
+  for the mechanism see the next item.]*
+- **Dec 2, daily run — the wrong word is the host's buffer, and the
+  buffer shares a cache line with the driver's register mutex
+  (hypothesis, strongly supported; not the cause yet, by its third
+  review).** Seventeen wrong reads are known (Nov 6 to Dec 2). In each
+  the word is what the driver's register buffer held before the read:
+  the payload of the last 4-byte transfer, or — when a 1-byte mailbox
+  read came just before — that byte with the two bytes of the USB
+  checksum of the packet. With a scan every 5 s the fault repeats: the
+  unmodified driver gave 8 wrong reads and 2 wedges in 92 load-minutes
+  (driver sessions 17 min and 68 h old at the first wrong read), a
+  build with the buffer on a cache line of its own gave 0 wrong reads in
+  225 load-minutes (38,508 channel changes in the first 180, which were
+  reviewed; 0 wrong). A probe on the kernel's mutex routine saw another
+  thread queue itself on the driver's register mutex during 14 register
+  reads of the unmodified driver: 3 of them came back wrong, against 0
+  of 112,849 reads without such a thread; on the watchdog's own mailbox
+  reads it is 7 of 25 against 2 of 1,023. With the control build threads
+  queued during 11 such reads and 35 mailbox reads, and nothing went
+  wrong (after the review). When a waiting thread does harm is not
+  resolved. Two wedges were reproduced under the load and
+  repaired with one register write each: RF 0x18 back to 0x00401
+  (n=2 with Dec 1) and 0x0824 back to 0x80390004 (n=1). The Nov 10 and
+  Nov 25 wedges hold 0x0824 values of exactly the two wrong-word forms
+  ([wedge.md, Dec 2 section](analysis/wedge.md)). Three reviews. The
+  control build is the driver running on the Pi since 17:14.
 
 ## Quick start
 

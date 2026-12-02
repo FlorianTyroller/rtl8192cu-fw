@@ -1,0 +1,22 @@
+--- stock/rtl8xxxu_rtl8xxxu.h	2026-12-02 10:37:19.527981034 +0100
++++ patched/rtl8xxxu_rtl8xxxu.h	2026-12-02 10:51:27.411145340 +0100
+@@ -1881,11 +1881,18 @@
+ 	struct rtl8xxxu_firmware_header *fw_data;
+ 	size_t fw_size;
+ 	struct mutex usb_buf_mutex;
++	/*
++	 * rtl8192cu-fw control build (2026-12-02): on a host without coherent DMA (ARMv6 here)
++	 * a thread waiting for usb_buf_mutex writes into the cache line of usb_buf, and the
++	 * kernel's DMA unmap cleans that line before it invalidates it, so a register read
++	 * that is in flight while another thread waits returns the buffer's old content.
++	 * Give the buffer a cache line of its own.
++	 */
+ 	union {
+ 		__le32 val32;
+ 		__le16 val16;
+ 		u8 val8;
+-	} usb_buf;
++	} usb_buf ____cacheline_aligned;
+ 	union {
+ 		u8 raw[EFUSE_MAP_LEN];
+ 		struct rtl8723au_efuse efuse8723;

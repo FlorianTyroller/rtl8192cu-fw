@@ -6,6 +6,27 @@ redirect_from:
 
 # The wedge investigation
 
+> **Dec 2, daily run — the wrong word is the host's buffer, and that
+> buffer shares a cache line with the driver's register mutex (see the
+> section "Dec 2, daily run").** Seventeen wrong register reads by the
+> driver are known, Nov 6 to Dec 2. Each word is what the driver's one
+> register buffer held before the read: the payload of the last
+> transfer, or — when a 1-byte mailbox read came just before — that byte
+> with the two checksum bytes of that packet. Under a scan every 5 s the
+> unmodified driver gave 8 wrong reads and 2 wedges in 92 load-minutes,
+> each wedge repaired with one register write (RF 0x18, n=2 with Dec 1;
+> 0x0824, n=1); a build with the buffer on a cache line of its own gave
+> none in 225 load-minutes (the first 180 reviewed), with threads
+> queuing on the mutex as often as on the unmodified one. The Nov 10 and
+> Nov 25 wedges hold 0x0824
+> values of the two wrong-word forms. **Hypothesis, strongly supported
+> (third review), not the cause:** a write into the shared line during
+> the DMA read makes the driver read the old content; that the writing
+> thread is one queuing on the mutex is inferred. Not resolved: when a
+> queuing thread does harm; one wedge was traced. The control build is
+> the driver running on the Pi since Dec 2 17:14. Three reviews;
+> evidence in `~/wedge-captures/20261202-0830-daily/`.
+>
 > **Dec 1, daily run — the wedge's trigger is one of several wrong
 > register reads by the driver (see the section "Dec 1, daily run").** Six
 > such reads are known from the captures, Nov 6 to Dec 1, five of them in
@@ -15,11 +36,13 @@ redirect_from:
 > of the Nov 6 outage. In each, something had delayed the driver's
 > sequence just before (four times a mailbox read made by the
 > rate-adaptation work item in another thread), and each fell while a
-> scan was on channel 11 or 12 (review 3). Repeating the bus pattern
+> scan was on channel 11 or 12 (review 3). *[Dec 2: the channel grouping
+> does not hold, ERRATA #18.]* Repeating the bus pattern
 > from user space 54,000 times gave no wrong read. The mechanism is not
 > known: the stick answering with stale data, or the host returning the
 > driver's buffer content from before the read; the controls that would
-> decide are named in the section. A wrong read of Nov 29 21:15, harmless
+> decide are named in the section. *[Dec 2: the second, by hypothesis;
+> Dec 2 section.]* A wrong read of Nov 29 21:15, harmless
 > that time, is why bits 12–14 of the register read 0 afterwards. Three
 > reviews; evidence in `~/wedge-captures/20261201-0830-daily/`.
 >
@@ -35,7 +58,9 @@ redirect_from:
 > evening). **Hypothesis:** those bits stop the AP from receiving the
 > stick. **Not known:** what produces the wrong readback, why the bits
 > matter, and the Nov 10 and Nov 25 wedges, whose values there were
-> clean. Two independent reviews; evidence in
+> clean. *[Dec 2: hypotheses for the readback and for those two wedges
+> (Dec 2 section); the same repair worked again on Dec 2 16:51 (n=2).]*
+> Two independent reviews; evidence in
 > `~/wedge-captures/20261201-0107-wedge/`.
 >
 > **Status (2026-11-29): root cause OPEN.** Three live wedges were
@@ -62,6 +87,8 @@ redirect_from:
 > *[Dec 1: 0x0884 = 0x00000400 is the driver's own write after a read
 > that returned zero, seen 20 min before the onset with the link
 > working; 0x0E08 did not change in the Dec 1 wedge. Dec 1 section.]*
+> *[Dec 2: both registers are the driver's own writes after lost reads
+> (ERRATA #20); the Nov 25 values before the wedge are of that kind.]*
 >
 > **A root cause published here on Nov 10 ("calibration register
 > wipe") was wrong and is retracted.** The registers it was built on
@@ -198,6 +225,12 @@ with stubbed ROM calls and W1C register semantics. Results:
 
 ## The Nov 7-10 event: first live-wedged specimen (root cause open)
 
+> *[Dec 2: the dump of this wedge holds 0x0824 = 0x80000400, one of the
+> two forms a lost read produces (built from that session's 0x0884
+> value). Hypothesis, not tried that day: the same fault as the wedge of
+> Dec 2 11:31, which one write of 0x0824 = 0x80390004 repaired (n=1).
+> "Dec 2, daily run" section; ERRATA #22.]*
+
 Timeline (router log + kernel + NetworkManager + watchdog, all
 cross-checked): associated since Nov 6 16:00; kernel and NM silent for
 2.5 days; watchdog pings to the gateway succeeded throughout while
@@ -237,6 +270,15 @@ Reading the zombie phase as the same failure progressing (broadcast
 RX first, then unicast, then all RX) is a hypothesis, not a finding.
 
 ## The Nov 25 event: second live-wedged specimen (root cause open)
+
+> *[Dec 2: the three dumps of this wedge hold 0x0824 = 0x80BF4000, the
+> form a lost read produces from a 1-byte mailbox read (its byte, the
+> USB checksum bytes `40 bf`, the old byte 3). Hypothesis, not tried
+> that day: the same fault as the wedge of Dec 2 11:31, which one write
+> of 0x0824 = 0x80390004 repaired (n=1). The changed 0x0884 and 0x0E08
+> of the four hours before the wedge are the driver's own writes after
+> lost reads, with the link working. "Dec 2, daily run" section;
+> ERRATA #20 and #22.]*
 
 Observations from one event (n=1); nothing here is a cause.
 
@@ -303,6 +345,11 @@ Evidence (local, not in the repo): `~/wedge-captures/20261125-2047-wedge/` and `
 with a SUMMARY.md.
 
 ## The Nov 28 event: third live-wedged specimen (root cause open)
+
+> *[Dec 2: RF 0x18 = 0xF4401 in this wedge is the first kind of the
+> "Dec 2, daily run" section: a lost read of 0x08B8, by its value; the
+> same value as the wedge of Dec 2 16:25, which one write of RF 0x18
+> repaired. It was recovered by a reload then.]*
 
 Observations (n=1 event unless stated); nothing here is a cause. An
 independent reviewer checked the RF items against the raw files; its
@@ -805,6 +852,13 @@ Observed unless marked as hypothesis. Three independent reviews
 lines around each event are in `out/six-events-raw.txt`). No register was
 written in that run; the driver is still the one loaded 2026-11-29 15:24:33.
 
+*[Dec 2: of what is open below, the "Dec 2, daily run" section that
+follows gives the host's buffer content as a strongly supported
+hypothesis; the channel grouping does not hold (ERRATA #18); the
+`40 bf` bytes are the USB checksum of the mailbox packet (ERRATA #21);
+0x0884 and 0x0E08 change because the driver writes them back after a
+lost read (ERRATA #20).]*
+
 ### Six wrong reads by the driver
 
 The driver's read of a baseband register came back with other data than the
@@ -920,7 +974,19 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   provoke a wrong read in the driver, so only in a run that can repair a
   wedge.
 
+*[Dec 2: the control of (b) was run (section "Dec 2, daily run"): the
+build with the buffer on a cache line of its own read wrong 0 times in
+38,508 channel changes under a scan load, against 8 in 21,380 on the
+unmodified driver, with threads queuing on the mutex as often. The
+offsets 424 and 436 above are those of another kernel header (running
+module: 404 and 392; ERRATA #19); the bytes `40 bf` have a source, the
+USB checksum of the mailbox packet (ERRATA #21). (a) is not excluded
+for single events.]*
+
 ### Exposure: mailbox reads inside channel changes, by the channel the scan was on (not reviewed)
+
+*[Dec 2: the grouping does not hold — ERRATA #18; what follows is kept
+as the record of that day.]*
 
 I first took "four of the seven reads in the home channel's pass" for a
 finding (about 0.09 % under an even spread). Review 3 rejected that
@@ -958,8 +1024,398 @@ Next: the same table over every healthy capture, then a review.
   from lost lines either). The 34 of the wedged
   hours were not checked one by one.
 
+## Dec 2, daily run: the register buffer and its mutex share a cache line
+
+Observed unless marked *inferred* or *hypothesis*. Evidence:
+`~/wedge-captures/20261202-0830-daily/` (README.txt is the index). Three
+independent reviews are kept there (`out/review-1.md`, `out/review-2.md`,
+`out/review-3.md`). **Verdict of the third review (18:37): what follows
+is a strongly supported hypothesis, not the cause.** Supported: the
+driver's register buffer shares a cache line with its mutex, and a
+write into that line during a DMA read can make the driver read the
+buffer's old content. Inferred: that the writing thread is one queuing
+itself on the mutex. Open at 18:37: one differing read (0x0800,
+16:04), and the queuing not traced under the control build. Both were
+settled after the review, unreviewed: the 0x0800 read is a capture
+artefact, and under the control build threads queue as often and no
+read goes wrong (below). Seen with a trace once: the wedge of 16:25.
+
+Driver rtl8xxxu as loaded 2026-11-29 15:24:33 until 2026-12-02
+11:49:01; then a build with one change (below) from 11:49:01, the
+unmodified module again from 15:46:23, and the control build again from
+17:14:40 (it is the one running now).
+
+### Seventeen wrong reads, their order and their word
+
+`tools/readbacks.py` counts a differing read of the driver inside a
+channel change only when the driver's next step shows that it used the
+value: the write to the same register carries it, or the driver takes
+the other readback path after a wrong 0x0820. When usbmon loses a
+callback line, the submit is paired with a later callback of the same
+URB address and the read seems to return a later transfer's data; such
+reads are printed as notes. The per-event table is made by
+`tools/events.py` (`out/events-all.txt`, `out/events-phaseA2.txt`).
+
+| # | when | read | returned | order with the rate-adaptation work item's mailbox code | the word is |
+|---|------|------|----------|----------------------|-------------|
+| 1 | Nov 6 | 0x0884 | 0x00BF4000 | bracketed: mailbox read 90 µs before, its write 420 µs after | (b) |
+| 2 | Nov 29 21:15 | 0x0820 | 0x80390004 | mailbox read 4.2 ms after | (a) the write to 0x0824 |
+| 3 | Nov 30 23:12 | 0x0820 | 0x80390004 | bracketed: 140 µs before, write 4.0 ms after | (a) |
+| 4 | Nov 30 23:53 | 0x0884 | 0x00000000 | bracketed: 342 µs before, write 419 µs after | (a) the write to 0x0900 |
+| 5 | Dec 1 00:13:42 | 0x08B8 | 0x01BF4000 | bracketed: 88 µs before, write 90 µs after | (b) |
+| 6 | Dec 1 08:35 | 0x0820 | 0x80390004 | followed: mailbox read 428 µs after | (a) |
+| 7 | Dec 1 19:41 | 0x0884 | 0x00000000 | followed: 407 µs after | (a) |
+| 8 | Dec 2 01:26 | 0x0820 | 0x80390004 | followed: 667 µs after | (a) |
+| 9 | Dec 2 11:15 | 0x0820 | 0x80BF4000 | bracketed: 103 µs before, write 397 µs after | (b) |
+| 10 | Dec 2 11:20 | 0x0E08 | 0x01800406 | followed: 807 µs after | (a) the previous channel change's last write to 0x0840 |
+| 11 | Dec 2 11:28 | 0x0820 | 0x80390004 | followed: 435 µs after | (a) |
+| 12 | Dec 2 11:29 | 0x0E08 | 0x01800407 | followed: 903 µs after | (a) |
+| 13 | Dec 2 11:31 | 0x0824 | 0x000004D5 | bracketed: 423 µs before, write 95 µs after | (a) the write to 0x0884 |
+| 14 | Dec 2 16:03 | 0x0E08 | 0x01807406 | followed: mailbox read 714 µs after | (a) the write to 0x0840 |
+| 15 | Dec 2 16:15 | 0x086C | 0x28BF4000 | bracketed: 144 µs before, write 1251 µs after | (b) |
+| 16 | Dec 2 16:25 | 0x08B8 | 0x01BF4000 | mailbox read 100 µs before; the line of the write is lost | (b) |
+| 17 | Dec 2 17:05 | 0x086C | 0x28BF4000 | mailbox read 1526 µs before, write 1746 µs after | (b) |
+
+The mailbox code is the work item's H2C command
+(`rtl8xxxu_gen1_h2c_cmd`, rtl8xxxu_core.c:952-999): a 1-byte read of
+`REG_HMTFR` (0x01CC) and then a write to a HMBOX register, each under
+the register mutex. *Bracketed*: the mailbox read completed within 1 ms
+before the wrong read was submitted and the mailbox write came after
+it. *Followed*: the next mailbox read was submitted within 1 ms after
+the wrong read.
+
+The wrong word is what the driver's register buffer held before the
+read: *(a)* the payload of the driver's last 4-byte transfer, or *(b),
+when a 1-byte mailbox read came directly before:* that byte, the two
+bytes of the USB CRC16 of that packet (low byte first) and byte 3 of
+(a). CRC-16/USB of the single data byte 0x00 is 0xBF40, on the wire
+`40 bf`: the bytes that "had no source in either hypothesis" on Dec 1.
+That they are in memory means the DMA of a 1-byte packet writes three
+bytes (inferred): the data byte and the CRC field that follows it in
+the packet. Over the 17 events: bracketed 7, followed 7, alone 3
+(event 2 at 4.2 ms, event 17 bracketed at a 2 ms limit, event 16 with
+the write's line lost); the word equals (a) 11 times, (b) 6 times,
+neither 0.
+
+Order over every capture with the link working on the unmodified
+driver, events 1-13 (`tools/contend.py`, `out/contend.txt`; 24 files,
+Nov 29 to Dec 2, the scan-load hours included, the wedged hour
+excluded): 411,221 register reads inside channel changes; 12 of the 13
+events are in them.
+
+| limit for the mailbox read | class | reads | wrong reads |
+|---|---|---|---|
+| 1 ms before / 1 ms after | bracketed | 136 | 5 |
+| | followed | 206 | 6 |
+| | both | 1 | 0 |
+| | neither | 410,880 | 1 (event 2, 4.2 ms) |
+| 1 ms before / 5 ms after | bracketed | 136 | 5 |
+| | followed | 861 | 7 |
+| | neither | 410,225 | 0 |
+
+If wrong reads fell independently of that order, the chance that all 12
+fell among the 996 reads of that order (5 ms limit) is (996/411221)^12 =
+4e-32; the second review's estimate for the test as it was really done
+(the classes were chosen after events 1-8 were known) is about 4e-5.
+Events 9-13 were found after the classes were defined: 5 of 5 fell in
+them; of events 14-17, 15 is bracketed, 14 followed, 17 bracketed only
+at 2 ms, 16 half documented. The classes count reads that stand in that
+order, not threads that waited; which waits matter is the subject of
+the next two sections.
+
+*Not a wrong read:* at 16:04:41 (unmodified module) and 18:59:02
+(control build) a read of 0x0800 (`REG_FPGA0_RF_MODE`) seemed to return
+another register's value after a flight of 1.2-1.7 ms (0x000004D5, then
+0x80390004). It is the capture: usbmon lost the callback line of the
+first read of a channel change and the next callback it recorded, that
+of the read of 0x0884 four transfers later, was paired with that submit
+(`out/timeline-0800-1604.txt`, raw stamps 384809296-384820172; on the
+control build 2659970605-2659977034). `tools/readbacks.py` applies its
+rule outside config() as well since the evening (49 tests); both are
+notes now. The second review had also remarked that the mailboxes' 0x04
+and 0x05 in events 3 and 8 are ordinary busy values; only the 0xD5 of
+event 13 shows a lost mailbox read there. Two more EVENT lines of the
+hour on the unmodified module are consequences, not new reads: the
+readback after the corrupted write, and one whose expectation the tool
+had lost.
+
+### Where the word comes from (read from the running system)
+
+1. **The driver keeps one buffer for all register transfers and returns
+   it without looking at the transfer's result.** `priv->usb_buf` behind
+   `priv->usb_buf_mutex` (rtl8xxxu.h:1883-1888 of the kernel.org v6.18.50
+   file), passed straight to `usb_control_msg`; `rtl8xxxu_read32` returns
+   the buffer whatever the transfer returned (rtl8xxxu_core.c). In the
+   loaded module (`out/kfun/rtl8xxxu-running-module-accessors.txt`) all
+   six accessors take the mutex at priv+392 and use the buffer at
+   priv+404; that code was read as it ran, through the page tables, with
+   the unmodified module at 15:46:41 and with the control build at
+   15:44:07 and 17:15:48 (`out/restore-stock-and-livecode.txt`,
+   `out/livecode-patched.txt`, `out/livecode-patched-1715.txt`).
+2. **The buffer and the mutex share a 32-byte cache line.** The kernel is
+   built for one processor without mutex debugging, so `struct mutex` is
+   12 bytes (`driver-build/kernel-headers/mutex_types.h`,
+   `spinlock_types_up.h`; `ARM_L1_CACHE_SHIFT=5`): the owner at +392, the
+   wait list at +396..+403, the buffer at +404..+407: one line,
+   +384..+415. The live address of the mutex in the session of the
+   afternoon ends, like offset 392, on 8 modulo 32 (review 3).
+   mac80211 puts the private structure at wiphy + 5504 and the wiphy at
+   +544 of one kmalloc-8192 block (`out/kfun/priv-allocation-evidence.txt`).
+3. **The kernel's cache routine for DMA cleans before it invalidates.**
+   `v6_dma_inv_range` of the running kernel (`out/kfun/c0027804-...asm`),
+   for a start that is not on a line boundary, cleans that line, and for
+   an end that is not, cleans and invalidates it. For a 1-byte or 4-byte
+   buffer inside one line the routine is: write the line back if it is
+   dirty, then invalidate it. It runs when a DMA read is mapped and again
+   when it is unmapped.
+4. **The USB host controller moves data by DMA, into the URB's own
+   buffer.** In 5 s: 0 calls of the slave-mode write routine against 161
+   URBs enqueued (`out/hcdprof.txt`); 122 URBs mapped for DMA and 122
+   unmapped by usbcore, 122 enqueued by dwc_otg, 169 cache syncs for the
+   device and 169 for the CPU (`out/hcdprof2.txt`). The controller code
+   hands the URB's buffer pointer through to the channel and writes it
+   into the DMA address register (`out/kfun/c07e7ec4-...`,
+   `c07e7968-...`, `c07d0998-...`).
+5. **A thread that takes, waits for or gives back the mutex writes into
+   that line.** The fast paths write `owner`; a waiting thread is queued
+   by `__mutex_add_waiter`, which writes the wait list at lock+4 and lock+8
+   and, for the first waiter, the flag in `owner`
+   (`out/kfun/c008f4d8-...asm`, `c0aadd70-...asm`, `c0aae72c-...asm`,
+   `c0aacd5c-...asm`).
+6. **Where usbmon's lines fall.** In `usb_hcd_submit_urb` of the running
+   kernel usbmon's hook runs first (through `mon_ops`, at c07b8134), then
+   a `cond_resched`, a `kmalloc`, and only then
+   `usb_hcd_map_urb_for_dma` (c07b8334). At giveback the unmap comes
+   first, then usbmon's copy of the buffer, then the driver's completion
+   (`out/kfun/c07b80b4-usb_hcd_submit_urb.asm`,
+   `c07b6bd0-__usb_hcd_giveback_urb.asm`). So a submit line is older
+   than the mapping, and the data on a callback line is what the buffer
+   held after the unmapping.
+7. *Hypothesis (inferred from 1-6, tested below):* the scan thread holds
+   the mutex during each register transfer of a channel change. While a
+   register **read** of it is in flight another thread wants the mutex,
+   touches the line, and the line in the cache holds the buffer's old
+   content when it is written back at the unmapping, over the register's
+   answer. A register **write** cannot be lost this way: its data is
+   cleaned to memory when it is mapped.
+
+### The control experiment: unmodified, changed, unmodified again
+
+To raise the number of channel changes, NetworkManager was asked for a
+scan every 5 s (transient units `wedge-scanload*`): about 14,000
+channel changes per hour against 300-740 naturally. The control build
+is the kernel.org v6.18.50 rtl8xxxu with one change in rtl8xxxu.h:
+`} usb_buf ____cacheline_aligned;`, which moves the buffer to +416, its
+own line (the members after it move by 12 bytes and the structure grows
+from 1660 to 1696 bytes, so the change is not single-variable; the
+second review noted it). That the running code is the one file or the
+other was read from the running system (item 1).
+
+| phase | module | driver loaded | scan load | channel changes (readbacks.py / by reads of 0x0800) | wrong reads counted | wedge |
+|---|---|---|---|---|---|---|
+| A | unmodified | Nov 29 15:24 | 11:04:57-11:35:54 | 8,273 / 4,528 | 5 (events 9-13) | 11:31:40 (0x0824) |
+| B | control build | 11:49:01 | 11:50:02-14:50:05 | 38,508 / 36,119 | 0 | none |
+| A2 | unmodified | 15:46:23 | 15:48:25-16:48:42 | 13,107 / 9,008 | 3 (events 14-16) | 16:25:20 (RF 0x18) |
+
+The two counters differ (usbmon loses lines, unevenly between files:
+the first file of phase A lost many), so each column is compared with
+itself. `out/callcounts.txt` has the second counter and its command;
+the first is the "config() calls" line of `out/readbacks-phase*.txt` and
+`out/readbacks-phaseA2-loadhour.txt`. Phase B's one EVENT is the first
+readback after the reload; 13 differing reads are unconfirmed notes,
+each with the rest of its channel change missing from the capture.
+Event 17 fell at 17:05, in a 5-minute load of the unmodified module
+after its hour.
+
+Pooled, the two loads of the unmodified module hold 8 wrong reads and 2
+wedges in 92 load-minutes; the control build 0 wrong reads in 180
+load-minutes. At the pooled rate 14.4 (21.4 by the second counter)
+wrong reads were expected in the control build's load: Poisson, chance
+of 0 = 5.6e-7 (5e-10). The driver session was 68 h old at the first
+wrong read of phase A and 17 min old at that of phase A2: the age of the
+session does not separate the outcomes, the module file does. Limits
+(review 3): phase B ran at another time of day, and the count assumes
+independent wrong reads.
+
+**The same waiter trace under the control build** (18:46-19:31, 45 min
+of load; 13,980 channel changes in 17:15-19:33, 0 wrong reads;
+`out/waitevents-B2.txt`, `out/mailboxcheck-B2.txt`, done after the
+third review): the register mutex has the same address as in the
+afternoon. Of 134,082 register reads, 11 had a thread queued on it
+during the flight (at +106 to +245 µs of flights of 190-370 µs): 0
+wrong. Of 1,293 mailbox reads, 35 had a thread queued during the
+flight: all returned 0x00. On the unmodified module the same kinds of
+wait stood in 3 wrong of 14 and 7 of 25. So threads queue on the mutex
+as often with the control build, and nothing is lost there. The control
+build has 0 wrong reads in 225 load-minutes in all: 45,125 channel
+changes by the second counter (9,006 of them in this second load).
+
+### Threads that waited (the step the second review asked for)
+
+A kprobe on the kernel's `__mutex_add_waiter` recorded every thread
+that queued itself on a mutex, with the address of the mutex and the
+name of the thread (`tools/waitertrace.sh`; kprobes on the rtl8xxxu
+module itself arm but never fire on this kernel). It ran from 15:47:44,
+on the unmodified module, with tracing off 15:52:19-15:54:06 by a
+mistake of the run; the buffer was copied away at 16:32:37
+(`phaseA2/waitertrace/pre-functrace-163237.txt`, 488 events).
+
+- **Which mutex is the register mutex** (observed): in a buffer that
+  also held the function tracer's entry events for 25 rtl8xxxu
+  functions, a worker that had just entered `rtl8xxxu_read8` from
+  `rtl8xxxu_gen1_h2c_cmd` (the mailbox read) queued itself on one
+  address 11 µs later, and a worker that had entered `rtl8xxxu_read32`
+  queued itself on the same address 9 µs later; in a second window all
+  6 events on that address come from `rtl8xxxu_read8` or `write32`
+  (`out/funcevents-165847.txt`, `out/funcevents-171037.txt`). The
+  channel changes run on unbound workers (`kworker/u4:*`), the mailbox
+  code on per-CPU ones (`kworker/0:*`).
+- **Register reads of the scan thread, 15:47:44-16:32:37**
+  (`tools/waitevents.py`, `out/waitevents-A2.txt`):
+
+| 112,863 reads | wrong | correct |
+|---|---|---|
+| a thread queued on the register mutex between the submit and the callback line: 14 | 3 (events 14, 15, 16) | 11 |
+| no thread did: 112,849 | 0 (one is the readback after the corrupted write) | 112,848 |
+
+- **The wedge read itself** (`tools/timeline.py`,
+  `out/timeline-wedge08b8.txt`, 16:25:20): mailbox read of the watchdog
+  submitted 295 µs and completed 100 µs before the read's submit; the
+  scan worker queued itself on the mutex 351 µs before the submit and
+  got it; it submitted the read of 0x08B8; 98 µs into the 208-µs flight
+  the watchdog worker queued itself on the mutex (it wanted it for the
+  mailbox write); the read came back with the buffer's content from the
+  mailbox read; 77 µs later the driver wrote RF 0x18 = 0xF4001.
+- **The mirror image, the watchdog's mailbox reads**
+  (`tools/mailboxcheck.py`, `out/mailboxcheck-A2.txt`): of 1,048, the
+  25 with a scan worker queued during the flight returned the first
+  byte of the previous payload 7 times (0x2A once, which the register
+  cannot hold, 0x04 three times, 0x06, 0x09, 0x0B); the 1,023 without
+  returned it twice (0x2A and 0x04, with a scan worker queuing 8 and
+  15 µs *after* the callback line) and 0x00 1,021 times.
+
+  What this shows and what it does not (review 3): the counts are an
+  observed association, 3 of 14 against 0 of 112,849 and 7 of 25
+  against 2 of 1,023. *When* a waiter does harm is not resolved. The
+  trace's clock was measured against the capture's clock to ±17 µs at
+  four points (16:18:25 to 17:11:02) and drifts 33 ppm; before 16:18:25
+  it is extrapolated, and two of the three wrong reads and 22 of the 25
+  mailbox reads lie there. Inside the measured part an independent
+  check (`tools/alignscan2.py`) puts the best shift at +40 to +220 µs,
+  not at 0. The waiter times after the submit line: wrong +93, +98, +268
+  µs; correct +4 to +18 µs and +141 to +365 µs; on the mailbox reads it
+  is the other way round (stale at +102 to +209 µs, correct at +7 to +95
+  µs). There is no measurement of when the DMA data reaches memory, and
+  the probe marks the queuing, not the first touch of the line. The
+  idea that a waiter is harmless before the mapping's invalidation or
+  after the data has arrived is a hypothesis that the data neither
+  support nor contradict (review 3: cannot tell).
+
+### Two kinds of wedge, and the repairs
+
+A lost read is written back by the driver. Two registers it reads
+back matter; a third is harmless:
+
+- **`RF6052_REG_MODE_AG` (RF 0x18):** a lost read of its readback
+  register 0x08B8 returns word form (b), and the driver writes bits 14
+  and 16-19 into the RF register: events 5 (Dec 1) and 16 (Dec 2; the
+  register then read 0xF4401 after the second read-modify-write), and,
+  by its value, the Nov 28 wedge (0xF4401). Transmissions
+  stop being answered; writing bits 12-19 back to zero restores the
+  link: Dec 1 02:03 (n=1 then) and Dec 2 16:51:36 (0xF4401 → 0x00401;
+  authenticated one second later, after 29 activation attempts of
+  16:26-16:48 with every authentication unanswered while the scans
+  still listed the AP). n=2, one stick. From 16:25:21 on every RF
+  write of the driver carried the wrong bits (the read-modify-write
+  keeps them), so a reload or the write was needed.
+- **`REG_FPGA0_XA_HSSI_PARM2` (0x0824)**: the parameter register of
+  the serial interface to the RF, which every RF register write and
+  read goes through. A lost read of 0x0824 gives word form (a) (event
+  13: the payload of the 0x0884 write before it) or (b) (Nov 25), and
+  the driver writes the register from it. Observed on Dec 2 (n=1): at
+  11:31:40 the driver wrote 0x0824 = 0x800004D5 (healthy: 0x80390004).
+  11 s later the first beacon loss, 14 s later the supplicant dropped
+  the AP, tried the mesh repeater and the AP (nine authentication
+  attempts, none answered), and from then on the stick found no
+  network: a reconnect attempt at 11:37 ended with "network could not be
+  found" after 25 s of scanning, with RF 0x18 clean (0x00401). After
+  `0x0824 = 0x80390004` was written with the logged tool at 11:39:17,
+  authentication was answered on the first attempt at 11:39:20; pings
+  and smartlights were fine at 11:39:35
+  (`out/exp-reconnect-1.txt`, `out/repair-0824.txt`,
+  `out/wedge0824-archive/`).
+- **Harmless by themselves:** 0x0884 = 0x00000400 and 0x0E08 =
+  0x018028xx, read in every wedged dump since Nov 10, are the driver's
+  own writes after lost reads (events 1, 4, 7 for 0x0884; events 10,
+  12, 14 for 0x0E08; a further change of 0x0E08 that the watcher logged
+  on Dec 1 17:13:46 is not in a capture). Event 14 changed 0x0E08 from
+  the value written at initialisation (0x0390282A) to 0x01802806 and
+  the link went on.
+
+The dumps of the two earlier wedges with clean RF 0x18 hold 0x0824
+values of exactly the two wrong-word forms:
+
+| wedge | 0x0824 | form | RF 0x18 |
+|---|---|---|---|
+| Nov 10 | 0x80000400 | (a): the 0x0884 payload of that session (its 0x0884 read 0x00000400) | 0x00401 |
+| Nov 25 (three dumps) | 0x80BF4000 | (b): mailbox byte 0x00, CRC bytes 40 BF, old byte 0x80 | 0x0740B and neighbours |
+| Nov 28 | 0x80390004 (healthy) | - | 0xF4401 |
+
+*Hypothesis (the repair of this kind was tried once, on Dec 2; not
+tried on Nov 10 or Nov 25):* those two wedges were the same fault, and
+the same write would have repaired them. What the corrupted bits do to
+the serial interface is not known.
+
+### What no longer holds
+
+**"All six fell while the scan was on channel 11 or 12"** (Dec 1
+section) does not hold: events 7 and 8 fell in slot 4 (the return from
+channel 4, home channel 11) and slot 5 (the dwell on channel 5, home
+channel 6). Over 14 files the mailbox reads inside channel changes
+spread over all slots (`out/exposure.txt`). The mailbox code's period is
+2.080 s against scan slots of 423 ms, so where it lands drifts through
+the scan; three of Dec 1's events lie within one hour. ERRATA #18.
+
+### What is not shown, and what the reviews want next
+
+- That the stick never answers a register read wrongly (a receiver on
+  the USB wire would be needed); other sticks and hosts; what the bits
+  of RF 0x18 and of 0x0824 do; whether Nov 10 and Nov 25 would have
+  been repaired by the write.
+- The wedge of 11:31 (0x0824) was not traced; only the one of 16:25 was.
+- The control build changes the cache line, not the queuing: that the
+  queuing thread is what writes into the line is inferred from the
+  code and the association, not seen (the probe marks the queuing, not
+  the first touch of the line).
+- Asked for by review 3, in its order: the waiter trace under the
+  control build with the same load (done after the review, above); one
+  channel-change counter for all phases (done: `out/callcounts.txt`);
+  to cause the fault on purpose, with a thread that touches that cache
+  line during transfers, and a timestamp from the host controller's
+  interrupt to bound when the DMA data arrives (open: BACKLOG item 2);
+  a separate look at the 0x0800 read (done: a capture artefact).
+- Since the AP's channel switch of Dec 1 19:50:52 (11 to 6) the stick
+  received about 6.4 beacons/s instead of 9.1 and the supplicant logged
+  16 beacon-loss events up to 07:49; the watchdog's pings did not fail.
+  Restoring 0x0884 changed nothing (15 min, n=1). Since the reload of
+  17:14 the logger counts 6 to 8.6 beacons/s. Which side is responsible
+  is not known; there is no second receiver on channel 6.
+
 ## Current monitoring
 
+- **Driver on the Pi: the control build since 2026-12-02 17:14**
+  (`tools/rtl8xxxu-fix/`: the kernel.org v6.18.50 rtl8xxxu with `usb_buf
+  ____cacheline_aligned`, built on the Pi; installed as
+  `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112…;
+  the unmodified module is kept next to the build as
+  `rtl8xxxu-stock.ko`, sha256 4d043f27…, and `restore_stock.sh` puts it
+  back). It survives a reboot like any installed module; the build
+  script of the doorcam project (`~/doorcam/pi/rtl8xxxu-build.sh` on
+  homesever) would overwrite it with the unmodified one. Under it,
+  0x0E08 keeps the value written at initialisation and RF 0x18 bits
+  12–19 stay 0x00 or 0x07: a change of either is a wrong read and news.
+  No wedge is expected with it; see the previous section for what a
+  wedge on it would mean.
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel
@@ -1002,7 +1458,9 @@ Next: the same table over every healthy capture, then a review.
 - **usbmon capture**: `cat /sys/kernel/debug/usb/usbmon/1u` appended to
   `/var/log/usbmon-wifi.log`, rotated every 15 min by `usbmon-rotate`
   when the file is above 20 MB; 8 rotated files are kept (60–90 min of
-  capture each on Nov 29). Only the first 32 bytes of each transfer are
+  capture each on Nov 29). *[Dec 2: rotation is by size, not time —
+  7 to 75 min per file that day, less under a scan load — and a file
+  longer than 4096 s holds every stamp twice.]* Only the first 32 bytes of each transfer are
   recorded: the RX descriptor without the frame header, the TX
   descriptor without the frame.
 - **Healthy controls (Nov 29–30, user-approved, transient systemd
@@ -1024,6 +1482,19 @@ Next: the same table over every healthy capture, then a review.
 
 ## Verdict so far
 
+- **Dec 2, daily run (observed; hypothesis by the third review):**
+  seventeen wrong reads by the driver, Nov 6 to Dec 2; each word is the
+  content of the driver's register buffer from before the read, and
+  that buffer shares a cache line with the driver's register mutex.
+  Under a scan load the unmodified driver gave 8 wrong reads and 2
+  wedges in 92 load-minutes; the build with the buffer on a cache line
+  of its own gave 0 wrong reads in 225 load-minutes (the first 180
+  reviewed), with threads queuing on the mutex as often. Two wedges
+  were undone with one
+  register write each (RF 0x18, n=2 with Dec 1; 0x0824, n=1). Open:
+  when a queuing thread does harm; the wedge of 11:31 was not traced;
+  whether the stick ever answers a register read wrongly itself (Dec 2
+  section).
 - **Dec 1, daily run (observed):** six times, in about 16 h of captured
   time, the driver read a register wrong inside a channel change of a
   scan, each time after something had delayed its sequence (four times a
@@ -1032,10 +1503,11 @@ Next: the same table over every healthy capture, then a review.
   started the Dec 1 wedge. One of the four (Nov 29) cleared bits 12–14 of
   RF 0x18. All six fell while the scan was on channel 11 or 12 (review
   3); whether that means anything is open (exposure table in the Dec 1,
-  daily run section, not reviewed). The bus pattern alone did not
+  daily run section, not reviewed). *[Dec 2: the grouping does not
+  hold, ERRATA #18.]* The bus pattern alone did not
   reproduce it from user space (54,000 pairs). Whether the stick or the
   host's handling of the driver's register buffer produces the wrong data
-  is not known.
+  is not known. *[Dec 2: the host's, by hypothesis; Dec 2 section.]*
 - **Dec 1 (observed):** a wedge was undone without a driver reload by
   writing one RF register: clearing bits 12–19 of `RF6052_REG_MODE_AG`
   restored the link within seconds (n=3 on one stick in one evening). In
@@ -1043,7 +1515,10 @@ Next: the same table over every healthy capture, then a review.
   after a wrong readback. On the healthy stick, values with bits 14, 16
   and 17 set make every transmission go unanswered. Open: what produces
   the wrong readback, why the bits matter, and the Nov 10 and Nov 25
-  wedges, which had clean values there (Dec 1 section).
+  wedges, which had clean values there (Dec 1 section). *[Dec 2:
+  hypotheses for the readback and for those two wedges (their 0x0824
+  values), Dec 2 section; the same write repaired a second natural
+  wedge.]
 - One genuine stick-side RX wedge (Nov 10 06:53), fingerprinted live,
   **mechanism unknown**. The 8051-side suspects that were checked are
   eliminated (see the fingerprint table); nothing is established about
@@ -1074,7 +1549,9 @@ Next: the same table over every healthy capture, then a review.
   19 h). What changes them, and whether they come before the fault,
   with it or independently of it, is not known (Nov 30). *[Dec 1: 0x0884
   is the driver's write after a read that returned zero and not a
-  marker; 0x0E08 did not change in the Dec 1 wedge — Dec 1 section.]*
+  marker; 0x0E08 did not change in the Dec 1 wedge — Dec 1 section.
+  Dec 2: both are the driver's writes after lost reads, harmless by
+  themselves; ERRATA #20.]*
 - "Reload recovers it" does **not** show the fault is in the firmware:
   a reload also resets the baseband and RF and reruns calibration.
 - The Nov 7–9 zombie phase (2.5 days externally unreachable while
@@ -1094,13 +1571,19 @@ Next: the same table over every healthy capture, then a review.
   run, every wedge may be one wrong read away: on a channel change whose
   readback of RF 0x18 comes back with bits 12–19 outside the healthy range
   (0x00 in the healthy session of Dec 1; 0x07 right after a reload).
+  *[Dec 2: the control was run — "Dec 2, daily run" section. What
+  remains: when a queuing thread does harm (all times on one clock,
+  BACKLOG item 2), and the wedge of 11:31, which was not traced. With
+  the control build on the Pi a wedge should not occur; if one does,
+  that is evidence against the hypothesis.]*
 - **The seventh case** (Dec 1 07:13) cannot be told from lost capture
   lines (review 3) and is not counted; the 34 "other channel" readbacks
   of the wedged hours were not checked one by one — some may be wrong
   reads too.
 - **Why all six fell while the scan was on channel 11 or 12** (Dec 1,
   daily run section): the exposure table is unreviewed and small; count
-  it over every healthy capture first.
+  it over every healthy capture first. *[Dec 2: withdrawn — they did
+  not; ERRATA #18.]*
 - **Count wrong reads after each wedge** with `tools/readbacks.py` over the
   archived captures (it needs the files before rotation), and note what
   delayed the driver before each.
@@ -1122,11 +1605,16 @@ Next: the same table over every healthy capture, then a review.
   any automatic repair is considered.
 - **Router log** for each onset (all three APs), since the stick's own
   onset evidence was lost on Nov 28.
-- **On the next real wedge** (playbook in `agent/BACKLOG.md`):
-  evidence first; read RF 0x18; if its bits 12–19 hold anything but the
-  healthy values, write the register back with bits 12–19 cleared
-  (`tools/rfwrite.py`) and watch 90 s. The tests with 0x0884/0x0E08 and
-  `RCR_ACCEPT_AP` (`tools/rcrwatch.py`) come after that; reload last.
+- **On the next real wedge** (playbook in `agent/BACKLOG.md`, item 1,
+  revised Dec 2): evidence first; read 0x0824 — if it is not 0x80390004,
+  write that value back (`tools/regwrite.py`, n=1) and ask NetworkManager
+  to connect; else read RF 0x18 — if its bits 12–19 hold anything but
+  the healthy values, write the register back with bits 12–19 cleared
+  (`tools/rfwrite.py`, n=2) and watch 90 s. The tests with 0x0884/0x0E08
+  and `RCR_ACCEPT_AP` (`tools/rcrwatch.py`) come after that; reload
+  last. The driver on the Pi is the control build since Dec 2 17:14
+  (`tools/rtl8xxxu-fix/`); `restore_stock.sh` puts the unmodified module
+  back.
 - **A second receiver** on the AP's channel during a wedge (an ESP32 in
   promiscuous mode, or another adapter in monitor mode): do the stick's
   probe and authentication frames go out, and do the APs answer? The

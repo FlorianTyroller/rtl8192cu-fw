@@ -390,9 +390,10 @@ class StreamTest(unittest.TestCase):
         L.config(11)
         L.regwatch(v884=0)
         st, events = run(L.out)
-        self.assertEqual([e['ev']['kind'] for e in events], ['mac'])
+        # a differing read of the watcher: noted, not counted (the watcher writes nothing back)
+        self.assertEqual([e['ev']['kind'] for e in events], ['unconfirmed'])
         self.assertFalse(events[0]['t']['cfg'])
-        self.assertEqual(st.counts['bad_outside_config'], 1)
+        self.assertEqual(st.counts['bad_outside_config'], 0)
         self.assertEqual(st.counts['other'], 6)
 
     def test_regwatch_inside_config_call(self):
@@ -556,6 +557,160 @@ class StreamTest(unittest.TestCase):
             self.assertEqual(total2['bad_rf'], 1)          # carried: RF 0x18 was written in a
             self.assertIn('<<<', out2.getvalue())
             self.assertIn('== all 2 files', out2.getvalue())
+
+
+class ConfirmationTest(unittest.TestCase):
+    """A wrong read of the driver counts only when its next step shows it used the value."""
+
+    def setUp(self):
+        L = Lines()
+        L.config(11)
+        L.t += 30_000_000
+        self.L = L
+
+    def kinds(self):
+        st, events = run(self.L.out)
+        # (the read of 0x0820 that returns the init value right after a wrong one is a note, not an event)
+        return [(e['ev']['kind'], e['t']['reg'], e['ev']['value']) for e in events
+                if not (e['ev']['kind'] == 'ro' and e['ev']['value'] == R.HSSI_PARM1_INIT)], st
+
+    def rf_sequence(self, readback, written):
+        L = self.L
+        L.add(*L.xfer('r', 0x0824, 0x80390004))
+        L.add(*L.xfer('w', 0x0824, 0x00390004))
+        L.add(*L.xfer('w', 0x0824, 0x8C390004))
+        L.add(*L.xfer('w', 0x0824, 0x80390004))
+        L.add(*L.xfer('r', 0x0820, 0x01000100))
+        L.add(*L.xfer('r', 0x08B8, readback))
+        if written is not None:
+            L.add(*L.xfer('w', 0x0840, written))
+
+    def test_0884_read_zero_confirmed_by_the_write_back(self):
+        self.L.rmw(0x0884, 0x00000000, 0x00000400)          # read zero, wrote 0 | bit 10
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('mac', 0x0884, 0)])
+        self.assertEqual(st.counts['bad_mac'], 1)
+
+    def test_0884_read_zero_without_a_write_after_it_is_not_counted(self):
+        L = self.L
+        L.add(*L.xfer('w', 0x0900, 0, tag='c41be580'))       # the driver's transfer before it, same URB address
+        L.add(*L.xfer('r', 0x0884, 0x00000000, tag='c41be580'))   # the lines after it were lost
+        L.t += 75_000_000
+        L.config(11, readback=R.RF_TAG | 0x0040B)      # the next channel change, on the home channel
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('unconfirmed', 0x0884, 0)])
+        self.assertEqual((st.counts['bad_mac'], st.counts['bad_outside_config'], st.counts['bad_unconfirmed']), (0, 0, 1))
+        self.assertIn('not counted as a wrong read', R.event_text(run(self.L.out)[1][0]))
+
+    def test_0884_read_wrong_but_the_write_carries_the_expected_value(self):
+        self.L.add(*self.L.xfer('r', 0x0884, 0x80390004))   # a lost callback line paired it with a later callback
+        self.L.add(*self.L.xfer('w', 0x0884, 0x000004D5))
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('unused', 0x0884, 0x80390004)])
+        self.assertEqual((st.counts['bad_mac'], st.counts['bad_unused']), (0, 1))
+
+    def test_0820_wrong_value_confirmed_by_the_other_readback_path(self):
+        self.rf_sequence(0x0010040B, 0x0180040B)
+        L = self.L
+        L.add(*L.xfer('r', 0x0824, 0x80390004))
+        L.add(*L.xfer('w', 0x0824, 0x80390004))
+        L.add(*L.xfer('r', 0x0820, 0x80390004))              # wrong: the PI bit is clear
+        L.add(*L.xfer('r', 0x08A0, 0x00100000))              # so the driver reads 0x08A0
+        L.add(*L.xfer('w', 0x0840, 0x0180000B))
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('ro', 0x0820, 0x80390004)])
+        self.assertEqual(st.counts['bad_ro'], 1)
+
+    def test_0820_mis_paired_with_the_next_read_is_not_counted(self):
+        """Dec 2, 11:00:35: the callback line of the read of 0x0820 was lost and the read of 0x08B8's
+        callback (its submit line lost too, same URB address) was paired with it: 443 µs, and the
+        word is the HSPI readback of channel 2. The driver's real next step is not in the capture."""
+        L = self.L
+        L.add(*L.xfer('r', 0x0824, 0x80390004))
+        L.add(*L.xfer('w', 0x0824, 0x80390004 & ~R.EDGE_READ))
+        L.add(*L.xfer('w', 0x0824, 0x8C390004))
+        L.add(*L.xfer('w', 0x0824, 0x80390004))
+        s, c = L.xfer('r', 0x0820, 0x01000100, tag='c23eb000')     # its callback line is lost
+        L.add(s)
+        L.t += 260
+        s2, c2 = L.xfer('r', 0x08B8, 0x00100402, tag='c23eb000')   # its submit line is lost; same URB address
+        L.add(c2)
+        L.t += 75_000_000                                        # the rest of that channel change was lost too
+        L.config(11, readback=R.RF_TAG | 0x0040B)
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('unconfirmed', 0x0820, 0x00100402)])
+        self.assertEqual((st.counts['bad_ro'], st.counts['bad_unconfirmed']), (0, 1))
+        self.assertLess(run(L.out)[1][0]['t']['dur'], R.SUSPECT_US)   # 650 µs here, 443 µs in the capture: under the 2 ms limit
+        text = R.summary(st.counts, st.hist, st.hist_bad, None)
+        self.assertIn('wrong reads: 0 =', text)
+        self.assertIn('1 (next step missing or silent: lost lines?; of these 1 with the rest of the channel change missing from the capture)', text)
+        self.assertIn('the rest of its channel change is missing from the capture', R.event_text(run(L.out)[1][0]))
+
+    def test_rf_readback_wrong_confirmed_by_the_rf_write(self):
+        self.rf_sequence(0x01BF4000, 0x018F400B)             # the Dec 1 onset
+        ev, st = self.kinds()
+        self.assertEqual([e[0] for e in ev], ['rf'])
+        self.assertEqual(st.counts['bad_rf'], 1)
+
+    def test_rf_readback_wrong_and_the_write_carries_the_expected_bits(self):
+        self.rf_sequence(0x01BF4000, 0x0180040B)
+        ev, st = self.kinds()
+        self.assertEqual([e[0] for e in ev], ['unused'])
+        self.assertEqual((st.counts['bad_rf'], st.counts['bad_unused']), (0, 1))
+
+    def test_0e08_read_wrong_confirmed_by_the_write(self):
+        self.L.rmw(0x0E08, 0x0180040B, 0x0180280B)          # bits 16-31 and 0-7 kept, the channel's power in bits 15-8
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('mac', 0x0E08, 0x0180040B)])
+        self.assertEqual(st.counts['bad_mac'], 1)
+
+    def test_another_readers_differing_read_is_not_counted(self):
+        """Dec 2 evening: the rule holds outside config() too. The register watcher never writes the
+        register back, so a differing value of its reads is a note, never a wrong read of the driver."""
+        self.L.regwatch(v884=0)                              # another reader's read: its value is the register's
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('unconfirmed', 0x0884, 0)])
+        self.assertEqual(st.counts['bad_outside_config'], 0)
+
+    def test_read_outside_config_followed_by_its_wrong_write_is_counted(self):
+        self.L.rmw(0x0800, 0x000004D5, 0x000004D4)           # outside a recognised config() call
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('mac', 0x0800, 0x000004D5)])
+        self.assertEqual(st.counts['bad_mac'], 1)
+
+    def test_first_read_of_a_change_mis_paired_outside_config_is_not_counted(self):
+        """Dec 2, 16:04:41 (unmodified module) and 18:59:02 (control build): the callback line of the
+        first read of a channel change, that of 0x0800, was lost, and the callback of a later read,
+        that of 0x0884 (its submit line lost too, same URB address), was paired with it: a flight of
+        1.2-1.7 ms and the word is 0x0884's. Outside config() this was counted as a wrong read with
+        the value of another register until the evening of Dec 2."""
+        L = self.L
+        s, c = L.xfer('r', 0x0800, 0x83040000, tag='c23eb000')     # its callback line is lost
+        L.add(s)
+        L.t += 1300
+        s2, c2 = L.xfer('r', 0x0884, 0x000004D5, tag='c23eb000')   # its submit line is lost; same URB address
+        L.add(c2)
+        L.t += 80_000                                           # the rest of that channel change is missing
+        L.config(11, readback=R.RF_TAG | 0x0040B)
+        ev, st = self.kinds()
+        self.assertEqual(ev, [('unconfirmed', 0x0800, 0x000004D5)])
+        self.assertEqual((st.counts['bad_mac'], st.counts['bad_unconfirmed']), (0, 1))
+        text = R.event_text(run(L.out)[1][0])
+        self.assertIn('the rest of its channel change is missing from the capture: the next transfer of one follows +80.0 ms later', text)
+        # and with no transfer of a channel change after it: there is no gap to measure
+        M = Lines()
+        M.config(11)
+        M.t += 30_000_000
+        s, c = M.xfer('r', 0x0800, 0x83040000, tag='c23eb000')
+        M.add(s)
+        M.t += 1300
+        s2, c2 = M.xfer('r', 0x0884, 0x000004D5, tag='c23eb000')
+        M.add(c2)
+        for i in range(8):
+            M.add(*M.xfer('r', 0x001D, 0x21, nbytes=1, tag='c41be100'))      # the register watcher's reads
+        rec = run(M.out)[1][0]
+        self.assertEqual((rec['ev']['kind'], rec['gap_ms']), ('unconfirmed', None))
+        self.assertIn('the rest of its channel change is missing from the capture (a burst of', R.event_text(rec))
 
 
 if __name__ == '__main__':

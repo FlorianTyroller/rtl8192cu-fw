@@ -178,3 +178,58 @@ for transparency; each entry cites the final correct state.
    a capture that loses 0.36 % of its lines is not an event until its
    lines are accounted for; and a test of "where in a periodic sequence"
    must start from what else in that sequence is periodic.
+
+18. **"All six fell while the scan was on channel 11 or 12" (Dec 1,
+   daily run section of wedge.md; README, STATE, BACKLOG and the journal
+   of that run; committed 2026-12-01).** Does not hold. Events 7 and 8
+   fell in slot 4 (the return from channel 4, home channel 11) and slot
+   5 (the dwell on channel 5, home channel 6). Over 14 files (Dec 1
+   22:45 to Dec 2 07:15) the mailbox reads inside channel changes
+   spread over all 13 slots (1:10, 2:6, 3:0, 4:5, 5:3, 6:5, 7:3, 8:4,
+   9:1, 10:5, 11:8, 12:4, 13:2; `out/exposure.txt` of the Dec 2 capture
+   directory). The mailbox code's period is 2.080 s against scan slots
+   of 423 ms, so where it lands drifts through the scan; three of Dec
+   1's events lie within one hour. Lesson: a grouping by slot needs the
+   exposure of every slot, counted in the same files.
+
+19. **"Mutex at priv+424, buffer at priv+436" (journal of Dec 2, first
+   half; never in wedge.md).** The offsets were taken from the kernel
+   header of another version in `~/fwre/kernelsrc/`. The running module
+   has the mutex at +392 and the buffer at +404, read from its code
+   and, while it ran, through the page tables; `struct mutex` is 12
+   bytes on this uniprocessor build. Found by the second review of Dec
+   2, before publication. Lesson: offsets from a header are a guess
+   about the binary; read them from the code that runs.
+
+20. **"Which side reads wrongly cannot be told" and "what changes 0x0884
+   and 0x0E08 is not known" (Dec 1, daily run section; Nov 30
+   observations at the top of wedge.md).**
+   (a) The two registers are written by the driver itself after a lost
+   read: events 1, 4, 7 (0x0884) and 10, 12, 14 (0x0E08) in the Dec 2
+   section, each with the read before it in the capture.
+   (b) The wrong word is the host's buffer content from before the
+   read: six of the seventeen words carry the two CRC16 bytes of the
+   preceding 1-byte packet, which no register holds; and with the
+   buffer moved to a cache line of its own the wrong reads stopped
+   (0 in 38,508 channel changes against 8 in 21,380 with the unmodified
+   module, same load, driver sessions 2 min to 68 h old). Dec 2
+   section; still a hypothesis by the third review's verdict.
+   Lesson: "a value the driver writes while scanning" was right about
+   the write and wrong about the cause.
+
+21. **"40 BF has no source in either hypothesis" (Dec 1, daily run
+   section).** `40 bf` are the two bytes of the USB CRC16 of the
+   preceding 1-byte mailbox packet (CRC-16/USB of the data byte 0x00 is
+   0xBF40, low byte first). They are in the host's buffer because the
+   DMA of a 1-byte packet writes three bytes (inferred). Six of the
+   seventeen wrong words have this form.
+
+22. **"The Nov 10 and Nov 25 wedges did not carry the value" (said of
+   RF 0x18, Dec 1 section) and 0x0824 dismissed in the Nov 26 summary
+   as a value the driver writes while scanning.** The dumps of those
+   two wedges hold 0x0824 = 0x80000400 (Nov 10: the wrong-word form
+   built from that session's 0x0884 value) and 0x80BF4000 (Nov 25: the
+   form with the mailbox byte and the CRC bytes). Both are forms that
+   only a lost read produces. *Hypothesis, not tried on those days:*
+   the same fault as the wedge of Dec 2 11:31, which one write of
+   0x0824 = 0x80390004 repaired (n=1). Dec 2 section.
