@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-02 20:10 (end of the daily run)
+Updated: 2026-12-04 09:10 (end of the daily run)
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -15,35 +15,34 @@ Updated: 2026-12-02 20:10 (end of the daily run)
 
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
-  with one write). **The driver is the control build**: rtl8xxxu with
-  `usb_buf ____cacheline_aligned` (the register buffer on a cache line of
-  its own), loaded 17:14:40; installed as
+  with one write): **39.5 h without a wedge, a reload or a disconnect**
+  at the end of the Dec 4 run. **The driver is the control build**:
+  rtl8xxxu with `usb_buf ____cacheline_aligned` (the register buffer on a
+  cache line of its own), loaded 17:14:40; installed as
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112….
   The unmodified module is kept as
   `~florian/wedge-tools/rtl8xxxu-build/rtl8xxxu-stock.ko` (sha256
   4d043f27…); `restore_stock.sh` puts it back, `install_patched.sh` the
   control build. It survives a reboot. `~/doorcam/pi/rtl8xxxu-build.sh`
   (homesever) would overwrite it with the unmodified build.
-- End-of-run check (from the Pi): associated, 8.4 beacons/s, pings through
-  wlan0 ok, smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 =
-  0x0390282A (the init value; it changed on the unmodified driver after
-  the wrong read of Dec 2 16:03), 0x0824 = 0x80390004, RF 0x18 =
-  0x07406; wifi-calmond, usbmon-wifi, smartlights, wifi-regwatch,
-  wifi-regdump and wifi-modeag-log active; no wedge-* unit; tracing off,
-  no kprobe.
-- Registers written in this run (all logged in `/var/log/wifi-regwrite.log`):
-  0x0884 = 0x000004D5 at 10:36:25 (experiment, no effect); 0x0824 =
-  0x80390004 at 11:39:17 (repair of the 11:31 wedge, n=1 for this kind);
-  RF 0x18 = 0x00401 at 16:51:36 (repair of the 16:25 wedge, n=2 for this
-  kind with Dec 1). Driver reloaded three times (11:49 control build,
-  15:46 unmodified, 17:14 control build) for the A-B-A experiment.
-- Two wedges today, both under the scan load on the unmodified driver:
-  11:31:40 (0x0824 = 0x800004D5) and 16:25:20 (RF 0x18 = 0xF4001, then
-  0xF4401). With the control build: 0 wrong reads in 180 + 45 load-minutes.
-- Beacon rate since the 17:14 reload: 6-8.6/s (6.1-6.5/s on every session
-  since the AP's channel switch until then). Not understood (BACKLOG 13).
+- End-of-run check Dec 4 08:50 (from the Pi): associated on channel 11,
+  9.0-9.3 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (bits 12-19 = 0x07); wifi-calmond, usbmon-wifi, smartlights,
+  wifi-regwatch, wifi-modeag-log and the three timers active; no failed
+  unit, no wedge-* unit; eth0 up.
+- Last register write: Dec 2 16:51:36. Last reload: Dec 2 17:14.
+- The long test so far (all on the control build; journal Dec 4): wrong
+  reads counted by `tools/readbacks.py`: 0 in 225 load-minutes (Dec 2)
+  and 0 in 10.0 h of normal operation (Dec 3 21:30 to Dec 4 07:30: 4,281
+  channel changes, 34 with the H2C code inside). 0x0884 and 0x0E08
+  unchanged in 141,386 one-second samples; bits 12-19 of RF 0x18 = 0x07
+  in every logged line (226).
+- Beacon rate (logger): 8.3-8.5/s on channel 6 on the control build,
+  9.0/s since the AP switched back to channel 11 (Dec 3 20:23:18,
+  journal; n=1,326 samples over 11.1 h) (BACKLOG 13).
 
-## What the day showed (details: wedge.md "Dec 2, daily run"; three reviews)
+## What Dec 2 showed (details: wedge.md "Dec 2, daily run"; three reviews)
 - 17 wrong reads by the driver, Nov 6 to Dec 2. Each word is the content
   of the driver's register buffer from before the read (payload of the
   last transfer, or mailbox byte + USB checksum bytes + old byte 3).
@@ -72,20 +71,28 @@ Reads are fine. Register writes only with the tools (log to
 - `wifi-modeag-log.service` (transient, log-only, since Dec 1 02:30):
   logs every change of bits 12-19 of RF 0x18 and the link state to
   `/var/log/wifi-calmond/modeag.log`. Healthy range seen: 0x00 and 0x07.
-  Gone after a reboot; recreate as in wedge.md "Current monitoring".
+  Gone after a reboot; recreate as in wedge.md "Current monitoring". Its
+  "ch" is the channel of the write that triggered the line, not the
+  association channel (`sudo iw dev wlan0 link`); a "change" line with
+  unchanged values follows each rotation of the capture.
 - `wifi-regwatch.service` (transient, read-only, since Nov 30 09:16):
   six MAC registers once a second -> `markers.log`. With the control
   build 0x0E08 and 0x0884 should not change (they did on the unmodified
   driver after wrong reads: Dec 1 17:13, Dec 2 11:20, 16:03).
-- `wifi-regdump.timer` (transient, read-only): dump + RF every 3 h at :27.
+- `wifi-regdump.timer` (transient, read-only): dump + RF every 3 h at :27
+  -> `/var/log/wifi-calmond/controls/dump-*.txt`.
+- usbmon capture: **the ring holds 10 h** (rotation every 75 min since
+  Dec 2 evening, eight files kept), so a daily readback check covers 10
+  of 24 h (BACKLOG, soak notes).
 - Permanent: wifi-calmond v2.2, wifi-watchdog (log-only while eth0
   is in), usbmon-wifi, smartlights.
-- No wedge-* unit is left; the waiter trace is stopped and tracefs is as
-  it was (clock local, buffer 1413 KiB, tracing off).
-- Tools on the Pi, in `~florian/wedge-tools/` (new today): waitertrace.sh,
+- No wedge-* unit is left; tracing was not touched on Dec 3-4 (it was off
+  at the end of Dec 2; tracefs needs sudo to read).
+- Tools on the Pi, in `~florian/wedge-tools/`: waitertrace.sh,
   functrace.sh, clockmark4.py, pgwalk.py, kfun.py, ptrchain.py,
-  scanload2.sh, phasecheck.sh, spool.sh, linkcheck.sh, repair.sh (mask
-  fixed today, **not yet run end to end**), repair0824.sh,
+  scanload2.sh, phasecheck.sh, spool.sh, linkcheck.sh (needs `sudo -n`;
+  without it it stops at "registers:"), repair.sh (mask fixed on Dec 2,
+  **not yet run end to end**), repair0824.sh,
   remote-interrogate-1626.sh, and `rtl8xxxu-build/` (stock/ sources,
   patched/, build-patched/, the two modules, get.sh, patch.py, build.sh,
   Kbuild, install_patched.sh, restore_stock.sh). Scratch that may be
@@ -96,26 +103,43 @@ Reads are fine. Register writes only with the tools (log to
   readbacks.py); the Dec 1 capture directory's `scripts/` are not.
 
 ## Next run
-1. Daily: fetch the rotated capture files of the night; `tools/readbacks.py
-   --carry` (expect 0 wrong reads with the control build); read
-   `modeag.log` and `markers.log` for changes of RF 0x18 / 0x0E08 / 0x0884
-   (a change = a wrong read = news); health since the 17:14 reload.
-2. BACKLOG item 2 (iii): all times on one clock — function tracer on
+1. Daily (short, soak mode): as on Dec 4 (the journal has the steps).
+   Fetch the eight rotated files and the logs with one tar over ssh
+   before rotation removes them (extract into a directory that exists);
+   `tools/readbacks.py --carry`, oldest file first (expect 0 wrong
+   reads); read every NOTE and EVENT line of its output against the raw
+   lines (`scripts/check2.py flights-urb <urb> 0820,08b8,0824` in the
+   Dec 4 capture directory lists the long reads); `markers.log` and
+   `modeag.log` since the last line checked; health.log by period; the
+   journal for disconnects and beacon loss. Push only for a counted wrong
+   read, a wedge or a broken service.
+2. Dec 16 (evaluation run, uncapped): the unconfirmed read below
+   (ask-opus before any count of the long test); the exposure (hours,
+   channel changes); then push the result.
+3. BACKLOG item 2 (iii): all times on one clock — function tracer on
    `usb_hcd_map_urb_for_dma`, `usb_hcd_giveback_urb`, `dwc_otg_hcd_urb_enqueue`
    with the waiter probe, unmodified module, one hour of load in a run that
    can repair. Then (iv) cause it on purpose; then the upstream patch (vi).
-3. From the first hours of the control build: nothing to decide yet
+4. From the first hours of the control build: nothing to decide yet
    (automatic repair stays off, BACKLOG 4).
+5. In a run that may change tools and setup: sync the Pi's copies of
+   `tools/repair0824.sh` and `tools/rtl8xxxu-fix/install_patched.sh`
+   (they still hold the literal connection name); keep more rotated
+   capture files (BACKLOG, soak notes).
 
 ## Setup status
-- Write, Edit and output redirection work. Refused by the permission mode
-  today: shell loops, variables, `tee`, `rm`, `git -C`, `find /`, process
-  substitution `<(...)`, `cd dir && ...` with long commands, `cp` with
-  more than four arguments, paths outside the working directories
-  (also inside an ask-opus heredoc), and **ask-opus heredocs longer than
-  about 8 kB** (three refusals): write the brief into a file of the capture
-  directory and point a short heredoc at it — that passes, and the brief
-  is archived next to the evidence.
+- Write, Edit and output redirection work. Refused by the permission
+  mode on Dec 2 and Dec 4: shell loops, variables, `tee`, `rm`, `git -C`,
+  `find /`, process substitution `<(...)`, `cd dir && ...` with long
+  commands, `cd dir; cmd > file; cat file | cut`, `cp` with more than
+  four arguments, paths outside the working directories (also inside an
+  ask-opus heredoc), and **ask-opus heredocs longer than about 8 kB**
+  (three refusals): write the brief into a file of the capture directory
+  and point a short heredoc at it — that passes, and the brief is
+  archived next to the evidence.
+- Worked on Dec 4: `;` chains without `cd`, `cmd > file`, `sed -n` and
+  `sed -i`, `mv` with nine arguments, `python3 -I <script>` from the
+  capture directory.
 - ask-opus saves its answer under `~/.local/share/doorpi-agent/reviews/`;
   `cp` it into the capture directory.
 - On this kernel: kprobes on the rtl8xxxu module arm but never fire;
@@ -127,7 +151,8 @@ Reads are fine. Register writes only with the tools (log to
   before and after; never extrapolate further than minutes).
 - usbmon: the driver reuses one URB address for all its transfers, so a
   lost callback line pairs a submit with a later callback; `readbacks.py`
-  now needs the driver's next step everywhere.
+  now needs the driver's next step everywhere. Its count of lost lines
+  cannot see transfers whose two lines are both lost.
 - A Python process on the Pi needs about 1.5 ms between two control
   transfers; the C helper (tools/readprobe.c) manages 0-500 µs.
 
@@ -157,6 +182,14 @@ Reads are fine. Register writes only with the tools (log to
   kernel update, or run `restore_stock.sh` first.
 
 ## Open threads
+- **One unconfirmed differing read on the control build** (Dec 4,
+  `~/wedge-captures/20261204-0830-daily/README.txt` section 4): a read of
+  0x0820 returned 0x0010740B instead of 0x01000100; `readbacks.py` does
+  not count it because the rest of that channel change is missing from
+  the capture. The word is what the next register read (0x08B8) returned
+  22 ms later, the form of a mispaired callback line; a wrong read of a
+  form not seen before is not excluded. n=1 in 4,281 channel changes;
+  not reviewed.
 - When a queuing thread does harm (the DMA arrival time is not measured;
   the trace alignment is good only between clock anchors); BACKLOG 2.
 - The wedge of 11:31 (0x0824) was not traced; only 16:25 was.
@@ -165,8 +198,10 @@ Reads are fine. Register writes only with the tools (log to
 - Which bits of RF 0x18 (14, 16, 17) and of 0x0824 matter and why
   (BACKLOG 3); Nov 10 / Nov 25 repairs untested (BACKLOG 5).
 - Why healthy bits 12-14 read 7 after a reload (BACKLOG 6).
-- Beacon rate: 9.1/s before the AP's channel switch of Dec 1 19:50, then
-  6.1-6.5/s, since the 17:14 reload 6-8.6/s (BACKLOG 13).
+- Beacon rate (BACKLOG 13): 9.1/s on channel 11 before Dec 1 19:50;
+  6.1-6.5/s on channel 6 on the unmodified driver; 8.3-8.5/s on channel
+  6 on the control build; 9.0/s on channel 11 since Dec 3 20:23. Which
+  side is responsible is not known.
 - Why the reload era had :05/:35 ping failures and the settled link none.
 - The Nov 25 session: reloads between 03:01 and 16:45 that day are not
   excluded (journal gone).

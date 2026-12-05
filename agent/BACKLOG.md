@@ -13,6 +13,23 @@ strongly supported hypothesis, not the cause: item 2 says what is
 missing. Two wedges were reproduced under the load and repaired with one
 register write each (item 1).
 
+Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
+- **An unconfirmed differing read** of 0x0820 on the control build (Dec 4,
+  journal; `~/wedge-captures/20261204-0830-daily/README.txt` section 4):
+  the word is what the next register read returned 22 ms later and the
+  rest of the channel change is missing from the capture, so a mispaired
+  callback line is the likely reading; a wrong read of a form not seen
+  before is not excluded. Dec 16: ask-opus on it before any count of the
+  long test; a rule for `tools/readbacks.py` that tells the two apart
+  would need a capture with no lost lines around such a read.
+- **The capture ring holds 10 h** (rotation every 75 min since Dec 2
+  evening, 8 files kept). A daily readback check sees 10 of 24 h. In a run
+  that may change the setup: keep more rotated files (32 would be 40 h,
+  3.8 MB each compressed).
+- Item 13: 8.3-8.5 beacons/s on channel 6 with the control build, 9.0/s
+  since the AP's switch back to channel 11 (Dec 3 20:23; n=1,326 samples
+  over 11.1 h).
+
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
    repairs were done by hand with the logged tools; the two scripts named

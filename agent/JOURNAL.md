@@ -560,3 +560,89 @@ The run continues after this entry (experiments after 16:00, see part 2).
   `tools/repair0824.sh` and `tools/rtl8xxxu-fix/install_patched.sh`
   (publishing rule 3); they now look the WiFi connection name up with
   nmcli. The copies on the Pi still have the literal name: sync them.
+
+## 2026-12-04 09:10 — daily run (GLM 5.4), soak mode: short check
+- Reason daily (the queued run of Dec 3 08:30 never started). No inbox
+  items. Nothing was changed on the Pi: no write, no reload, no tool.
+- Pi at 08:30: up 20 days; wifi-calmond, usbmon-wifi, smartlights,
+  wifi-regwatch and wifi-modeag-log active, the three timers waiting; no
+  failed unit, no wedge-* unit; no journal entry of priority warning or
+  higher since Dec 3 08:00. The driver is the control build (sha256
+  08be3112…).
+- Link since the last run (Dec 2 20:10), from the Pi's own logs:
+  - journal: no disconnect, 0 CTRL-EVENT-BEACON-LOSS, no reload. One
+    event: the AP switched to channel 11 at Dec 3 20:23:18.
+  - watchdog: 0 lines other than start/finish.
+  - health.log, 4,716 samples of 30 s (Dec 2 17:15 to Dec 4 08:33): no
+    sample without association, none with beacon loss, none with a tx
+    failure; 21 with the signal below -70 dBm. beacon/s median 8.3 (Dec 2
+    17:15-20:10, n=350), 8.4 (to Dec 3 08:30, n=1,480), 8.5 (to 21:30,
+    n=1,560), 9.0 (since, n=1,326). `tools/healthstats.py`: no complete
+    hour with a median below 7.5/s after Dec 2 14:00 (18 of 126 before,
+    Dec 1 20:00 to Dec 2 14:00).
+- Markers since the control build was loaded (observed):
+  - markers.log, Dec 2 17:14:45 to Dec 4 08:32:07 (141,386 one-second
+    samples): every one of its 1,701 lines holds 0x0884 = 0x000004D5 and
+    0x0E08 = 0x0390282A (the watcher writes a line whenever one of its
+    six registers changes; only 0x0608 and 0x001D did).
+  - modeag.log: 226 lines, all bits 12-19 of RF 0x18 = 0x07, link
+    Connected. One "change" line with unchanged bits and link follows
+    each rotation of the capture (34 of 34, 0.5 to 4.4 min after it;
+    cause not examined). The "ch" of a line is the channel of the write
+    that triggered it, not the association channel (`sudo iw dev wlan0
+    link` on the Pi; `iw` is not in the path without sudo).
+  - wifi-regwrite.log unchanged since Dec 2 16:51: 39.5 h without write,
+    reload or wedge.
+- Readbacks of the night: fetched the eight rotated files at 08:32 (Dec 3
+  21:30 to Dec 4 07:30, 10.0 h) with health.log, markers.log, modeag.log,
+  the 3-hourly dumps and wifi-regwrite.log. `tools/readbacks.py --carry`
+  (.8 to .1): 428,544 control transactions; 4,281 config() calls, 34 with
+  the H2C code inside; **0 wrong reads**; 4 RF readbacks differing in the
+  channel only (lost lines); 1 read of 0x0824 after a cut HSPI sequence.
+- **One differing read, not counted, not settled** (readbacks-night.txt
+  line 129; raw lines 228,629-228,638 of file 2):
+  - The driver's read of 0x0820 (submit stamp 1392588209) is paired with
+    a callback 463 µs later carrying 0x0010740B; the register holds
+    0x01000100 (251 of 252 reads of it in the night). An OUT callback
+    without its submit line follows 2.07 ms later, then no line for
+    9.45 ms: the rest of that channel change is missing from the capture.
+  - 0x0010740B is what the read of 0x08B8 returned in the next channel
+    change, 22 ms later. Reading A: the callback of the 0x0820 read and
+    the submit of the 0x08B8 read were lost and the tool paired the first
+    submit with the second callback, the form of the two "0x0800 reads" of
+    Dec 2. Reading B: a wrong read of a form not seen before (the 17
+    known ones carry the last payload, here 0x80390004) and the first on
+    the control build.
+  - The flight time does not decide: 9 of the driver's 252 reads of
+    0x0820 took 400 µs or more and 8 of them returned 0x01000100. The
+    spacing of the lines does not decide either.
+  - Dumps of 03:27 and 06:27 (before and after): 0x0820 identical; they
+    differ where healthy dumps three hours apart differ too (control
+    saved). So it left nothing in the registers three hours later.
+  - n=1 in 4,281 channel changes. Cannot tell. Not reviewed, not pushed;
+    in STATE "Open threads" and BACKLOG for the Dec 16 run.
+- The capture ring holds 10 h, not 12: rotation every 75 min since Dec 2
+  evening (the file passes 20 MB after 75 min; every 90 min on Dec 1-2).
+  Dec 2 20:10 to Dec 3 21:30 is in no capture. The two watchers cover the
+  whole time; readbacks cover 10 of every 24 h.
+- Mistakes: 59 tool calls for a short check (20-30 were the aim). Refused
+  forms (a `for` loop; `cd dir; cmd > file; cat file | cut`; `cd dir &&
+  cmd | tee`), a helper of mine written with a wrong bracket (four
+  calls), the tar extracted into a directory that did not exist, a helper
+  that looked for the note at the wrong time, `regcmp.py` called with the
+  wrong arguments (plain `diff` used instead). I first took the long
+  flight as a sign of a mispaired line, then counted the long flights
+  (8 of 9 with the expected value).
+- Not done: the tracing state (tracefs is not readable without root; I
+  did not touch tracing); the Pi's copies of `tools/repair0824.sh` and
+  `tools/rtl8xxxu-fix/install_patched.sh` still hold the literal
+  connection name (to sync in a run that may change tools).
+- Evidence: `~/wedge-captures/20261204-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:50 (from the Pi): associated on channel 11, 9.0-9.3
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two reads agree); the five services and three timers above
+  active, no failed unit, no wedge-* unit; eth0 up.
+- No push: nothing counted as a wrong read, no wedge, no broken service.
+- Next: STATE "Next run".
