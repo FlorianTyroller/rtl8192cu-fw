@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-04 09:10 (end of the daily run)
+Updated: 2026-12-05 09:00 (end of the daily run)
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -15,8 +15,8 @@ Updated: 2026-12-04 09:10 (end of the daily run)
 
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
-  with one write): **39.5 h without a wedge, a reload or a disconnect**
-  at the end of the Dec 4 run. **The driver is the control build**:
+  with one write): **64 h without a wedge, a reload or a disconnect**
+  at the end of the Dec 5 run. **The driver is the control build**:
   rtl8xxxu with `usb_buf ____cacheline_aligned` (the register buffer on a
   cache line of its own), loaded 17:14:40; installed as
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112….
@@ -25,22 +25,24 @@ Updated: 2026-12-04 09:10 (end of the daily run)
   4d043f27…); `restore_stock.sh` puts it back, `install_patched.sh` the
   control build. It survives a reboot. `~/doorcam/pi/rtl8xxxu-build.sh`
   (homesever) would overwrite it with the unmodified build.
-- End-of-run check Dec 4 08:50 (from the Pi): associated on channel 11,
-  9.0-9.3 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
+- End-of-run check Dec 5 08:57 (from the Pi): associated on channel 11,
+  8.4-9.2 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
   0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
   0x0740B (bits 12-19 = 0x07); wifi-calmond, usbmon-wifi, smartlights,
   wifi-regwatch, wifi-modeag-log and the three timers active; no failed
   unit, no wedge-* unit; eth0 up.
 - Last register write: Dec 2 16:51:36. Last reload: Dec 2 17:14.
-- The long test so far (all on the control build; journal Dec 4): wrong
-  reads counted by `tools/readbacks.py`: 0 in 225 load-minutes (Dec 2)
-  and 0 in 10.0 h of normal operation (Dec 3 21:30 to Dec 4 07:30: 4,281
-  channel changes, 34 with the H2C code inside). 0x0884 and 0x0E08
-  unchanged in 141,386 one-second samples; bits 12-19 of RF 0x18 = 0x07
-  in every logged line (226).
+- The long test so far (all on the control build; journals Dec 4, Dec
+  5): wrong reads counted by `tools/readbacks.py`: 0 in 225 load-minutes
+  (Dec 2), 0 in 10.0 h of normal operation (Dec 3 21:30 to Dec 4 07:30:
+  4,281 channel changes, 34 with the H2C code inside) and 0 in 10.0 h
+  (Dec 4 22:30 to Dec 5 08:30: 4,178, 28). 0x0884 and 0x0E08 unchanged in
+  227,775 one-second samples (Dec 2 17:14:45 to Dec 5 08:32:24); bits
+  12-19 of RF 0x18 = 0x07 in every logged line (361).
 - Beacon rate (logger): 8.3-8.5/s on channel 6 on the control build,
   9.0/s since the AP switched back to channel 11 (Dec 3 20:23:18,
-  journal; n=1,326 samples over 11.1 h) (BACKLOG 13).
+  journal; n=1,326 samples over 11.1 h; median 9.0/s from Dec 4 08:30,
+  n=2,896) (BACKLOG 13). Two dips on Dec 4: see Open threads.
 
 ## What Dec 2 showed (details: wedge.md "Dec 2, daily run"; three reviews)
 - 17 wrong reads by the driver, Nov 6 to Dec 2. Each word is the content
@@ -103,19 +105,31 @@ Reads are fine. Register writes only with the tools (log to
   readbacks.py); the Dec 1 capture directory's `scripts/` are not.
 
 ## Next run
-1. Daily (short, soak mode): as on Dec 4 (the journal has the steps).
-   Fetch the eight rotated files and the logs with one tar over ssh
-   before rotation removes them (extract into a directory that exists);
-   `tools/readbacks.py --carry`, oldest file first (expect 0 wrong
-   reads); read every NOTE and EVENT line of its output against the raw
-   lines (`scripts/check2.py flights-urb <urb> 0820,08b8,0824` in the
-   Dec 4 capture directory lists the long reads); `markers.log` and
-   `modeag.log` since the last line checked; health.log by period; the
-   journal for disconnects and beacon loss. Push only for a counted wrong
-   read, a wedge or a broken service.
+1. Daily (short, soak mode): as on Dec 5 (the journal has the steps;
+   `~/wedge-captures/20261205-0830-daily/scripts/check3.py` counts the
+   markers, modeag lines and beacon-loss changes since a given sample
+   or time). Create every output directory before a command writes into
+   it; no shell variables. Fetch the eight rotated files and the logs
+   with one tar over ssh first of all (`--ignore-failed-read`; the ring
+   rotates every 75 min, at :00, :15, :30, :45, and holds 10 h: on Dec 5
+   the file with the evening's events was rotated out nine minutes
+   before the fetch); `tools/readbacks.py --carry`, oldest file first
+   (expect 0 wrong reads); read every NOTE and EVENT line of its output
+   against the raw lines (`scripts/check2.py flights-urb c23ebb00
+   0820,08b8,0824` in the Dec 4 or Dec 5 capture directory lists the
+   long reads); `markers.log` since sample 429,140 and `modeag.log`
+   since Dec 5 08:32:19; health.log by period and every change of the
+   beacon-loss counter; the journal for disconnects, beacon loss and
+   watchdog lines. End-of-run check: `ssh doorpi 'sudo -n sh -s' <
+   tools/linkcheck.sh` into a file (the Pi's own copy: sudo answered
+   "command not found" on Dec 5). Push only for a counted wrong read, a
+   wedge or a broken service. If dips or beacon losses recur: request
+   the router's event log for their windows (WAITING.md); it keeps about
+   nine days (800 lines on Nov 29), so ask in the run that sees it.
 2. Dec 16 (evaluation run, uncapped): the unconfirmed read below
    (ask-opus before any count of the long test); the exposure (hours,
-   channel changes); then push the result.
+   channel changes); the beacon-loss dips since Dec 2 (journal Dec 5);
+   then push the result.
 3. BACKLOG item 2 (iii): all times on one clock — function tracer on
    `usb_hcd_map_urb_for_dma`, `usb_hcd_giveback_urb`, `dwc_otg_hcd_urb_enqueue`
    with the waiter probe, unmodified module, one hour of load in a run that
@@ -182,6 +196,17 @@ Reads are fine. Register writes only with the tools (log to
   kernel update, or run `restore_stock.sh` first.
 
 ## Open threads
+- **Two dips of the beacon rate on Dec 4, cause not known** (observed,
+  n=2; journal Dec 5; `~/wedge-captures/20261205-0830-daily/README.txt`
+  section 3): 17:30:34-17:36:04 at 6.6-8.3 beacons/s, no beacon loss
+  counted, one gateway ping lost (watchdog, log-only); 21:24:34-21:32:34
+  at 5.1-6.7 beacons/s with five CTRL-EVENT-BEACON-LOSS, the first on
+  the control build. Signal, 0x0884, 0x0E08 and bits 12-19 of RF 0x18
+  unchanged; no disconnect, no reload; no wrong read seen (the capture
+  of those hours is gone: the night's readbacks start at 22:30, 0 in
+  4,178 channel changes). Whether the stick, the AP side or something
+  else is responsible is open; the router log of Dec 4 is gone by about
+  Dec 13.
 - **One unconfirmed differing read on the control build** (Dec 4,
   `~/wedge-captures/20261204-0830-daily/README.txt` section 4): a read of
   0x0820 returned 0x0010740B instead of 0x01000100; `readbacks.py` does

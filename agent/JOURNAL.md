@@ -646,3 +646,86 @@ The run continues after this entry (experiments after 16:00, see part 2).
   active, no failed unit, no wedge-* unit; eth0 up.
 - No push: nothing counted as a wrong read, no wedge, no broken service.
 - Next: STATE "Next run".
+
+## 2026-12-05 08:55 — daily run (GLM 5.4), soak mode: short check
+- Reason daily. No inbox items. Nothing was changed on the Pi: no write,
+  no reload, no tool. (The Dec 4 run had ended at its turn cap before
+  committing; its files were committed unchanged first.)
+- Pi at 08:39: up 21 days; wifi-calmond, usbmon-wifi, smartlights,
+  wifi-regwatch and wifi-modeag-log active, the timers wifi-watchdog,
+  usbmon-rotate and wifi-regdump waiting; no failed unit, no wedge-*
+  unit; no journal entry of priority warning or higher since Dec 4
+  08:30. The driver file is the control build (sha256 08be3112…).
+- Link since the last run (Dec 4 08:50), from the Pi's own logs:
+  - journal (6,839 lines): no disconnect, no rtl8xxxu line, no kernel
+    line, no reload; 25 group rekeying.
+  - watchdog: three lines other than start/finish, all on Dec 4 (below).
+  - health.log, 2,896 samples of 30 s (Dec 4 08:30 to Dec 5 08:37): no
+    sample without association, none with a tx failure, 3 with the
+    signal below -70 dBm; beacon/s median 9.0 in both periods (Dec 4
+    08:30-22:30: n=1,680, p10 8.6; night: n=1,216, p10 8.7).
+    `tools/healthstats.py`: no complete hour with a median below 7.5/s.
+- **Two dips of the beacon rate on Dec 4** (observed, n=2; cause not
+  known; README section 3 of the Dec 5 capture directory):
+  - 17:30:34-17:36:04 (12 samples): 6.6-8.3 beacons/s (9.1-9.2 before,
+    8.4-9.3 after), signal unchanged (-40/-44 dBm), no beacon loss
+    counted, rxdrop 1,277 -> 1,291 inside the dip. The watchdog lost one
+    ping at 17:34:49 ("gateway unreachable (1)", log-only, no reload) and
+    logged "gateway reachable again" at 17:36:06.
+  - 21:24:34-21:32:34 (17 samples): 5.1-6.7 beacons/s (8.0-8.8 before,
+    8.3-8.7 after), signal -40/-36 dBm; the beacon-loss counter 0 -> 5;
+    five CTRL-EVENT-BEACON-LOSS at 21:24:31, 21:26:30, 21:26:59,
+    21:28:08, 21:29:11. No disconnect.
+  - Lowest beacon/s per period on the control build before: 5.2 (Dec 2
+    evening, scan load running), 6.9 (Dec 3 08:30 to Dec 4 08:30), 7.6
+    (Dec 4 08:30 to 17:00); 7.4 in the night after. The beacon-loss
+    counter (health.log since Nov 27) rose on Dec 1 (+4), Dec 2 (+20;
+    unmodified driver, channel 6) and Dec 4 (+5), on no other day.
+  - 0x0884 and 0x0E08 (markers.log) and bits 12-19 of RF 0x18
+    (modeag.log) unchanged through both. Neither dip is in a capture (at
+    08:39 the ring started at 22:30). The dump of 21:27, inside the
+    second dip, differs from its neighbours in 23 and 22 register
+    lines; healthy pairs in 18 and 23.
+  - Which side is responsible is open (stick, AP side, other). The
+    router's event log would be the other source; it keeps about nine
+    days (800 lines on Nov 29), so Dec 4 is gone by about Dec 13. Not
+    asked for today: no wrong read, no wedge, no broken service. STATE
+    "Next run": ask for it if dips recur in the next daily check.
+- Markers since the last line checked (sample 342,751): 568 lines to
+  Dec 5 08:32:24 (sample 429,140), all with 0x0884 = 0x000004D5 and
+  0x0E08 = 0x0390282A; the rate is as before (about 24 lines an hour,
+  0x0608). modeag.log: 135 new lines (95 hb, 20 rotated, 20 change), all
+  0x0740B, Connected, channel 11. wifi-regwrite.log unchanged since
+  Dec 2 16:51: 64 h without a write, a reload or a wedge.
+- Readbacks of the night: fetched at 08:39 (Dec 4 22:30 to Dec 5 08:30,
+  10.0 h; the ring rotated at 08:30:05). `tools/readbacks.py --carry`
+  (.8 to .1): 428,098 control transactions; 4,178 config() calls, 28
+  with the H2C code inside; **0 wrong reads** (0 RF 0x18 readbacks with
+  bits other than the channel, 0 MAC register reads, 0 reads of 0x0820
+  other than 0x01000100); 3 RF readbacks differing in the channel only
+  (lost lines); 1 read of 0x0824 after a cut HSPI sequence; 1,366
+  transfers longer than 2 ms (callback line lost: not judged). Long
+  reads (`check2.py flights-urb c23ebb00 0820,08b8,0824`): one of 0x08B8
+  (549 µs) and one of 0x0824 (979 µs), both with the usual value. No
+  NOTE or EVENT line in the output.
+- Mistakes: about 52 tool calls for a short check (20-30 were the aim).
+  The journal fetch was redirected into a directory I had not created
+  (as on Dec 4); shell variables in two commands, refused by the
+  permission mode (listed in STATE since Dec 2); a helper written with
+  the Write tool came out without its blank lines (SyntaxError, three
+  runs) and was rewritten; two labels of its modeag output are swapped
+  (the README says which). `sudo -n /home/florian/wedge-tools/linkcheck.sh`
+  answered "command not found" although the file is listed there (cause
+  not checked, nothing changed); the repo's copy ran with `ssh doorpi
+  'sudo -n sh -s' < tools/linkcheck.sh`. The fetch came nine minutes
+  too late for the capture of Dec 4 21:15-22:30.
+- Evidence: `~/wedge-captures/20261205-0830-daily/` (README.txt is the
+  index).
+- End-of-run checks 08:48 and 08:57 (from the Pi): associated on channel
+  11, 8.4-9.1 beacons/s, pings through wlan0 4/4, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18
+  = 0x0740B (two passes agree), 0x0800, 0x0900, 0x086C and 0x0838 as on
+  Dec 4; the five services active, no failed unit, no wedge-* unit;
+  eth0 up.
+- No push.
+- Next: STATE "Next run".
