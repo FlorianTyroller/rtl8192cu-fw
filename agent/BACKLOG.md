@@ -29,17 +29,30 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
 - Item 13: 8.3-8.5 beacons/s on channel 6 with the control build, 9.0/s
   since the AP's switch back to channel 11 (Dec 3 20:23; n=1,326 samples
   over 11.1 h).
-- **Three dips of the beacon rate since Dec 4** (cause not known; journals
-  Dec 5 and Dec 6). The third (Dec 5 23:57:35 to Dec 6 00:08:35, 4.0-7.4
-  beacons/s, three beacon losses) is the first inside a capture:
-  `~/wedge-captures/20261206-0830-daily/` (README section 3; file
-  `pi/var/log/usbmon-wifi.log.7.gz`, 23:45 to 01:00): 0 wrong reads, no
-  callback with an error status, register traffic unchanged, only fewer
-  frames arriving (bulk IN 1,006-1,260 callbacks per minute against
-  1,257-1,411 before). The router's event log was requested on Dec 6
-  (WAITING.md). Dec 16: list the dips (onset, length, lowest rate, beacon
-  losses) with the exposure; which side loses the beacons stays open until
-  the router log or the sniffer of item 7 says something.
+- **Four dips of the beacon rate since Dec 4** (cause not known; journals
+  Dec 5 and Dec 6; wedge.md "Dec 5-6"). The third (Dec 5 23:57:35 to Dec 6
+  00:08:35, 4.0-7.4 beacons/s, three beacon losses) and the fourth (Dec 6
+  04:31:05 to about 04:32:52, 7.3-8.3) lie in the capture of the Dec 6
+  daily run. The third was analysed in the inbox run of Dec 6 (one review;
+  `~/wedge-captures/20261206-0908-inbox/README.txt`): the AP's beacon was
+  delivered in 47.4 % of the beacon intervals against 91 % before and
+  after; the AP's broadcast frames, sent 3.5 ms after each beacon with the
+  same sequence counter, arrived as outside and never started before
+  3.54 ms after the boundary, also when the beacon was missing; sequence
+  numbers: 0.700 consumed but not delivered per interval against 0.245.
+  *Inferred (review: cannot tell): the AP sent its beacons and the stick
+  did not receive them.* On 70 delivered beacons of that night the PHY
+  status is that of a weak frame (cck_agc_rpt 0xE0-0xEB with
+  adc_pwdb_X[0] 0x00-0x03 and sq_rpt 0x39-0xA5; 42 in the dip): the beacon
+  arrived weak, or the receiver was following a weak transmission of
+  another sender - not separated, and not in the published record. Two
+  other beacons on the channel (seen in the five-minute scans) were at
+  least 19 ms from the AP's slot during both captured dips and passed
+  through it three times that night without raising the loss (n=3).
+  Helpers for the next dip inside a capture: `scripts/` of that directory
+  (beacon lengths 385 and 386; the TSF wraps every 71.6 min). The router's
+  event log was requested on Dec 6 (WAITING.md). Dec 16: list the dips
+  (onset, length, lowest rate, beacon losses) with the exposure.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
@@ -238,6 +251,24 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
    the Pi — propose it under "Setup requests" before building it.
 13. **Beacon rate.** 9.1/s before the AP's channel switch of Dec 1
    19:50:52 (11 to 6), 6.1–6.5/s on every session until Dec 2 17:14
-   (with pings fine), 6–8.6/s since the reload of 17:14. No second
-   receiver on channel 6: the router log or the sniffer of item 7 would
-   tell which side loses the beacons.
+   (with pings fine), 6–8.6/s since the reload of 17:14; 9.0/s on channel
+   11 with 9 % of the beacons missing, and the dips since Dec 4 (soak
+   notes above; wedge.md "Dec 5-6").
+   The third dip in a capture localises its loss (inferred): the AP sent
+   its beacons and the stick did not receive them, while frames from
+   3.5 ms after the beacon boundary arrived. Wrong if: a second receiver
+   shows the AP's beacon absent or corrupted on the air during a dip, or
+   the router's log shows the AP skipping or delaying beacons.
+   Deciding controls, none run: (a) the sniffer of item 7 next to the
+   stick (what is on the air in the beacon's slot, and how the AP's
+   beacon looks); (b) the reviewer's: set bit ACRC32 of RCR (0x0608;
+   rtl8xxxu_regs.h:760, FIF_FCSFAIL rtl8xxxu_core.c:6956) so that frames
+   with a bad CRC reach the host and appear in the capture with the
+   crc32 flag: corrupted beacons on the air become visible. A register
+   write with the logged tools, in a run that may write; the driver
+   rewrites RCR at every five-minute scan, so the bit must be set again
+   after each scan, and mac80211 drops such frames (no effect on the
+   link). Read-only alternative to look for: a MAC counter of FCS errors
+   (0x0664 is REG_RXERR_RPT by name only; its meaning is not documented
+   in the sources at hand - establish it on the healthy stick before
+   reading anything into it); (c) the router's event log (WAITING.md).

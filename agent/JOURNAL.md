@@ -814,3 +814,106 @@ The run continues after this entry (experiments after 16:00, see part 2).
   Dec 4 and Dec 5; the five services active, the three timers waiting, no
   failed unit, no wedge-* unit; eth0 up.
 - Next: STATE "Next run".
+
+## 2026-12-06 10:20 — inbox run (GLM 5.4): a spurious trigger; the beacon dips read from the capture
+- Reason inbox. The hourly check at 09:08:04 started the run with "new
+  inbox file(s)", but no file had arrived (the last one in the three
+  folders is from 00:12). Cause, tested in the capture directory
+  (`findtest/`): the check marks the time with `touch -a` on its
+  `inbox-seen` file and asks `find -newer`, which on this machine compares
+  with the reference's modification time; that was still the file's
+  creation time of Nov 29 23:07, so the images of Dec 1 and Dec 6 counted
+  as new. The three images of Dec 6 are screenshots for other
+  conversations (not about this project; not copied). Proposed change
+  under "Setup requests" in STATE. An inbox run is unlimited, so I used it
+  for the open thread with the best evidence: the dips of the beacon rate.
+- Nothing was changed on the Pi: no write, no reload, no tool, no service.
+  Read there: station statistics, power save (off), timers, processes.
+- **Method.** The capture of the daily run
+  (`~/wedge-captures/20261206-0830-daily/`, eight files, Dec 5 22:30 to
+  Dec 6 08:30) prints the first 32 bytes of every bulk IN callback: the
+  24-byte RX descriptor with the TSF at arrival (bytes 20-23) and the
+  first 8 bytes of the PHY status. For 1-Mbit/s frames their names are
+  those of phy_sts_cck_8192s_t (kernelsrc/def.h): adc_pwdb_X[0], sq_rpt,
+  cck_agc_rpt. The AP's broadcast and multicast frames follow the beacon
+  by 3.5 ms and continue its sequence numbers. Scripts and outputs:
+  `~/wedge-captures/20261206-0908-inbox/` (README.txt is the index).
+- **The third dip (Dec 5 23:57 to Dec 6 00:09) from the capture,
+  observed** (n=1; the logger's rate agrees):
+  - AP beacon delivered in 1943 of 4102 beacon intervals (47.4 %) from
+    23:58 to 00:05, against 3758 of 4101 (91.6 %) in the seven minutes
+    before and 3717 of 4102 (90.6 %) after. Gaps geometric in both states
+    (dip 935, 468, 242, 140 ... for 1, 2, 3, 4 intervals; before 3441,
+    292, 21, 3).
+  - The AP's group frames: as many as outside (intervals with such frames
+    1499 in the dip, 1536 before), same PHY bytes. In beacon-less
+    intervals the burst is missing too in 11 % of the expected cases (87
+    of 788); before the dip in none, in four other windows in 13-22 %.
+  - In every beacon-less interval that holds a burst (701 in the dip, 133
+    before, 87 recovery, 131 and 131 after) its first frame started at
+    3.54 ms or later; nothing else was delivered in the first 3.4 ms.
+  - Sequence numbers: 0.700 per interval consumed but not delivered in
+    the dip against 0.245 before and 0.202 after. Across a beacon-less
+    interval with a burst after one with a beacon: one number consumed in
+    240 of 340 cases, none in 10.
+  - A byte pattern on delivered beacons: cck_agc_rpt 0xE0-0xEB,
+    adc_pwdb_X[0] 0x00-0x03 and sq_rpt 0x39-0xA5 together: 42 of the 1943
+    (2.2 %), 1 of 3758 before, 0 after; whole file 70 (23:56 to 00:11),
+    0-2 in each other file of the night.
+  - Onset over about 20 s, a tail from 00:05 to 00:12; loss per second
+    40-80 % in between. Weak frames of other senders and the five-minute
+    scans: as outside.
+- **Inferred (labelled; the review: cannot tell, better supported than
+  "the AP skipped beacons"):** the AP transmitted its beacon in nearly
+  every interval and the stick did not receive it; the stick received the
+  frames from 3.5 ms on normally. The loss lies in the stick's reception
+  of the beacon's own airtime or in what is on the air then. Cause not
+  known.
+- **A fourth, smaller dip, Dec 6 04:31:05 to about 04:32:52** (observed,
+  found in the capture; logger 7.6 and 7.3 beacons/s at 04:31:35 and
+  04:32:05): 78.4 % of 977 intervals with a beacon against 90.1 % and
+  92.2 % around it; group frames per interval and their timing unchanged.
+- **The night:** no other minute with 15 % or more lost (eight files);
+  9 % of the beacons missing all night; the beacon's strength changed at
+  02:57 from -40 to -32 dBm (driver's formula; no event in the journal).
+- **Tests the reviewer asked for:** (T1) the two other beacons on the
+  channel that the five-minute scans show (189 bytes at 6 Mbit/s; 383
+  bytes at 1 Mbit/s, -60 to -66 dBm) move by -2.2 and -3.9 ms per five
+  minutes through the AP's beacon interval; during both dips they were
+  at least 19 ms from the AP's slot; they passed through the slot at
+  about 00:35 and 04:14 (the 383-byte one) and 03:53 (the other) without
+  raising the loss (n=3 passages). (T2) the beacon loss does not depend on
+  the AP's group
+  traffic in the interval before (52.5 % against 52.7 % in the dip).
+- **Review** (ask-opus 10:03, one call; brief and answer in the capture
+  directory): C1 holds; C2 holds with the caveat of the missing bursts;
+  C3's timing holds, "slot occupied" is an inference; C4 partly; the two
+  inferences cannot tell; C5's counts hold but my naming did not (I had
+  read byte 24 with the OFDM name and concluded "the receiver's gain was
+  not set": withdrawn; the pattern is what weak frames look like, so
+  either the beacon arrived weak or the receiver was following a weak
+  transmission); C6 partly verified; C7, C8 hold. Allowed into the
+  published record: the observations with n and the two labelled
+  inferences; the byte pattern and the readings stay in the capture
+  README. The reviewer's idea that the TSF-phase "steps" are the wrap of
+  the low 32 bits (4.096 ms per wrap) checked out. Done so: wedge.md has
+  a new section "Dec 5-6: dips of the beacon rate without a wedge", a
+  status entry and an open item.
+- **No push**: the daily run pushed today (router log request, 08:53).
+- Mistakes: about 170 tool calls. Before the review: I took the RX
+  descriptor for 20 bytes (read the struct only up to its fifth word) and
+  for an hour believed the driver read its RSSI from the wrong bytes; a
+  scan that took 385 bytes as the beacon reported four dips that were
+  386-byte beacons (the logger showed 8.9-9.1); a phase reading was the
+  TSF wrap. Refused by the permission mode: `sh -c`, `type`, `tee`,
+  `cd ... ;` compounds, `ls` of paths outside the working directories.
+- Evidence: `~/wedge-captures/20261206-0908-inbox/` (README.txt is the
+  index).
+- End-of-run check 10:16 (from the Pi): associated on channel 11, 8.5-9.3
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two passes agree), 0x0800, 0x0900, 0x086C and 0x0838 as on
+  Dec 6 08:41; the five services active, the three timers waiting, no
+  failed unit, no wedge-* unit; eth0 up; driver file the control build;
+  journal since 08:30: no warning, no disconnect, no kernel line.
+- Next: STATE "Next run".

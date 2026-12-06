@@ -6,6 +6,19 @@ redirect_from:
 
 # The wedge investigation
 
+> **Dec 5-6 — dips of the beacon rate without a wedge (see the section
+> "Dec 5-6: dips of the beacon rate").** Four since Dec 4, two to eleven
+> minutes each, 4.0 to 8.3 beacons/s against 9.0: no disconnect, no
+> reload, no wrong read. The third lies in a USB capture. **Observed
+> (n=1 dip, one review):** the AP's beacon was delivered in 47.4 % of
+> the beacon intervals against 91 % before and after; the AP's broadcast
+> frames, sent 3.5 ms after each beacon, arrived as outside and never
+> started before 3.54 ms after the beacon's boundary, also when the
+> beacon was missing. **Inferred:** the AP transmitted its beacons and
+> the stick did not receive them; the loss lies in the stick's reception
+> of the beacon's own airtime or in what is on the air then. **Not
+> known:** the cause. Evidence in `~/wedge-captures/20261206-0908-inbox/`.
+>
 > **Dec 2, daily run — the wrong word is the host's buffer, and that
 > buffer shares a cache line with the driver's register mutex (see the
 > section "Dec 2, daily run").** Seventeen wrong register reads by the
@@ -1401,6 +1414,67 @@ the scan; three of Dec 1's events lie within one hour. ERRATA #18.
   17:14 the logger counts 6 to 8.6 beacons/s. Which side is responsible
   is not known; there is no second receiver on channel 6.
 
+## Dec 5-6: dips of the beacon rate without a wedge
+
+Four times since Dec 4 the logger saw the beacon rate fall with no
+disconnect, no reload and no wrong read (journals of Dec 5 and Dec 6;
+n=4): Dec 4 17:30:34-17:36:04 at 6.6-8.3 beacons/s; Dec 4 21:24:34-21:32:34
+at 5.1-6.7 with five beacon losses counted; Dec 5 23:57:35 to Dec 6
+00:08:35 at 4.0-7.4 with three; Dec 6 04:31:05 to about 04:32:52 at 7.3-8.3
+(the fourth was found in the capture on Dec 6; the review verified its
+per-minute counts). 0x0884, 0x0E08 and bits 12-19 of RF 0x18 were
+unchanged through all four (for the fourth by the daily run's check of
+the marker and modeag logs, which covers 04:31). Only the third lies
+inside a USB capture (the ring holds ten hours). It was analysed on Dec 6
+from the first frame of every USB callback and reviewed once.
+
+**Observed** (n = 1 dip; the logger's rate agrees with the capture):
+- Beacon intervals with a delivered beacon of the AP: 1943 of 4102
+  (47.4 %) from 23:58 to 00:05, against 3758 of 4101 (91.6 %) in the seven
+  minutes before and 3717 of 4102 (90.6 %) in the seven minutes after.
+  The gaps between delivered beacons are geometric in both states: one
+  beacon is lost or kept without regard to its neighbours.
+- The AP's broadcast and multicast frames, sent 3.5 ms after each beacon
+  with the same sequence counter: as many as outside (intervals with such
+  frames 1499 in the dip, 1536 before) and with the same PHY bytes. In
+  beacon-less intervals such a burst is missing too in 11 % of the cases
+  expected (87 of 788); in the window before the dip in none, in four
+  other windows of that night in 13-22 %.
+- In every beacon-less interval that holds such a burst (701 in the dip,
+  133 before, 87 in the recovery window, 131 and 131 after) its first
+  frame started 3.54 ms or later after the beacon interval boundary; a
+  beacon at 1 Mbit/s is on the air for 3.3 ms. Nothing else was delivered
+  in the first 3.4 ms.
+- Sequence numbers: 0.700 per beacon interval consumed but not delivered
+  in the dip against 0.245 before; across a beacon-less interval that
+  follows one with a beacon, exactly one number was consumed in 240 of 340
+  cases, none in 10.
+- Over the night (eight capture files, 22:30 to 08:30): no other minute
+  with 15 % or more lost; 9 % of the beacons missing all night (about
+  40,000 delivered of 43,900 per 75 minutes). The beacon's received
+  strength changed at 02:57 from -40 to -32 dBm (the driver's formula)
+  with no event in the Pi's journal.
+
+**Inferred** (labelled so by the review): the AP transmitted its beacon in
+nearly every interval of the dip and the stick did not receive it — this
+assumes that a sequence number is consumed only by a frame that is sent.
+The stick received the AP's frames that start 3.5 ms or later after the
+boundary at normal strength. So the loss lies in the stick's reception of
+the beacon's own airtime, or in what is on the air in that time. It is not
+a missing transmission and not a general receive problem.
+
+**Not known: the cause.** Two other beacons on the channel, visible to the
+stick in its five-minute scans, were at least 19 ms from the AP's beacon
+slot during both dips that were captured; they passed through the slot at
+about 00:35 and 04:14 (the 383-byte one, -60 to -66 dBm at the stick) and
+at about 03:53 (the other) without raising the loss (n = 3 passages). A
+sender that the stick's address filter hides
+is not excluded. A byte pattern on 70 delivered beacons of the dip and the
+two readings it allows are in the capture README only (review). Deciding
+controls, none run: a second receiver next to the stick; RCR bit ACRC32,
+so that corrupted beacons reach the host (a register write; the driver
+rewrites RCR at each scan); the router's event log.
+
 ## Current monitoring
 
 - **Driver on the Pi: the control build since 2026-12-02 17:14**
@@ -1566,6 +1640,13 @@ the scan; three of Dec 1's events lie within one hour. ERRATA #18.
 
 ## Open items
 
+- **The beacon-rate dips** (Dec 5-6 section): four since Dec 4, cause not
+  known. In the third, the only one in a capture, the AP's beacons were
+  sent and not received (inferred, n=1) while the frames 3.5 ms later
+  arrived. Next: the router's event log (requested Dec 6); the sniffer of
+  BACKLOG 7; RCR bit ACRC32 in a run that may write registers. The scripts
+  are in `~/wedge-captures/20261206-0908-inbox/scripts/` for the next dip
+  inside a capture.
 - **The mechanism of the wrong reads** (Dec 1, daily run section): two
   hypotheses and their deciding controls are named there. Until one is
   run, every wedge may be one wrong read away: on a channel change whose

@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-06 09:00 (end of the daily run)
+Updated: 2026-12-06 10:20 (end of the inbox run)
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -15,8 +15,8 @@ Updated: 2026-12-06 09:00 (end of the daily run)
 
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
-  with one write): **88 h without a wedge, a reload or a disconnect** at
-  the end of the Dec 6 run. **The driver is the control build**:
+  with one write): **89 h without a wedge, a reload or a disconnect** at
+  the end of the Dec 6 inbox run. **The driver is the control build**:
   rtl8xxxu with `usb_buf ____cacheline_aligned` (the register buffer on a
   cache line of its own), loaded 17:14:40; installed as
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112….
@@ -25,12 +25,12 @@ Updated: 2026-12-06 09:00 (end of the daily run)
   4d043f27…); `restore_stock.sh` puts it back, `install_patched.sh` the
   control build. It survives a reboot. `~/doorcam/pi/rtl8xxxu-build.sh`
   (homesever) would overwrite it with the unmodified build.
-- End-of-run check Dec 6 08:41 (from the Pi): associated on channel 11,
-  8.8-9.3 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
+- End-of-run check Dec 6 10:16 (from the Pi): associated on channel 11,
+  8.5-9.3 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
   0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
   0x0740B (bits 12-19 = 0x07); wifi-calmond, usbmon-wifi, smartlights,
   wifi-regwatch, wifi-modeag-log and the three timers active; no failed
-  unit, no wedge-* unit; eth0 up.
+  unit, no wedge-* unit; eth0 up. The inbox run changed nothing on the Pi.
 - Last register write: Dec 2 16:51:36. Last reload: Dec 2 17:14.
 - The long test so far (all on the control build; journals Dec 4, Dec 5,
   Dec 6): wrong reads counted by `tools/readbacks.py`: 0 in 225 load-minutes
@@ -133,22 +133,31 @@ Reads are fine. Register writes only with the tools (log to
    counted wrong read, a wedge or a broken service; the router log is
    asked for once, do not ask again.
 2. **Router event log requested Dec 6** (WAITING.md): when the file
-   arrives, count the router's entries per dip (onsets between
-   17:30:04 and 17:30:34 and between 21:24:04 and 21:24:31 on Dec 4,
-   between 23:57:20 and 23:57:30 on Dec 5) and per control windows of the
-   same length on the same evenings; ask-opus before any count or
-   conclusion is published.
+   arrives, copy it into `~/wedge-captures/20261206-0908-inbox/router/`
+   and count the router's entries per dip (onsets between 17:30:04 and
+   17:30:34 and between 21:24:04 and 21:24:31 on Dec 4, between 23:57:20
+   and 23:57:30 on Dec 5, between 04:30:44 and 04:31:05 on Dec 6) and per
+   control windows of the same length on the same nights; look for mesh or
+   beacon-timing entries; ask-opus before any count or conclusion is
+   published. WAITING.md was not re-pushed; its text names all four.
 3. Dec 16 (evaluation run, uncapped): the unconfirmed read below
    (ask-opus before any count of the long test); the exposure (hours,
-   channel changes); the dips since Dec 2 (journals Dec 5, Dec 6: onsets,
-   lengths, lowest rates, beacon losses); then push the result.
-4. BACKLOG item 2 (iii): all times on one clock — function tracer on
+   channel changes); the dips since Dec 2 (journals Dec 5, Dec 6: four,
+   with onsets, lengths, lowest rates, beacon losses); then push the
+   result.
+4. **A dip inside a capture** (the ring covers 22:30 to 08:30 of a daily
+   fetch): run the helpers of `~/wedge-captures/20261206-0908-inbox/scripts/`
+   on its file (README there, section 10: rxint.py, rxloss.py, rxslot.py,
+   rxprev.py, rxpat.py, rxforeign.py; beacon lengths 385 and 386; the TSF
+   wraps every 71.6 min). Compare with the third dip (README sections 3
+   and 7). The scripts take the file's first-line time from the journal.
+5. BACKLOG item 2 (iii): all times on one clock — function tracer on
    `usb_hcd_map_urb_for_dma`, `usb_hcd_giveback_urb`, `dwc_otg_hcd_urb_enqueue`
    with the waiter probe, unmodified module, one hour of load in a run that
    can repair. Then (iv) cause it on purpose; then the upstream patch (vi).
-5. From the first hours of the control build: nothing to decide yet
+6. From the first hours of the control build: nothing to decide yet
    (automatic repair stays off, BACKLOG 4).
-6. In a run that may change tools and setup: sync the Pi's copies of
+7. In a run that may change tools and setup: sync the Pi's copies of
    `tools/repair0824.sh` and `tools/rtl8xxxu-fix/install_patched.sh`
    (they still hold the literal connection name); keep more rotated
    capture files (BACKLOG, soak notes).
@@ -183,21 +192,38 @@ Reads are fine. Register writes only with the tools (log to
   transfers; the C helper (tools/readprobe.c) manages 0-500 µs.
 
 ## Setup requests
+- **Fix the inbox trigger of `doorpi-check`** (found Dec 6; cost one agent
+  run). Lines 94-99 of `agent/bin/doorpi-check` mark the time with
+  `touch -a "$S/inbox-seen"` and then run `find ... -newer "$S/inbox-seen"`.
+  On this machine `find -newer REF` compares a file's modification time
+  with REF's *modification* time (test in
+  `~/wedge-captures/20261206-0908-inbox/findtest/`), so the marker only
+  moves when a run is started (line 99). With a request in WAITING.md the
+  first check after a quiet time therefore starts a run on old files
+  (Dec 6 09:08: a run for three images of other conversations). Proposed:
+  line 94 `touch -a "$S/inbox-seen"` → `touch "$S/inbox-seen"`, and the
+  same `touch` in an `else` branch when WAITING.md has no request, so that
+  files from before a request never count. It decides only whether an
+  agent run starts; nothing else changes.
 - **Build and flash the ESP32 sniffer** (`tools/esp32-sniffer/` and
   `tools/snifferd.py`, written 2026-11-30, never built or run on hardware).
   1. Allow the agent to run PlatformIO: add `"Bash(/home/florian/.venvs/pio/bin/pio:*)"`
      to the allow list in `agent/bin/glm-settings.json`. It runs build
      scripts from the repo, which `python3:*` already allows; it adds no
      privilege beyond that.
-  2. Provide the home WiFi credentials as `tools/esp32-sniffer/include/secrets.h`
-     (gitignored; template `secrets.example.h`), or name a file the agent
-     may read them from. The board needs them only to upload its log.
+  2. WiFi credentials are optional: the firmware sniffs on a fixed channel
+     (11, the AP's) and prints its lines to the serial port without them.
+     Plugged into the Pi's second USB port it could log through that link,
+     next to the stick, without any secret; that needs a small serial
+     collector on the Pi (to be written; `tools/snifferd.py` collects UDP).
+     With credentials (`tools/esp32-sniffer/include/secrets.h`, gitignored;
+     template `secrets.example.h`) it uploads by WiFi instead.
   The agent then builds, flashes a free classic ESP32 on homesever's rear
-  USB port, tests it against `tools/snifferd.py` (3 offline tests pass),
-  installs the collector on the Pi as `wifi-snifferd`, and asks the user to
-  plug the board into a USB charger near the router (WAITING.md).
-  Why it matters: it would tell "frames never reach the air" from "answers
-  are dropped in the stick" (BACKLOG 7 and 13).
+  USB port, tests it, installs the collector on the Pi as `wifi-snifferd`,
+  and asks the user to plug the board in next to the stick (WAITING.md).
+  Why it matters now: it would show whether the AP's beacon is on the air
+  and clean at the beacon time during a dip, and whether another device
+  transmits then (BACKLOG 7 and 13).
 - *(Withdrawn: the request for a test build of the driver. The agent built
   the control build itself on the Pi on Dec 2; it is running there.)*
 - For the user to know: the Pi now runs a self-built rtl8xxxu that is not
@@ -208,26 +234,49 @@ Reads are fine. Register writes only with the tools (log to
   kernel update, or run `restore_stock.sh` first.
 
 ## Open threads
-- **Three dips of the beacon rate since Dec 4, cause not known**
-  (observed, n=3; journals Dec 5, Dec 6;
-  `~/wedge-captures/20261205-0830-daily/README.txt` section 3 and
-  `~/wedge-captures/20261206-0830-daily/README.txt` section 3):
+- **Four dips of the beacon rate since Dec 4, cause not known**
+  (observed, n=4; journals Dec 5, Dec 6 (both runs); wedge.md "Dec 5-6";
+  `~/wedge-captures/20261206-0908-inbox/README.txt`):
   Dec 4 17:30:34-17:36:04 at 6.6-8.3 beacons/s, no beacon loss counted,
   one gateway ping lost; Dec 4 21:24:34-21:32:34 at 5.1-6.7 with five
   CTRL-EVENT-BEACON-LOSS; Dec 5 23:57:35-00:08:35 at 4.0-7.4 (16 samples
-  at 4.0-6.0) with three, the lowest rate on the control build so far.
+  at 4.0-6.0) with three; Dec 6 04:31:05 to about 04:32:52 at 7.3-8.3
+  (found in the capture by the inbox run).
   Signal, 0x0884, 0x0E08 and bits 12-19 of RF 0x18 unchanged through all;
-  no disconnect, no reload. The first two are in no capture; **the third
-  is**: `usbmon-wifi.log.7.gz` of the Dec 6 capture directory holds
-  23:45-01:00 with 0 wrong reads, no callback with an error status and
-  the register traffic unchanged; only the received volume dropped (bulk
-  IN 1,006-1,260 callbacks per minute against 1,257-1,411 before; from
-  23:57:20-23:57:30 on). Whether the stick, the AP side or something
-  else is responsible is open. Two of the three dips fall into a cluster
-  of the smartlights service's flash calls and nine other clusters of
-  Dec 5 do not (README Dec 6, section 5: noted, no mechanism, not
-  significant). **Router's event log requested on Dec 6** (WAITING.md);
-  the router keeps about nine days.
+  no disconnect, no reload, no wrong read. The first two are in no
+  capture. **The third, from the capture (one review):** the AP's beacon
+  was delivered in 47.4 % of the beacon intervals against 91.6 % before
+  and 90.6 % after; the AP's broadcast frames, sent 3.5 ms after each
+  beacon with the same sequence counter, arrived as outside and never
+  started before 3.54 ms after the boundary, also when the beacon was
+  missing (in 11 % of the beacon-less intervals that burst is missing
+  too; before the dip in none). Sequence numbers: 0.700 consumed but not
+  delivered per interval against 0.245. *Inferred (review: cannot tell;
+  better supported than "the AP skipped beacons"): the AP sent its
+  beacons and the stick did not receive them; the loss lies in the
+  stick's reception of the beacon's own airtime or in what is on the air
+  then.* What the lost beacons looked like is not observed. On 70
+  delivered beacons of that night (42 in the dip, 1 in the window before)
+  the PHY status is that of a weak frame (cck_agc_rpt 0xE0-0xEB,
+  adc_pwdb_X[0] 0x00-0x03, sq_rpt 0x39-0xA5); two readings, not
+  separated: the beacon arrived weak, or the receiver was following a
+  weak transmission of another sender. Not in the published record
+  (review). Two other beacons on the channel (seen in the five-minute
+  scans; 189 bytes at 6 Mbit/s and 383 bytes at 1 Mbit/s, about -60 to
+  -66 dBm; their timing moves by -2.2 and -3.9 ms per five minutes
+  against the AP's) were at least 19 ms from the AP's slot during both
+  captured dips and passed through it three times that night without
+  raising the loss (n=3). Deciding controls, none run: a second receiver
+  next to the stick (BACKLOG 7); RCR bit ACRC32 (corrupted beacons then
+  reach the host; BACKLOG 13); the router's event log (requested Dec 6,
+  WAITING.md; not re-pushed). The fourth dip shows the same in the
+  capture as far as it goes (78.4 % of the intervals with a beacon
+  against 90-92 %).
+  Also seen that night: the beacon's strength changed at 02:57 from -40
+  to -32 dBm (driver's formula), no event in the journal; a scan every
+  five minutes of about nine seconds (source not established: no
+  five-minute timer, no bgscan option; NetworkManager runs); the driver
+  sends one H2C command a second.
 - **One unconfirmed differing read on the control build** (Dec 4,
   `~/wedge-captures/20261204-0830-daily/README.txt` section 4): a read of
   0x0820 returned 0x0010740B instead of 0x01000100; `readbacks.py` does
