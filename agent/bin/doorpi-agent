@@ -56,6 +56,10 @@ Time now: $(date '+%Y-%m-%d %H:%M %Z').
 Follow CLAUDE.md in this repository exactly, in particular 'How a run works',
 the hard limits, the review rules (ask-opus) and the notification rules.
 Take as long as the investigation needs. End with the end-of-run steps.
+GLM quota (shared z.ai plan; an earlier run used it all up): $(glm-quota --cached 2>/dev/null || echo unknown).
+Check it with 'glm-quota --cached' about every 30 tool calls. If the 5h window is >= 80 % or
+the weekly >= 85 %, wrap up now (end-of-run steps) and continue in the next run.
+Use subagents with model 'sonnet' (= GLM 5.3, cheaper) for easy work: log grepping, summaries, boilerplate.
 $mode"
 claude -p --model opus --output-format stream-json --verbose $extra \
     --settings "$LIB/glm-settings.json" --permission-mode dontAsk \

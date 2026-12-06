@@ -19,6 +19,7 @@
       "Bash(rsync:*)",
       "Bash(git:*)",
       "Bash(notify:*)",
+      "Bash(glm-quota --cached:*)",
       "Bash(ask-opus:*)",
       "Bash(python3:*)",
       "Bash(ls:*)",
