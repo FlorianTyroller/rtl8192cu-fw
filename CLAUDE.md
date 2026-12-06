@@ -85,8 +85,8 @@ stick, buying parts). Then:
 2. Write it into `agent/WAITING.md` with the date and what you will
    do with the answer. Then end the run; do not wait inside a run.
 3. Answers arrive in the inbox: `/home/florian/doorpi-inbox/`,
-   photodrop uploads (`/home/florian/photodrop/uploads/`, images
-   only), and files the user attached in a Claude web chat
+   photodrop uploads (`/home/florian/photodrop/uploads/` for images,
+   `.../uploads/files/` for any other file such as logs), and files the user attached in a Claude web chat
    (`/home/florian/.local/share/cloudcli-anthropic-home/.cloudcli/assets/`).
    *Copy* a file you have used into `~/wedge-captures/<event>/` (never
    move or delete files in the photodrop or Claude-web folders; they
