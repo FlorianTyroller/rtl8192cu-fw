@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-06 10:20 (end of the inbox run)
+Updated: 2026-12-06 13:55 (end of the inbox run of 12:32)
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -15,8 +15,8 @@ Updated: 2026-12-06 10:20 (end of the inbox run)
 
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
-  with one write): **89 h without a wedge, a reload or a disconnect** at
-  the end of the Dec 6 inbox run. **The driver is the control build**:
+  with one write): **93 h without a wedge, a reload or a disconnect** at
+  the end of the Dec 6 inbox run of 12:32. **The driver is the control build**:
   rtl8xxxu with `usb_buf ____cacheline_aligned` (the register buffer on a
   cache line of its own), loaded 17:14:40; installed as
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112….
@@ -25,13 +25,17 @@ Updated: 2026-12-06 10:20 (end of the inbox run)
   4d043f27…); `restore_stock.sh` puts it back, `install_patched.sh` the
   control build. It survives a reboot. `~/doorcam/pi/rtl8xxxu-build.sh`
   (homesever) would overwrite it with the unmodified build.
-- End-of-run check Dec 6 10:16 (from the Pi): associated on channel 11,
-  8.5-9.3 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
-  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
-  0x0740B (bits 12-19 = 0x07); wifi-calmond, usbmon-wifi, smartlights,
-  wifi-regwatch, wifi-modeag-log and the three timers active; no failed
-  unit, no wedge-* unit; eth0 up. The inbox run changed nothing on the Pi.
-- Last register write: Dec 2 16:51:36. Last reload: Dec 2 17:14.
+- End-of-run check Dec 6 13:42 (from the Pi): associated on channel 11,
+  8.9-9.2 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RCR
+  (0x0608) = 0x700060CE, RF 0x18 = 0x0740B (two passes agree);
+  wifi-calmond, usbmon-wifi, smartlights, wifi-regwatch, wifi-modeag-log
+  and the three timers active; no failed unit, no wedge-* unit; eth0 up.
+  The inbox run of 12:32 made 15 register writes (all to bits 28-31 of
+  0x0664, the type selector of a statistics register; back to 0 at
+  13:12:57) and left no unit behind.
+- Last register write: Dec 6 13:12:57 (0x0664 selector set back to 0).
+  Before those 15: Dec 2 16:51:36. Last reload: Dec 2 17:14.
 - The long test so far (all on the control build; journals Dec 4, Dec 5,
   Dec 6): wrong reads counted by `tools/readbacks.py`: 0 in 225 load-minutes
   (Dec 2), 0 in 10.0 h of normal operation (Dec 3 21:30 to Dec 4 07:30:
@@ -98,6 +102,9 @@ Reads are fine. Register writes only with the tools (log to
 - Tools on the Pi, in `~florian/wedge-tools/`: waitertrace.sh,
   functrace.sh, clockmark4.py, pgwalk.py, kfun.py, ptrchain.py,
   scanload2.sh, phasecheck.sh, spool.sh, linkcheck.sh (needs `sudo -n`;
+  **rxerrcal.py, rxerrsel.py, rxerrlog.py (added Dec 6; identical to the
+  repo's `tools/`; nothing runs them; the review did not allow the
+  unattended units they were made for - see Open threads)**;
   without it it stops at "registers:"), repair.sh (mask fixed on Dec 2,
   **not yet run end to end**), repair0824.sh,
   remote-interrogate-1626.sh, and `rtl8xxxu-build/` (stock/ sources,
@@ -123,28 +130,46 @@ Reads are fine. Register writes only with the tools (log to
    output against the raw lines (`scripts/check2.py flights-urb c23ebb00
    0820,08b8,0824` in the Dec 4 capture directory lists the driver's long
    reads); `markers.log` since sample 515,223 and `modeag.log` since
-   Dec 6 08:30:24; health.log by period and every change of the
+   Dec 6 08:30:24 (neither line was moved by the two inbox runs of Dec 6;
+   the writes of the second went to 0x0664, which the watcher does not
+   log); health.log by period and every change of the
    beacon-loss counter (`check3.py bloss`); the journal for disconnects,
    beacon loss and watchdog lines (`grep -i`: the journal says "Group
    rekeying"). If a dip lies inside the night's capture (22:30 to 08:30):
    run `window.py` on that file and compare with Dec 5 (README of the
    Dec 6 capture directory, section 3). End-of-run check: `ssh doorpi
    'sudo -n sh -s' < tools/linkcheck.sh` into a file. Push only for a
-   counted wrong read, a wedge or a broken service; the router log is
-   asked for once, do not ask again.
-2. **Router event log requested Dec 6** (WAITING.md): when the file
-   arrives, copy it into `~/wedge-captures/20261206-0908-inbox/router/`
-   and count the router's entries per dip (onsets between 17:30:04 and
-   17:30:34 and between 21:24:04 and 21:24:31 on Dec 4, between 23:57:20
-   and 23:57:30 on Dec 5, between 04:30:44 and 04:31:05 on Dec 6) and per
-   control windows of the same length on the same nights; look for mesh or
-   beacon-timing entries; ask-opus before any count or conclusion is
-   published. WAITING.md was not re-pushed; its text names all four.
+   counted wrong read, a wedge or a broken service. (Nothing is asked
+   for: the router's event log arrived on Dec 6.) Also note in the
+   journal whether a new dip lies near a session of the two 8-hourly
+   clients (Next run 2a).
+2. **Done Dec 6 12:32**: the router's event log was read (one review;
+   wedge.md "Dec 5-6"; `~/wedge-captures/20261206-1232-inbox/`). It
+   cannot decide the dips. Two cheap things came out of it:
+   (a) The router's log shows two 2.4 GHz clients that join for 82-127 s
+   every 8 h, about 20 s later each time (the reviewer's lead, n=1, not
+   supported by the other dips: the smallest dip began when one was due
+   to leave). When health.log shows a new dip: does its onset lie in the
+   150 s after a slot of client A (from Dec 6 12:29:45, every 8 h 21 s)
+   or of client B (from Dec 6 08:15:23, every 8 h 20 s), or in the four
+   minutes after that? Note yes or no in the journal. A second "yes":
+   ask the user what the two devices are (WAITING.md); not before. The
+   schedule drifts; the router's log (800 lines) holds the anchors.
+   (b) Count the dips by the one definition of
+   `scripts/dipscan.py` there (with `scripts/erarule.py`: wedge samples
+   left out) over the fetched health.log, instead of by eye. It found
+   dips on Dec 4 at 23:19 and Dec 5 at 09:56 that the daily runs had not
+   listed, and that the first dip of Dec 4 began at 17:23:04.
 3. Dec 16 (evaluation run, uncapped): the unconfirmed read below
    (ask-opus before any count of the long test); the exposure (hours,
-   channel changes); the dips since Dec 2 (journals Dec 5, Dec 6: four,
-   with onsets, lengths, lowest rates, beacon losses); then push the
-   result.
+   channel changes); the dips since Dec 2 by the definition of Next run
+   2b (not the four of the journals); then push the result. Put before
+   the same review, as observations that are not causes (README of the
+   12:32 capture directory, section 8; not reviewed): no dip in 3.07
+   healthy days on channel 11 with the unmodified driver (Nov 27 to Dec
+   1) against five or six in 2.51 days with the control build (Dec 3-6),
+   while the baseline loss per capture file is the same (about 7 %); the
+   eras differ in driver, time and router state.
 4. **A dip inside a capture** (the ring covers 22:30 to 08:30 of a daily
    fetch): run the helpers of `~/wedge-captures/20261206-0908-inbox/scripts/`
    on its file (README there, section 10: rxint.py, rxloss.py, rxslot.py,
@@ -175,6 +200,14 @@ Reads are fine. Register writes only with the tools (log to
 - Worked on Dec 4: `;` chains without `cd`, `cmd > file`, `sed -n` and
   `sed -i`, `mv` with nine arguments, `python3 -I <script>` from the
   capture directory.
+- Refused on Dec 6 (12:32 run): python reading the tools directory
+  through a heredoc; `cd dir && ...` compounds (a lone `cd` as its own
+  command passes and sticks); `tee`; `sed` on a script inside a compound
+  command; `tail -4 a b c` (use `tail -n 4`); a lone `which`+`sed` chain
+  on a file outside the working directories.
+- usbmon's stamp wraps every **4096 s** (`tools/readbacks.py`:
+  `WRAP_US = 4096 * 1000000`), not at 2^32 microseconds. Scripts of the
+  12:32 run first had it wrong (spans 199 s too long per wrap).
 - ask-opus saves its answer under `~/.local/share/doorpi-agent/reviews/`;
   `cp` it into the capture directory.
 - On this kernel: kprobes on the rtl8xxxu module arm but never fire;
@@ -192,6 +225,20 @@ Reads are fine. Register writes only with the tools (log to
   transfers; the C helper (tools/readprobe.c) manages 0-500 µs.
 
 ## Setup requests
+- **Two classes of units for the Pi** (found Dec 6, 12:32 run). Lines
+  60-63 of `agent/bin/doorpi-check` do nothing in an hour in which any
+  `wedge-*.service` is active - right for experiments that may wedge the
+  stick. CLAUDE.md asks that long-running experiments be named `wedge-*`.
+  Together that rules out any helper that must run for days without
+  disturbing the link: under the rule's name it switches off the hourly
+  wedge detection; under another name it breaks the rule (the read-only
+  loggers run as `wifi-regwatch`, `wifi-modeag-log`, `wifi-regdump`).
+  Proposed wording for CLAUDE.md: "`wifi-*`: read-only loggers and
+  helpers limited to a statistics register; they never load, reload, or
+  write a register the link depends on. `wedge-*`: everything else."
+  The reviewer of Dec 6 asked that this be recorded here. Until it is
+  applied: no unattended unit that writes (the counters of BACKLOG 13
+  wait), and read-only loggers keep the `wifi-` prefix as before.
 - **Fix the inbox trigger of `doorpi-check`** (found Dec 6; cost one agent
   run). Lines 94-99 of `agent/bin/doorpi-check` mark the time with
   `touch -a "$S/inbox-seen"` and then run `find ... -newer "$S/inbox-seen"`.
@@ -272,6 +319,26 @@ Reads are fine. Register writes only with the tools (log to
   WAITING.md; not re-pushed). The fourth dip shows the same in the
   capture as far as it goes (78.4 % of the intervals with a beacon
   against 90-92 %).
+  **Dec 6 12:32 (one review):** the router's event log cannot decide
+  this (wedge.md "Dec 5-6"): it records no beacon events, and it logged
+  4 of the stick's 10 logins and 2 of its 8 sign-offs (Nov 29 to Dec 2).
+  *Not reviewed, noted only* (README of
+  `~/wedge-captures/20261206-1232-inbox/`, sections 7, 8, 10, 11):
+  (i) by one definition there are seven dips outside reconnects since
+  Dec 2 18:48, not four (Dec 2 18:48 under scan load; Dec 4 17:23,
+  17:31, 21:24, 23:19; Dec 5 09:56, 23:57; the Dec 6 04:31 dip is one
+  low sample), and none in 3.07 healthy days on channel 11 with the
+  unmodified driver before Dec 2; the baseline loss per capture file is
+  the same in both eras (about 7 %); the eras differ in driver, time and
+  router state, so this is not a cause;
+  (ii) hypothesis, n=1, not supported: the smallest dip began when a
+  session of one of two 8-hourly 2.4 GHz clients of the router's log was
+  due to end (Next run 2a);
+  (iii) REG_RXERR_RPT (0x0664) is calibrated as an instrument but not in
+  use: the review did not allow the unattended units that were proposed
+  (they would have written to a wedged stick and added a variable to the
+  soak), and my reading of the counters was not sound as a test; BACKLOG
+  13 has the revised plan for after Dec 16.
   Also seen that night: the beacon's strength changed at 02:57 from -40
   to -32 dBm (driver's formula), no event in the journal; a scan every
   five minutes of about nine seconds (source not established: no

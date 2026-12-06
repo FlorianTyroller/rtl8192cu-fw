@@ -53,6 +53,14 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   (beacon lengths 385 and 386; the TSF wraps every 71.6 min). The router's
   event log was requested on Dec 6 (WAITING.md). Dec 16: list the dips
   (onset, length, lowest rate, beacon losses) with the exposure.
+- **Dec 6, 12:32 run** (one review; `~/wedge-captures/20261206-1232-inbox/`):
+  the router's event log cannot decide the dips (no beacon events; 4 of the
+  stick's 10 logins and 2 of its 8 sign-offs logged). By one definition
+  (`scripts/dipscan.py`, `erarule.py` there; not reviewed) there are seven
+  dips outside reconnects since Dec 2 18:48 - among them Dec 4 17:23 (the
+  journal's first dip began there), Dec 4 23:19 and Dec 5 09:56, which no
+  daily run listed - and none in 3.07 healthy days on channel 11 with the
+  unmodified driver before Dec 2. Item 13 (d)-(f) has the rest.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
@@ -258,17 +266,55 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
    its beacons and the stick did not receive them, while frames from
    3.5 ms after the beacon boundary arrived. Wrong if: a second receiver
    shows the AP's beacon absent or corrupted on the air during a dip, or
-   the router's log shows the AP skipping or delaying beacons.
-   Deciding controls, none run: (a) the sniffer of item 7 next to the
+   the router's log shows the AP skipping or delaying beacons *[Dec 6: it
+   cannot - the log records no beacon events (one review)]*.
+   Deciding controls: (a) the sniffer of item 7 next to the
    stick (what is on the air in the beacon's slot, and how the AP's
-   beacon looks); (b) the reviewer's: set bit ACRC32 of RCR (0x0608;
+   beacon looks) - not run, the one still open; (b) the reviewer's: set
+   bit ACRC32 of RCR (0x0608;
    rtl8xxxu_regs.h:760, FIF_FCSFAIL rtl8xxxu_core.c:6956) so that frames
    with a bad CRC reach the host and appear in the capture with the
    crc32 flag: corrupted beacons on the air become visible. A register
    write with the logged tools, in a run that may write; the driver
    rewrites RCR at every five-minute scan, so the bit must be set again
    after each scan, and mac80211 drops such frames (no effect on the
-   link). Read-only alternative to look for: a MAC counter of FCS errors
-   (0x0664 is REG_RXERR_RPT by name only; its meaning is not documented
-   in the sources at hand - establish it on the healthy stick before
-   reading anything into it); (c) the router's event log (WAITING.md).
+   link - not checked in the kernel source). Dec 6: with the bit clear,
+   0 of 878,756 received frames of Dec 5-6 carried the crc32 bit, so the
+   capture cannot say what a lost beacon looked like. It would show only
+   frames whose header passed the address filter. Not done.
+   (c) the router's event log: read Dec 6, cannot decide (wedge.md
+   "Dec 5-6").
+   (d) **The MAC's receive counters** (REG_RXERR_RPT 0x0664; fields named
+   in reg.h:1112-1129; `tools/rxerrcal.py`, README of
+   `~/wedge-captures/20261206-1232-inbox/` section 10). Calibrated Dec 6:
+   the selector reads back, the counter is 16 bits here, types 0, 4 and 6
+   were seen to count on while not selected, a read does not clear.
+   Healthy rates at 13:00: CCK MPDU OK 144-148/s, CCK MPDU FAIL 3.2-3.7/s,
+   CCK false alarm 57/s, CCK PPDU 2.55/s, OFDM MPDU FAIL 83.5/s, OFDM PPDU
+   729/s. What the types count is not established. **For a run after
+   Dec 16, with a new ask-opus first** (the review of Dec 6 did not allow
+   the units that were proposed):
+   1. log 24 h of healthy baseline (read-only logger, one type) and
+      measure how much the block-to-block means move;
+   2. a second receiver is still the real control - the counters cannot
+      separate "the AP did not send" from "the stick did not receive",
+      and a rising FAIL count does not locate the fault in the stick
+      (co-channel interference or a repeater's collision looks the same);
+   3. if they are used: cycle types 7, 5, 6 with shorter blocks than four
+      minutes, a fixed end for the timer, a guard in the selector tool
+      that refuses to write while health.log shows the link bad, and a
+      first step in the wedge playbook that stops the timer and the
+      logger; declared in STATE as part of whatever long test runs, since
+      it adds a usbfs read per second and writes to a register;
+   4. the naming: see "Two classes of units" under Setup requests in
+      STATE.
+   (e) **Two 8-hourly clients in the router's log** (hypothesis, n=1, not
+   supported): the smallest dip (Dec 6 04:31) began when a session of one
+   of them was due to end; none of seven larger dips lies near a session;
+   3 of 43 low samples in sessions and their four minutes after (2.7 % of
+   the time). Next: compare each new dip with the two schedules (STATE
+   "Next run" 2a). A second case: ask the user what the devices are.
+   (f) **The eras** (not reviewed): no dip by one definition in 3.07
+   healthy days on channel 11 with the unmodified driver, five or six in
+   2.51 days with the control build; the baseline loss per capture file is
+   the same (about 7 %). Put before the review of the long test on Dec 16.

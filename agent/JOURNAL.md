@@ -917,3 +917,99 @@ The run continues after this entry (experiments after 16:00, see part 2).
   failed unit, no wedge-* unit; eth0 up; driver file the control build;
   journal since 08:30: no warning, no disconnect, no kernel line.
 - Next: STATE "Next run".
+
+## 2026-12-06 13:55 — inbox run (GLM 5.4): the router's event log read (it cannot decide the dips); MAC receive counters calibrated; nothing left on the Pi
+- Reason inbox: the router's event log (WAITING.md) arrived at 12:32 by
+  photodrop (a text file of 800 lines, Nov 26 13:25:03 to Dec 6 12:27:57).
+  Copied to `~/wedge-captures/20261206-1232-inbox/router/`; the request is
+  closed in WAITING.md.
+- **What the log is** (observed): 18 kinds; none reports a beacon or its
+  timing; the WLAN kinds are login and sign-off with the band; three
+  channel changes, the last Dec 3 20:23:18. Its clock is 0 to +1 s after
+  the Pi's on eight matched events. Incomplete for client events: 4 of the
+  stick's 10 logins and 2 of its 8 sign-offs (Pi's journal, Nov 29 to
+  Dec 3).
+- **At the four dips** (window = the certain part plus the ten minutes
+  before): entries inside 1, 0, 0, 0; before 2, 0, 0, 0. The three are a
+  5 GHz client's login (17:22:40, before dip 1), its sign-off (17:34:12,
+  inside dip 1) and its DHCP line. No 2.4 GHz login or sign-off, no
+  channel change, no prefix change, no clock update near any dip. Dip 1's
+  16-minute window: 11.7 % of Dec 4's 1,425 same-length windows hold three
+  or more entries; at dips 2-4, 62-83 % of the same-length windows hold
+  none.
+- **Conclusion** (one review, 13:18): the log cannot show whether the
+  router skipped or delayed beacons, and its silence shows little. I had
+  written "this source is exhausted"; the reviewer: does not hold.
+- **The reviewer's lead**: the log shows two 2.4 GHz clients (same vendor
+  prefix) that join for 82-127 s every 8 h, about 20 s later each time
+  (A at 04:20/12:20/20:20 -> 04:29/12:29/20:29; B at 00:06/08:06/16:06 ->
+  00:15/08:15/16:15 over the ten days). Client A's session of Dec 6 was
+  due at 04:29:24 and would have ended 04:30:46-04:31:31; the smallest dip
+  began at 04:31:00; the router logged neither event. n = 1 of four.
+  My test after the review (rule stated first): none of the seven dips
+  that health.log holds outside reconnects (definition: at least two
+  samples below min(median - 1.5, 0.85 × median) of the ten minutes on
+  either side) has its onset within 180 s of a session window. Post hoc,
+  over the 46 predicted sessions with data: low samples inside 1 of 238,
+  in the four minutes after 2 of 236 (Dec 1 20:26 and Dec 6 04:31, both
+  after client A's sessions); 3 of 43 low samples in all, in 2.7 % of the
+  time (about 1.2 expected). Hypothesis, n = 1, not supported, not
+  excluded. The user is not asked anything yet (STATE "Next run" 2a).
+- **Every dip since Nov 27 by that definition** (observed, not reviewed):
+  Dec 2 18:48:02 (scan load running); Dec 4 17:23:04, 17:31:34, 21:24:34,
+  23:19:34; Dec 5 09:56:34, 23:57:35. The Dec 6 04:31 dip is one low
+  sample (7.3/s). So the journals' list of four was short: the first dip
+  of Dec 4 began at 17:23:04 (with a pause of six minutes), and there are
+  dips at Dec 4 23:19 and Dec 5 09:56. By era (wedge samples out): channel
+  11, unmodified driver: 8,834 healthy samples, 0 episodes, 0.10-0.12 %
+  low samples; channel 11, control build: 7,218 samples, 5-6 episodes,
+  0.94-0.96 %. The eras differ in driver, time and the router's state: not
+  a cause. The baseline loss per capture file is the same in both eras
+  (6.7-7.9 % on Dec 1 against 5.7-9.2 % on Dec 4-6).
+- **CRC-errored frames**: with RCR bit 8 clear, 0 of 878,756 received
+  frames of Dec 5-6 carry the crc32 or icverr bit. So the capture cannot
+  say what a lost beacon looked like.
+- **REG_RXERR_RPT (0x0664) calibrated** (tools/rxerrcal.py; 12 selector
+  writes): bits 28-31 read back; the counter is 16 bits here; a read does
+  not clear it; types 0, 4 and 6 count on while another type is selected;
+  healthy rates CCK MPDU OK 144-148/s, FAIL 3.2-3.7/s, false alarm 57/s,
+  OFDM MPDU FAIL 83.5/s (README section 10). Hand test of
+  tools/rxerrsel.py and tools/rxerrlog.py: 3 more writes; selector back
+  to 0 at 13:12:57.
+- **Proposed and not installed**: a read-only logger of 0x0664 and a timer
+  that moves the selector every four minutes. The review: not as written -
+  it would write to a wedged stick, which must be interrogated first; it
+  adds a variable to the soak; the naming departs from the rule; and my
+  reading of the counters was not sound as a test. Nothing was installed.
+  BACKLOG 13 (d) has the revised plan for after Dec 16.
+- **Review** (ask-opus 13:18, one call; brief and answer in the capture
+  directory): A1 holds in its counts (my sentence about mesh was
+  misleading: the two clients); A2-A5 hold; A6 does not hold as written;
+  B1 holds (my total was wrong: 878,756); B2 partly (16-bit counter, two
+  rows not identical, three types shown, reset bit untested); B3 and B4
+  hold; the units: no. Into wedge.md: A1-A5 as observations, A6 as a
+  labelled inference, the lead as a hypothesis with n. Done so.
+- Changes on the Pi: 15 writes to bits 28-31 of 0x0664 (the last one back
+  to 0); three tools added to `~florian/wedge-tools/` (identical to the
+  repo's); one new file `/var/log/wifi-calmond/rxerr.log` (300 lines). No
+  unit, no reload, no service change; RCR, RF 0x18 and 0x0824 untouched.
+- **Push**: one, at the end: the router log cannot decide; nothing is
+  needed from the user.
+- Mistakes: about 220 tool calls. I mis-added the frame total; "second
+  read identical in all rows" was false for two rows; I skipped the two
+  8-hourly clients and called the source exhausted; my counter plan would
+  have disabled the hourly check with a daemon (I read doorpi-check in
+  time); an era comparison first included 721 wedge samples; my new
+  scripts unwrapped the usbmon stamp at 2^32 µs (it wraps every 4096 s) -
+  found because the spans disagreed with the 75-minute files; rxbase.py
+  first read the length as the status (every file "100 % lost"). Refused
+  forms: python reading the tools directory through a heredoc,
+  `cd dir && ...`, `tee`, `sed` in a compound, `tail -4 a b c`.
+- Evidence: `~/wedge-captures/20261206-1232-inbox/` (README.txt is the index).
+- End-of-run check 13:42 (from the Pi): associated on channel 11, 8.9-9.2
+  beacons/s, pings 4/4, smartlights 200, 0x0884, 0x0E08, 0x0824, RCR and
+  RF 0x18 as before, 0x0664 selector 0; the five services active, the
+  three timers waiting, no failed unit, no wedge-* unit; eth0 up; driver
+  file the control build; journal since 12:30: no warning, no disconnect,
+  no kernel line, no beacon loss.
+- Next: STATE "Next run".

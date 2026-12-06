@@ -17,7 +17,9 @@ redirect_from:
 > beacon was missing. **Inferred:** the AP transmitted its beacons and
 > the stick did not receive them; the loss lies in the stick's reception
 > of the beacon's own airtime or in what is on the air then. **Not
-> known:** the cause. Evidence in `~/wedge-captures/20261206-0908-inbox/`.
+> known:** the cause; the router's event log (read Dec 6) cannot decide
+> it, it records no beacon events. Evidence in
+> `~/wedge-captures/20261206-0908-inbox/` and `20261206-1232-inbox/`.
 >
 > **Dec 2, daily run — the wrong word is the host's buffer, and that
 > buffer shares a cache line with the driver's register mutex (see the
@@ -1471,9 +1473,35 @@ at about 03:53 (the other) without raising the loss (n = 3 passages). A
 sender that the stick's address filter hides
 is not excluded. A byte pattern on 70 delivered beacons of the dip and the
 two readings it allows are in the capture README only (review). Deciding
-controls, none run: a second receiver next to the stick; RCR bit ACRC32,
-so that corrupted beacons reach the host (a register write; the driver
-rewrites RCR at each scan); the router's event log.
+controls, none decisive so far: a second receiver next to the stick (none
+run); RCR bit ACRC32, so that corrupted beacons reach the host (a register
+write; the driver rewrites RCR at each scan; not done — with the bit clear,
+0 of 878,756 received frames of Dec 5-6 carried the descriptor's crc32 bit,
+so the capture cannot say what a lost beacon looked like); the router's
+event log (read Dec 6: below).
+
+**The router's event log** (export of Dec 6; one review; the main router
+only; evidence in `~/wedge-captures/20261206-1232-inbox/`). *Observed:*
+800 entries, Nov 26 13:25 to Dec 6 12:27, in 18 kinds; none reports a
+beacon, its timing, or a mesh. The WLAN kinds are login and sign-off with
+the band; there are three channel changes, the last on Dec 3 20:23:18. Its
+timestamps are 0 to 1 s after the Pi's on eight matched events. It logs
+logins and sign-offs incompletely: 4 of the stick's 10 logins and 2 of its
+8 sign-offs that the Pi's journal holds for Nov 29 to Dec 3. In the four
+dips, the ten minutes before each included, it has three entries, all at
+the first dip (a 5 GHz client's login 7.4-7.9 minutes before the onset and
+its sign-off inside); at the other three none, as in 62-83 % of the windows
+of the same length on those days; no 2.4 GHz login or sign-off, no channel
+change. The log also shows two 2.4 GHz clients with the same vendor prefix
+that join for 82-127 s every 8 hours, about 20 s later each time; what they
+are is not known. *Inferred:* the log cannot show whether the router skipped
+or delayed beacons, and its silence at the dips shows little. *Hypothesis
+(the review's lead; n=1, not supported):* the smallest dip (Dec 6 04:31)
+began at the moment one of the two clients was due to leave. A scan of the
+logger's whole log with one definition (Nov 27 to Dec 6; not reviewed) found
+none of seven larger dips near a session of either client, and 3 of 43 low
+samples inside sessions or in the four minutes after them, which are 2.7 %
+of the time.
 
 ## Current monitoring
 
@@ -1643,8 +1671,12 @@ rewrites RCR at each scan); the router's event log.
 - **The beacon-rate dips** (Dec 5-6 section): four since Dec 4, cause not
   known. In the third, the only one in a capture, the AP's beacons were
   sent and not received (inferred, n=1) while the frames 3.5 ms later
-  arrived. Next: the router's event log (requested Dec 6); the sniffer of
-  BACKLOG 7; RCR bit ACRC32 in a run that may write registers. The scripts
+  arrived. Next: the sniffer of BACKLOG 7 (the deciding control that is
+  still open); the MAC's receive counters of BACKLOG 13 (calibrated Dec 6,
+  to be used only after the soak, with a baseline first); RCR bit ACRC32 in
+  a run that may write registers. The router's event log was read on Dec 6:
+  it records no beacon events and is incomplete for client logins, so it
+  cannot decide (Dec 5-6 section). The scripts
   are in `~/wedge-captures/20261206-0908-inbox/scripts/` for the next dip
   inside a capture.
 - **The mechanism of the wrong reads** (Dec 1, daily run section): two
@@ -1685,7 +1717,9 @@ rewrites RCR at each scan); the router's event log.
   healthy session; after 24 h its log gives the healthy range before
   any automatic repair is considered.
 - **Router log** for each onset (all three APs), since the stick's own
-  onset evidence was lost on Nov 28.
+  onset evidence was lost on Nov 28. *[Dec 6: an export of ten days shows
+  the log incomplete — 4 of the stick's 10 logins and 2 of its 8 sign-offs,
+  Nov 29 to Dec 2 (one review); the repeaters do not log to it.]*
 - **On the next real wedge** (playbook in `agent/BACKLOG.md`, item 1,
   revised Dec 2): evidence first; read 0x0824 — if it is not 0x80390004,
   write that value back (`tools/regwrite.py`, n=1) and ask NetworkManager
