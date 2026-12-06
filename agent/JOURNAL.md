@@ -729,3 +729,88 @@ The run continues after this entry (experiments after 16:00, see part 2).
   eth0 up.
 - No push.
 - Next: STATE "Next run".
+
+## 2026-12-06 09:00 — daily run (GLM 5.4), soak mode: short check
+- Reason daily. No inbox items (three images of Dec 6 in the Claude web
+  folder belong to other conversations). Nothing was changed on the Pi: no
+  write, no reload, no tool.
+- Pi at 08:33: up 22 days; wifi-calmond, usbmon-wifi, smartlights,
+  wifi-regwatch and wifi-modeag-log active, the timers wifi-watchdog,
+  usbmon-rotate and wifi-regdump waiting; no failed unit, no wedge-* unit;
+  no journal entry of priority warning or higher since Dec 5 08:30. The
+  driver file is the control build (sha256 08be3112…).
+- Link since the last run (Dec 5 08:57), from the Pi's own logs:
+  - journal (6,456 lines): no disconnect, no rtl8xxxu line, no kernel
+    line, no reload; 24 group rekeying; 3 CTRL-EVENT-BEACON-LOSS (below).
+    Watchdog: no line other than start/finish.
+  - health.log, 2,886 samples of 30 s (Dec 5 08:30 to Dec 6 08:33): no
+    sample without association, none with a tx failure, 1 with the signal
+    below -70 dBm; beacon/s median 8.9 by day (n=1,680, p10 8.5), 9.0 at
+    night (n=1,206, p10 8.6). `tools/healthstats.py` was not run.
+- **A third dip of the beacon rate, Dec 5 23:57:35 to Dec 6 00:08:35**
+  (observed, n=3 dips since Dec 4; cause not known; README section 3 of
+  the Dec 6 capture directory): 23 samples at 4.0-7.4 beacons/s (16 at
+  4.0-6.0 until 00:05:05), 9.0 before, 7.5-8.7 until 00:12:35, 9.0 from
+  00:13:05; signal -40 dBm on every sample; the beacon-loss counter
+  5 -> 8, CTRL-EVENT-BEACON-LOSS at 23:58:05, 23:59:28 and 00:04:21; no
+  disconnect, no reload. 4.0 is the lowest rate seen on the control build
+  (before: 5.1 on Dec 4, 5.2 on Dec 2 evening). 0x0884, 0x0E08 and bits
+  12-19 of RF 0x18 unchanged through it.
+- **The first dip inside a capture** (`usbmon-wifi.log.7.gz`, 23:45 to
+  01:00, kept in the Dec 6 capture directory):
+  - `tools/readbacks.py`: 0 wrong reads in the file (536 config() calls);
+    no NOTE or EVENT line; the driver's reads of 0x0820, 0x08B8 and 0x0824:
+    none with a flight of 400 us or more.
+  - Per wall-clock minute (helper `scripts/window.py`; the file's first
+    line taken as 23:45:12 from the journal of usbmon-rotate, checked with
+    the logger's reads of 0x01C4 at :01 and :31): no callback with a status
+    other than 0 from 23:51 to 00:14; 389-395 register reads of other
+    addresses, 28-29 writes and the logger's two reads per minute, as
+    before and after the dip; the burst that comes every five minutes (27
+    reads of 0x0800, 1,035-1,059 writes) as always.
+  - Received frames: bulk IN 1,257-1,411 callbacks per minute and 382-403
+    KiB before (23:52-23:56), 1,006-1,260 and 273-357 KiB in the dip
+    (23:59-00:07), 1,239-1,345 and 365-397 KiB after (00:09-00:12). In
+    ten-second steps the volume falls between 23:57:20 and 23:57:30 (51-90
+    KiB in the nine steps before, 35-41 KiB in the four steps after). The
+    burst of the minute 23:58 began at 23:58:30, about a minute after the
+    onset.
+  - So on the USB side only the received volume dropped. Which side is
+    responsible is open.
+- Noted, not a finding (README section 5): two of the three dips fall into
+  a cluster of the smartlights service's flash calls (Dec 4 17:23-17:33,
+  Dec 5 23:32-23:57; the last call ended 34-64 s and 10-21 s before the
+  onset), the third has no call within 16 minutes before, and nine other
+  clusters of Dec 5 passed without a dip. No mechanism known; not reviewed.
+- Markers since the last line checked (sample 429,140): 564 lines to Dec 6
+  08:27:36 (sample 515,223), all with 0x0884 = 0x000004D5 and 0x0E08 =
+  0x0390282A; the rate is as before (23.7 lines an hour, 0x0608). modeag.log:
+  135 new lines (96 hb, 20 rotated, 20 change from the line of 08:32:19
+  on), all 0x0740B, Connected, channel 11. wifi-regwrite.log unchanged
+  since Dec 2 16:51: 88 h without a write, a reload or a wedge.
+- Readbacks of the night: fetched at 08:33 (Dec 5 22:30 to Dec 6 08:30,
+  10.0 h). `tools/readbacks.py --carry` (.8 to .1): 428,437 control
+  transactions; 4,348 config() calls, 31 with the H2C code inside; **0
+  wrong reads**; 5 RF readbacks differing in the channel only (lost
+  lines); 4 reads of 0x0824 after a cut HSPI sequence; 1,327 transfers
+  longer than 2 ms (callback line lost: not judged). No NOTE or EVENT
+  line in the output.
+- **Push**: the dips recurred, as STATE "Next run" planned, so the
+  router's event log was requested (WAITING.md); the router keeps about
+  nine days.
+- Mistakes: about 57 tool calls for a short check (20-30 were the aim).
+  `ssh -o ...` three times (refused; known); the fetch extracted twice
+  (the second copy, `var/`, is still in the capture directory: 150 MB, rm
+  is refused); `grep -c "group rekeying"` gave 0 because the journal says
+  "Group rekeying" (recounted with -i: 24); an awk over markers.log
+  compared the date field instead of the sample number; `check2.py` run
+  in its mode "flights" instead of "flights-urb" once.
+- Evidence: `~/wedge-captures/20261206-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:41 (from the Pi): associated on channel 11, 8.8-9.3
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two passes agree), 0x0800, 0x0900, 0x086C and 0x0838 as on
+  Dec 4 and Dec 5; the five services active, the three timers waiting, no
+  failed unit, no wedge-* unit; eth0 up.
+- Next: STATE "Next run".

@@ -29,6 +29,17 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
 - Item 13: 8.3-8.5 beacons/s on channel 6 with the control build, 9.0/s
   since the AP's switch back to channel 11 (Dec 3 20:23; n=1,326 samples
   over 11.1 h).
+- **Three dips of the beacon rate since Dec 4** (cause not known; journals
+  Dec 5 and Dec 6). The third (Dec 5 23:57:35 to Dec 6 00:08:35, 4.0-7.4
+  beacons/s, three beacon losses) is the first inside a capture:
+  `~/wedge-captures/20261206-0830-daily/` (README section 3; file
+  `pi/var/log/usbmon-wifi.log.7.gz`, 23:45 to 01:00): 0 wrong reads, no
+  callback with an error status, register traffic unchanged, only fewer
+  frames arriving (bulk IN 1,006-1,260 callbacks per minute against
+  1,257-1,411 before). The router's event log was requested on Dec 6
+  (WAITING.md). Dec 16: list the dips (onset, length, lowest rate, beacon
+  losses) with the exposure; which side loses the beacons stays open until
+  the router log or the sniffer of item 7 says something.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
