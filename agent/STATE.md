@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-06 13:55 (end of the inbox run of 12:32)
+Updated: 2026-12-07 09:05 (end of the daily run of 08:30; end-of-run check 08:48)
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -15,8 +15,8 @@ Updated: 2026-12-06 13:55 (end of the inbox run of 12:32)
 
 ## Stick
 - Healthy since 16:51:37 on Dec 2 (after the wedge of 16:25:20 was undone
-  with one write): **93 h without a wedge, a reload or a disconnect** at
-  the end of the Dec 6 inbox run of 12:32. **The driver is the control build**:
+  with one write): **112 h without a wedge, a reload or a disconnect** at
+  the end of the Dec 7 daily run (08:48). **The driver is the control build**:
   rtl8xxxu with `usb_buf ____cacheline_aligned` (the register buffer on a
   cache line of its own), loaded 17:14:40; installed as
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112….
@@ -25,29 +25,35 @@ Updated: 2026-12-06 13:55 (end of the inbox run of 12:32)
   4d043f27…); `restore_stock.sh` puts it back, `install_patched.sh` the
   control build. It survives a reboot. `~/doorcam/pi/rtl8xxxu-build.sh`
   (homesever) would overwrite it with the unmodified build.
-- End-of-run check Dec 6 13:42 (from the Pi): associated on channel 11,
-  8.9-9.2 beacons/s, pings through wlan0 ok, smartlights HTTP 200,
-  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RCR
-  (0x0608) = 0x700060CE, RF 0x18 = 0x0740B (two passes agree);
-  wifi-calmond, usbmon-wifi, smartlights, wifi-regwatch, wifi-modeag-log
-  and the three timers active; no failed unit, no wedge-* unit; eth0 up.
-  The inbox run of 12:32 made 15 register writes (all to bits 28-31 of
+- End-of-run check Dec 7 08:48 (from the Pi): associated on channel 11,
+  8.3-8.9 beacons/s, pings through wlan0 4/4, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83,
+  0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 = 0x80390004,
+  RF 0x18 = 0x0740B (two passes agree), as on Dec 4-6 (RCR was not read
+  on Dec 7); wifi-calmond, usbmon-wifi, smartlights, wifi-regwatch,
+  wifi-modeag-log and the three timers active; no failed unit, no
+  wedge-* unit; eth0 up. The daily run of Dec 7 made no change on the
+  Pi (no write, no reload, no tool, no unit). Before it, the inbox run
+  of 12:32 on Dec 6 made 15 register writes (all to bits 28-31 of
   0x0664, the type selector of a statistics register; back to 0 at
-  13:12:57) and left no unit behind.
+  13:12:57).
 - Last register write: Dec 6 13:12:57 (0x0664 selector set back to 0).
   Before those 15: Dec 2 16:51:36. Last reload: Dec 2 17:14.
 - The long test so far (all on the control build; journals Dec 4, Dec 5,
-  Dec 6): wrong reads counted by `tools/readbacks.py`: 0 in 225 load-minutes
-  (Dec 2), 0 in 10.0 h of normal operation (Dec 3 21:30 to Dec 4 07:30:
-  4,281 channel changes, 34 with the H2C code inside), 0 in 10.0 h (Dec 4
-  22:30 to Dec 5 08:30: 4,178, 28) and 0 in 10.0 h (Dec 5 22:30 to Dec 6
-  08:30: 4,348, 31). 0x0884 and 0x0E08 unchanged in 313,858 one-second
-  samples (Dec 2 17:14:45 to Dec 6 08:27:36); bits 12-19 of RF 0x18 = 0x07
-  in every logged line (496).
+  Dec 6, Dec 7): wrong reads counted by `tools/readbacks.py`: 0 in 225
+  load-minutes (Dec 2), 0 in 10.0 h of normal operation (Dec 3 21:30 to
+  Dec 4 07:30: 4,281 channel changes, 34 with the H2C code inside), 0 in
+  10.0 h (Dec 4 22:30 to Dec 5 08:30: 4,178, 28), 0 in 10.0 h (Dec 5
+  22:30 to Dec 6 08:30: 4,348, 31) and 0 in 10.0 h (Dec 6 22:30 to Dec 7
+  08:30: 4,326, 27). 0x0884 and 0x0E08 unchanged in 400,471 one-second
+  samples (Dec 2 17:14:45 to Dec 7 08:31:40); bits 12-19 of RF 0x18 = 0x07
+  in every logged line (632).
 - Beacon rate (logger): 8.3-8.5/s on channel 6 on the control build,
   9.0/s since the AP switched back to channel 11 (Dec 3 20:23:18,
   journal; n=1,326 samples over 11.1 h; median 9.0/s from Dec 4 08:30,
-  n=5,782; 8.9 from Dec 5 08:30 to 22:30). Three dips: see Open threads.
+  n=5,782; 8.9 from Dec 5 08:30 to 22:30; 8.9 on Dec 6 by day, n=1,680,
+  p10 8.6; 9.0 in the night of Dec 6-7, n=1,200, p10 8.7). Five dips: see
+  Open threads.
 
 ## What Dec 2 showed (details: wedge.md "Dec 2, daily run"; three reviews)
 - 17 wrong reads by the driver, Nov 6 to Dec 2. Each word is the content
@@ -130,12 +136,16 @@ Reads are fine. Register writes only with the tools (log to
    output against the raw lines (`scripts/check2.py flights-urb c23ebb00
    0820,08b8,0824` in the Dec 4 capture directory lists the driver's long
    reads); `markers.log` since sample 515,223 and `modeag.log` since
-   Dec 6 08:30:24 (neither line was moved by the two inbox runs of Dec 6;
-   the writes of the second went to 0x0664, which the watcher does not
-   log); health.log by period and every change of the
+   Dec 7 08:31:38 (the daily run of Dec 7 made no change on the Pi);
+   health.log by period and every change of the
    beacon-loss counter (`check3.py bloss`); the journal for disconnects,
    beacon loss and watchdog lines (`grep -i`: the journal says "Group
-   rekeying"). If a dip lies inside the night's capture (22:30 to 08:30):
+   rekeying"; unit lines read "Starting usbmon-rotate.service"). Helpers
+   of Dec 7 in `~/wedge-captures/20261207-0830-daily/scripts/`:
+   `pihealth.sh` (one call: `ssh doorpi 'sudo -n sh -s' < scripts/pihealth.sh`
+   gives services, timers, driver file, link, warnings),
+   `journalcheck.py FILE`, `healthperiods.py FILE "YYYY-MM-DD HH:MM"`,
+   `reg001d.py`. If a dip lies inside the night's capture (22:30 to 08:30):
    run `window.py` on that file and compare with Dec 5 (README of the
    Dec 6 capture directory, section 3). End-of-run check: `ssh doorpi
    'sudo -n sh -s' < tools/linkcheck.sh` into a file. Push only for a
@@ -281,9 +291,33 @@ Reads are fine. Register writes only with the tools (log to
   kernel update, or run `restore_stock.sh` first.
 
 ## Open threads
-- **Four dips of the beacon rate since Dec 4, cause not known**
-  (observed, n=4; journals Dec 5, Dec 6 (both runs); wedge.md "Dec 5-6";
+- **Five dips of the beacon rate since Dec 4, cause not known**
+  (observed, n=5; journals Dec 5, Dec 6 (both runs), Dec 7; wedge.md
+  "Dec 5-6" holds the first four, reviewed;
   `~/wedge-captures/20261206-0908-inbox/README.txt`):
+  **The fifth (journal Dec 7; not reviewed, not in wedge.md): Dec 6
+  23:00:06 to 23:06:36, 13 samples at 4.4-7.9 beacons/s in two parts
+  (five at 4.4-6.3, then seven at 4.8-7.1), three beacon losses, signal
+  as before, no disconnect, no reload, no wrong read, 0x0884, 0x0E08 and
+  RF 0x18 unchanged.** In capture file .8
+  (`~/wedge-captures/20261207-0830-daily/README.txt`, section 3): no
+  callback with a status other than 0, register traffic per minute as
+  before; the received volume did not follow the beacon rate in the
+  first part (437 KiB in the minute 23:01, the most before 23:07;
+  407-421 before; n=1, not read frame by frame). Not near a slot of the
+  two 8-hourly clients. By `erarule.py` (Dec 7; not reviewed): era E4
+  (Dec 3 20:23 to Dec 7 08:36, 10,106 healthy samples) has 8 episodes
+  of two or more samples by rule L (the fifth dip is two of them) and 7
+  by rule A (the fifth dip is one, 12 samples; the other new one is
+  Dec 6 18:22:06, two samples at 7.4 and 7.2); era E1 has none.
+  **Hypothesis only (journal Dec 7; not reviewed): register 0x001D**
+  (byte 1 of REG_RSV_CTRL, bit 4 unnamed) left 0x21 in three excursions
+  of 8-165 s since Dec 3 20:23; one began 13 s before the first low
+  sample of the episode of Dec 6 18:22:06, one 2.2-2.7 min before the
+  fifth dip, one has nothing around it; the other five episodes of
+  rule A have none. On the night of Dec 3 eleven excursions of 29 s to
+  44 min lay in an era (E3) with one episode in 1.13 days. Control:
+  BACKLOG, soak note of Dec 7. The first four:
   Dec 4 17:30:34-17:36:04 at 6.6-8.3 beacons/s, no beacon loss counted,
   one gateway ping lost; Dec 4 21:24:34-21:32:34 at 5.1-6.7 with five
   CTRL-EVENT-BEACON-LOSS; Dec 5 23:57:35-00:08:35 at 4.0-7.4 (16 samples

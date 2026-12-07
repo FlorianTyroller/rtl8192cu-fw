@@ -1013,3 +1013,113 @@ The run continues after this entry (experiments after 16:00, see part 2).
   file the control build; journal since 12:30: no warning, no disconnect,
   no kernel line, no beacon loss.
 - Next: STATE "Next run".
+
+## 2026-12-07 09:05 — daily run (GLM 5.4), soak mode: short check
+- Reason daily. No inbox item since the router's event log (the newest
+  files in the inboxes are of Dec 6 00:12 and 12:32, both read).
+  Nothing was changed on the Pi: no write, no reload, no tool, no unit.
+- Pi at 08:39: up 23 days; system "running"; wifi-calmond, usbmon-wifi,
+  smartlights, wifi-regwatch and wifi-modeag-log active (since Nov 29,
+  Nov 13, Nov 13, Nov 30 and Dec 1); the timers wifi-watchdog,
+  usbmon-rotate and wifi-regdump waiting; no failed unit, no wedge-*
+  unit; eth0 up; the driver file is the control build (sha256
+  08be3112…); no journal entry of priority warning or higher since
+  Dec 6 13:40; wifi-regwrite.log unchanged since Dec 6 13:12:57. 112 h
+  without a wedge, a reload or a disconnect.
+- Link since the last daily check (Dec 6 08:30), from the Pi's own logs:
+  - journal (8,207 lines to Dec 7 08:40): 0 disconnect, 0 rtl8xxxu line,
+    0 kernel line, 25 group rekeying, 3 CTRL-EVENT-BEACON-LOSS (all in
+    the dip below). Watchdog: 1,150 runs with unit lines only.
+  - health.log (Dec 6 08:30 to Dec 7 08:36, 2,894 samples): none
+    missing, none without association, none with a tx failure. beacon/s
+    median 8.9 on Dec 6 by day (n=1,680, p10 8.6, min 7.2) and 9.0 in
+    the night (n=1,200, p10 8.7, min 4.4). Three samples with a signal
+    below -70 dBm on Dec 6: 02:53:35 (-102 at 9.1/s), 18:24:36 (-96 at
+    7.7/s), 20:36:36 (-88 at 8.8/s). tools/healthstats.py not run.
+  - markers.log since sample 515,223: 572 lines to Dec 7 08:31:40
+    (sample 601,836), all with 0x0884 = 0x000004D5 and 0x0E08 =
+    0x0390282A; 23.8 lines an hour as before. modeag.log since Dec 6
+    08:30:24: 136 lines, all MODE_AG = 0x0740B, Connected, channel 11.
+  - Readbacks of the night (fetched 08:33, Dec 6 22:30 to Dec 7 08:30,
+    10.0 h). `tools/readbacks.py --carry` (.8 to .1): 428,306 control
+    transactions; 4,326 config() calls, 27 with the H2C code inside;
+    **0 wrong reads**; 3 RF readbacks differing in the channel only
+    (lost lines); 0 reads of 0x0824 after a cut HSPI sequence; 1,399
+    transfers longer than 2 ms (callback line lost: not judged). No
+    NOTE or EVENT line. Not looked into: 4,643 "overlapping control
+    transfers" in file .6 (Dec 7 02:15-03:30) against 23-77 in the
+    other seven files (Dec 4: 1,468 in its file .8); no wrong read in
+    either.
+- **A fifth dip of the beacon rate, Dec 6 23:00:06 to 23:06:36**
+  (observed, n=5 since Dec 4; cause not known; README section 3): 13
+  samples below 8.0/s at 4.4-7.9 in two parts - five at 4.4-6.3 (to
+  23:02:06), 7.9 and 8.0, seven at 4.8-7.1 (23:03:36 to 23:06:36) -;
+  8.2 from 23:07:06, 9.0 first at 23:13:36. The onset lies between
+  22:59:36 (8.6) and 23:00:06 (6.3). Beacon-loss counter 8 -> 11;
+  CTRL-EVENT-BEACON-LOSS at 23:01:28, 23:01:48, 23:05:27. Signal -44 and
+  -48 dBm alternating, as before. No disconnect, no reload, no wrong
+  read; 0x0884, 0x0E08 and bits 12-19 of RF 0x18 unchanged.
+  - The two 8-hourly clients (STATE "Next run" 2a): the nearest slots by
+    the anchors of Dec 6 are client A at 20:30 and client B at 00:16,
+    2.5 h before and 1.25 h after the onset. No.
+  - Counted by `erarule.py` (wedge samples left out; not reviewed): era
+    E4 (channel 11, control build, Dec 3 20:23 to Dec 7 08:36; 10,106
+    healthy samples, 3.51 days) has 8 episodes of two or more samples
+    by rule L (this dip is two of them: 23:00:06 and 23:04:06) and 7 by
+    rule A, below 7.5/s (this dip is one of 12 samples; one more is new:
+    Dec 6 18:22:06, two samples at 7.4 and 7.2). Era E1 has none by
+    either rule. dipscan.py (with the clients' sessions) was not run.
+  - In the capture (file .8, 22:30 to 23:45; `window.py capture`,
+    out/window-2300.txt): no callback with a status other than 0 from
+    22:56 to 23:11; per minute 392-396 register reads of other
+    addresses, 28-33 writes, the logger's two reads, and the five-minute
+    burst (27 reads of 0x0800, 1,058-1,059 writes) at 22:56, 23:01 and
+    23:06, as before. Bulk IN: 407-421 KiB per minute before
+    (22:57-22:59), then 359, 437, 411, 391, 344, 339 KiB from 23:00 to
+    23:05, 431-475 KiB after (23:07-23:10). **Unlike the third dip
+    (Dec 5: 273-357 KiB against 382-403), the received volume did not
+    follow the beacon rate in the first part**: the minute 23:01
+    (4.4-6.2 beacons/s in its three health samples) has the most before
+    23:07 (n=1; not read frame by frame: STATE "Next run" 4).
+- **0x001D left 0x21 three times since Dec 3 20:23** (observed with
+  `scripts/reg001d.py`; hypothesis only, not reviewed): 0x001D is byte 1
+  of REG_RSV_CTRL (0x001C, kernelsrc/rtl8xxxu_regs.h:72); bit 4 is
+  unnamed there (wedge.md: not a wedge marker; what it reflects is
+  unknown). The watcher's log has 104 excursions since Nov 30; three
+  since Dec 3 20:23:
+  - Dec 4 14:18:30, at most 8 s: rate 8.5-9.4 in the 17 samples around
+    it, no episode.
+  - Dec 6 18:21:53, at most 165 s: the episode of rule A began 13 s
+    later (18:22:06); rate 7.2-8.0 in six of the seven samples from
+    18:21:36 to 18:24:36; signal readings of -26 dBm at 18:23:36 and
+    -96 at 18:24:36.
+  - Dec 6 22:57:26, at most 133 s: the fifth dip began 2.2-2.7 min
+    after it.
+  So two of the three excursions lie at an episode, and two of the seven
+  episodes of rule A have one; five have none. Against it: eleven
+  excursions of 29 s to 44 min on the night of Dec 3 (02:27-07:28,
+  channel 6, era E3), which has one episode in 1.13 days by either rule
+  (where it lies was not looked up). Nothing is read into this; the
+  control is in BACKLOG (soak note of Dec 7).
+- check3.py prints a median of 53 samples between the watcher's new
+  lines (6 the day before): the ordering of 571 gaps (291 of at most 250
+  samples, 281 above), not a new pattern (285 short gaps against 282).
+- **No push**: no wrong read, no wedge, no broken service (a dip is not
+  a push reason in soak mode).
+- Mistakes: about 57 tool calls for a short check (20-30 were the aim;
+  cap 60): the dip inside the capture and the 0x001D lines were followed
+  up. An awk printed every watcher line with 0x001D other than 0x21
+  (590 KB: the reload era) instead of a summary; the first reg001d.py
+  kept the "=" in the value and found one run; one awk compared the
+  signal field as a string and found nothing; the journal was fetched
+  twice (13:40, then 08:30); two grep patterns for unit lines were
+  wrong (the journal says "Starting usbmon-rotate.service").
+- Evidence: `~/wedge-captures/20261207-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:48 (from the Pi): associated on channel 11, 8.3-8.9
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83, 0x0900 = 0,
+  0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two passes agree), as on Dec 4-6 (RCR not read today);
+  services and timers as at 08:39; nothing was changed on the Pi after.
+- Next: STATE "Next run".

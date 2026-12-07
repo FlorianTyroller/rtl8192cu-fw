@@ -61,6 +61,24 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   journal's first dip began there), Dec 4 23:19 and Dec 5 09:56, which no
   daily run listed - and none in 3.07 healthy days on channel 11 with the
   unmodified driver before Dec 2. Item 13 (d)-(f) has the rest.
+- **Dec 7, daily run** (nothing reviewed; journal Dec 7;
+  `~/wedge-captures/20261207-0830-daily/README.txt`): a fifth dip, Dec 6
+  23:00:06 to 23:06:36 (4.4-7.9 beacons/s, three beacon losses, in
+  capture file .8): no wrong read, no callback with an error status; the
+  received volume did not follow the beacon rate in its first part (437
+  KiB in the minute 23:01, the most before 23:07; n=1; not read frame by
+  frame). **Control to run when a run may (after Dec 16, or in an inbox
+  run): register 0x001D** (byte 1 of REG_RSV_CTRL; bit 4 unnamed) left
+  0x21 in three excursions of 8-165 s since Dec 3 20:23 (Dec 4 14:18:30;
+  Dec 6 18:21:53; Dec 6 22:57:26, 2.2-2.7 min before the fifth dip).
+  Compare every excursion of markers.log (104 since Nov 30;
+  `scripts/reg001d.py` there) with the beacon rate before, inside and
+  after it, and with as many random times. Result that would disprove an
+  association: low rates inside excursions as often as in random windows.
+  The eleven excursions of 29 s to 44 min on the night of Dec 3 are the
+  first control. Also open from that run: readbacks.py counts 4,643
+  "overlapping control transfers" in file .6 (Dec 7 02:15-03:30); Dec
+  4's file .8 had 1,468.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
