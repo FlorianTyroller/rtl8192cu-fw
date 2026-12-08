@@ -1124,7 +1124,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   services and timers as at 08:39; nothing was changed on the Pi after.
 - Next: STATE "Next run".
 
-## 2026-12-08 09:30 — daily run (GLM 5.4), soak mode: short check
+## 2026-12-08 09:15 — daily run (GLM 5.4), soak mode: short check
 - Reason daily. No inbox item since the router's event log (the newest
   files in the inboxes are of Dec 6, both read). Nothing was changed on
   the Pi: no write, no reload, no tool, no unit, no package (dpkg.log

@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-08 09:30 (end of the daily run of 08:30; end-of-run check 08:49)
+Updated: 2026-12-08 09:15 (end of the daily run of 08:30; end-of-run check 08:49)
 
 ## Latest check: daily run of Dec 8 (soak mode; nothing changed on the Pi)
 "Stick" below still carries the numbers of Dec 7 where they are dated;
