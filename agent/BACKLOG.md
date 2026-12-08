@@ -79,6 +79,27 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   first control. Also open from that run: readbacks.py counts 4,643
   "overlapping control transfers" in file .6 (Dec 7 02:15-03:30); Dec
   4's file .8 had 1,468.
+- **Dec 8, daily run** (nothing reviewed; journal Dec 8;
+  `~/wedge-captures/20261208-0830-daily/README.txt`): no new episode by
+  rule L; one of two samples by rule A (Dec 7 21:24:37, 7.2 and 6.9/s),
+  not near the 8-hourly clients. **0x001D has read 0x31 since Dec 7
+  13:06:52** (after one excursion of at most 33 min from 12:27:31; five
+  excursions since Dec 3 20:23 now); byte 0x1E (unnamed) 0xCE since the
+  dump of 12:27. The beacon rate's median fell in steps that day (9.0 to
+  8.7-8.8 from 10:00, two hours before the first excursion; 8.4 from
+  20:00; 8.6 at night), with as many samples below 7.5/s as the day
+  before (16 in the equal window of 19.5 h). The control of the Dec 7
+  note stands. For Dec 16: list each night's median next to its rule-A
+  count, since an absolute line sees more of an 8.6/s baseline than of a
+  9.0/s one.
+  The "overlapping control transfers" of readbacks.py are missing
+  callback lines in the capture, not transfers in flight: in file .7 of
+  Dec 8 (38,522) the transfer "in flight" was 25 min old at the median
+  and 52 min at most (`scripts/overlaps.py` there); the overlapping
+  submits are the register watcher's six control-IN reads a second and
+  the usual traffic, and the tool's own lost-line count does not see
+  them. Nothing to do in a daily run; for item 12: a lost-line count
+  that sees these.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both

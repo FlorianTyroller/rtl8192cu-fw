@@ -1,6 +1,41 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-07 09:05 (end of the daily run of 08:30; end-of-run check 08:48)
+Updated: 2026-12-08 09:30 (end of the daily run of 08:30; end-of-run check 08:49)
+
+## Latest check: daily run of Dec 8 (soak mode; nothing changed on the Pi)
+"Stick" below still carries the numbers of Dec 7 where they are dated;
+these are the current ones.
+- 136 h without a wedge, a reload or a disconnect at 08:49. End-of-run
+  check 08:49:48 (from the Pi): associated on channel 11, 8.0-8.6
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83, 0x0900 = 0,
+  0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two passes agree), as on Dec 4-7. No package installed or
+  upgraded (dpkg.log and apt history on the Pi empty since Nov 1).
+- Long test, added: 0 wrong reads in 10.0 h (Dec 7 22:30 to Dec 8 08:30:
+  4,174 channel changes, 27 with the H2C code inside); five nights,
+  21,307 channel changes. 0x0884 and 0x0E08 unchanged in 486,858
+  one-second samples to Dec 8 08:31:56.
+- **0x001D has read 0x31 since Dec 7 13:06:52** (459 watcher lines to
+  Dec 8 08:31:56; before that 0x21 with three excursions of 8-165 s
+  since Dec 3 20:23, and one more of at most 33 min from Dec 7 12:27:31).
+  Byte 0x1E (unnamed in rtl8xxxu_regs.h) 0xCE since the dump of Dec 7
+  12:27 (0x3E in the 33 dumps before). Link up throughout. Hypothesis
+  only; Open threads has it.
+- **Beacon rate: median 8.7 on Dec 7 by day, 8.6 in the night of Dec 7-8**
+  (8.9-9.0 before; p10 8.3/8.2 against 8.6/8.7). The fall began about
+  10:00 on Dec 7, two hours before 0x001D moved; samples below 7.5/s not
+  more (16 in the equal window of 19.5 h against 16 the day before). No
+  new episode by rule L; one of two samples (7.2, 6.9/s) by rule A, Dec 7
+  21:24:37, not near the 8-hourly clients. Cause not known.
+- readbacks.py's "overlapping control transfers" (38,522 in file .7 of
+  Dec 8, 01:00-02:15; 4,643 in file .6 of Dec 7) are missing callback
+  lines in the capture, not transfers in flight
+  (`~/wedge-captures/20261208-0830-daily/README.txt`, section 7). Nothing
+  to follow up in a daily run.
+- Refused on Dec 8: one chain of three `zcat … | grep -c …` with an echo
+  label (not separated which part). No push (no wrong read, no wedge, no
+  broken service). About 55 tool calls.
 
 ## Run policy (user decision 2026-12-02)
 - Until 2026-12-16: SOAK MODE. The patched driver (control build) stays
@@ -135,13 +170,16 @@ Reads are fine. Register writes only with the tools (log to
    first (expect 0 wrong reads); read every NOTE and EVENT line of its
    output against the raw lines (`scripts/check2.py flights-urb c23ebb00
    0820,08b8,0824` in the Dec 4 capture directory lists the driver's long
-   reads); `markers.log` since sample 515,223 and `modeag.log` since
-   Dec 7 08:31:38 (the daily run of Dec 7 made no change on the Pi);
+   reads); `markers.log` since sample 688,223 and `modeag.log` since
+   Dec 8 08:31:54 (the daily run of Dec 8 made no change on the Pi);
    health.log by period and every change of the
    beacon-loss counter (`check3.py bloss`); the journal for disconnects,
    beacon loss and watchdog lines (`grep -i`: the journal says "Group
    rekeying"; unit lines read "Starting usbmon-rotate.service"). Helpers
-   of Dec 7 in `~/wedge-captures/20261207-0830-daily/scripts/`:
+   of Dec 8 (also `ratewindows.py FILE START [FROM TO ...]`: rate and
+   signal per hour and per clock window) in
+   `~/wedge-captures/20261208-0830-daily/scripts/`
+   (Dec 7's directory has the same four without it):
    `pihealth.sh` (one call: `ssh doorpi 'sudo -n sh -s' < scripts/pihealth.sh`
    gives services, timers, driver file, link, warnings),
    `journalcheck.py FILE`, `healthperiods.py FILE "YYYY-MM-DD HH:MM"`,
@@ -317,7 +355,17 @@ Reads are fine. Register writes only with the tools (log to
   fifth dip, one has nothing around it; the other five episodes of
   rule A have none. On the night of Dec 3 eleven excursions of 29 s to
   44 min lay in an era (E3) with one episode in 1.13 days. Control:
-  BACKLOG, soak note of Dec 7. The first four:
+  BACKLOG, soak note of Dec 7.
+  **Dec 8 (journal Dec 8; not reviewed): 0x001D = 0x31 on every watcher
+  line since Dec 7 13:06:52, after one excursion of at most 33 min from
+  12:27:31; byte 0x1E (unnamed) 0xCE since the dump of 12:27.** The link
+  stayed up and no episode lies at the two changes. In the equal clock
+  window of 19.5 h the beacon rate's median was 8.6 against 9.0 the day
+  before, with as many samples below 7.5/s (16), and the fall began two
+  hours before the first excursion: whether the two have to do with
+  each other is open. Next checks: is 0x001D still 0x31 (`check3.py
+  markers`), and where does the night's median lie (8.6 was the lowest
+  so far)? The first four:
   Dec 4 17:30:34-17:36:04 at 6.6-8.3 beacons/s, no beacon loss counted,
   one gateway ping lost; Dec 4 21:24:34-21:32:34 at 5.1-6.7 with five
   CTRL-EVENT-BEACON-LOSS; Dec 5 23:57:35-00:08:35 at 4.0-7.4 (16 samples

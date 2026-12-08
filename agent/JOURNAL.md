@@ -1123,3 +1123,125 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x0740B (two passes agree), as on Dec 4-6 (RCR not read today);
   services and timers as at 08:39; nothing was changed on the Pi after.
 - Next: STATE "Next run".
+
+## 2026-12-08 09:30 — daily run (GLM 5.4), soak mode: short check
+- Reason daily. No inbox item since the router's event log (the newest
+  files in the inboxes are of Dec 6, both read). Nothing was changed on
+  the Pi: no write, no reload, no tool, no unit, no package (dpkg.log
+  and apt history on the Pi are empty since Nov 1).
+- Pi at 08:39: up 24 days 18 h; system "running"; wifi-calmond,
+  usbmon-wifi, smartlights, wifi-regwatch and wifi-modeag-log active
+  (since Nov 29, Nov 13, Nov 13, Nov 30 and Dec 1); the timers
+  wifi-watchdog, usbmon-rotate and wifi-regdump waiting; no failed
+  unit, no wedge-* unit; eth0 up; the driver file is the control build
+  (sha256 08be3112…); no journal entry of priority warning or higher
+  since Dec 7 08:30; wifi-regwrite.log unchanged since Dec 6 13:12:57.
+  136 h without a wedge, a reload or a disconnect.
+- Link since the last daily check (Dec 7 08:30), from the Pi's own logs:
+  - journal (6,478 lines to Dec 8 08:39): 0 disconnect, 0
+    CTRL-EVENT-BEACON-LOSS, 0 rtl8xxxu line, 0 kernel line, 25 group
+    rekeying, 0 NetworkManager state change. Watchdog: 1,152 runs with
+    unit lines only.
+  - health.log: Dec 7 by day (n=1,680) and the night of Dec 7-8
+    (n=1,200): none missing, none without association, none with a tx
+    failure. beacon/s median 8.7 by day (p10 8.3, min 6.9) and 8.6 in
+    the night (p10 8.2, min 7.1), against 8.9 and 9.0 the day before.
+    One sample below -70 dBm (-106 in the hour from 05:00 on Dec 8).
+    The beacon-loss counter stayed at 11. 73 runs below 8.0/s since
+    Dec 7 08:30, of 1-3 samples each (38 samples at night), lowest
+    6.9/s.
+  - markers.log since sample 601,836: 569 lines to Dec 8 08:31:56
+    (sample 688,223), all with 0x0884 = 0x000004D5 and 0x0E08 =
+    0x0390282A, 0x06B8 = 0, 0x0522 = 0; 22-26 lines an hour; 0x001D in
+    472 lines 0x31 and in 97 lines 0x21 (below). modeag.log since Dec 7
+    08:31:38: 136 lines, bits 12-19 of RF 0x18 = 0x07 and link
+    Connected in all; 129 lines MODE_AG = 0x0740B, 7 lines 0x0740C
+    (ch=12, Dec 8 02:15:24 to 03:30:11): the logger keeps the value of
+    the write in which bits 12-19 last changed, or after a rotation the
+    first write it reads in the new file, until bits 12-19 change again
+    (tools/modeaglog.py:148-156); the first RF 0x18 write in the file
+    rotated at 02:15 was a scan's write for channel 12. Not a sign that
+    the register was on channel 12 (iw: channel 11; associated in every
+    sample). The same on Dec 2, 13:00-14:30 (six lines).
+  - Readbacks of the night (fetched 08:32, Dec 7 22:30 to Dec 8 08:30,
+    10.0 h). `tools/readbacks.py --carry` (.8 to .1): 427,495 control
+    transactions; 4,174 config() calls, 27 with the H2C code inside;
+    **0 wrong reads**; 2 RF readbacks differing in the channel only
+    (lost lines); 0 reads of 0x0824 after a cut HSPI sequence; 1,306
+    transfers longer than 2 ms (callback line lost: not judged). No
+    NOTE or EVENT line. The long test: five nights of 10.0 h, 21,307
+    channel changes, 0 wrong reads, and 225 load-minutes on Dec 2.
+- **The beacon rate's median fell in steps on Dec 7** (observed with
+  `scripts/ratewindows.py`; cause not known; not reviewed): per hour
+  9.0-9.1/s to 09:59, then 8.7-8.8 from 10:00 to 19:59 (p10 8.3-8.5),
+  8.4 from 20:00 to 23:59, 8.6-8.7 at night. Equal clock windows of
+  19.5 h (n=2,341 each): Dec 7 13:06 to Dec 8 08:37 median 8.6, p10
+  8.2, min 6.9, 70 samples below 8.0 and 16 below 7.5; the day before
+  9.0, 8.6, 4.4, 36 and 16; two days before 8.9, 8.6, 4.0, 43 and 26.
+  So the mild samples became more, the deep ones not. The signal's
+  common readings moved that day (-40 dBm through the night of Dec 6-7
+  and from 15:00 to 18:00; -48/-44 from 09:00 to 14:00; -34 from 19:00
+  to 23:00; -34/-36 at night; -40 again from 04:00; on Dec 6 -32/-34 to
+  14:00, then -44/-48). Not separated: the AP's side, the stick's
+  reception, the time.
+- **0x001D has read 0x31 since Dec 7 13:06:52** (observed with
+  `scripts/reg001d.py` and the three-hourly dumps; what it reflects is
+  not known; not reviewed): 21 -> 31 at Dec 7 12:27:31, back by 13:00:27
+  at the latest; 21 -> 31 at 13:06:52 and 0x31 on every watcher line
+  since (459 lines, 19 h 25 min). Before: 0x21 since Dec 3 20:23 except
+  three excursions of 8-165 s. Dumps (0x1D/0x1E): 21/3E in the 33 dumps
+  of Dec 3 09:27 to Dec 7 09:27, 21/CE at Dec 7 12:27, 31/CE in the six
+  dumps of Dec 7 15:27 to Dec 8 06:27 (on Dec 3: 21/CE, 31/3E, 31/CE).
+  Byte 0x1E has no name in rtl8xxxu_regs.h either; it changed (bit 7)
+  between the dumps of 09:27 and 12:27, the window in which the rate's
+  median fell first. The driver's source touches only bit 0 of 0x001D
+  (kernelsrc/rtl8xxxu_core.c:1930-1940). The read-only dump of 12:27
+  ended 22 s before the first excursion; the three earlier ones did not
+  begin after a dump. Rates at the two changes 7.7-9.0/s, no episode.
+  The dump of 15:27 differs from that of 12:27 in 23 lines, 18 of which
+  also differ in both other pairs compared that day; 0010 only across
+  the change. By the anchors of Dec 6 (extrapolated by three slots) the
+  first excursion began 3-4 min before client A's expected slot of Dec 7
+  (n=1, nothing read into it). The control planned in BACKLOG (soak
+  note of Dec 7) stands, with five excursions instead of three.
+- **Episodes by the fixed rules** (`erarule.py`; not reviewed): era E4
+  (Dec 3 20:23 to Dec 8 08:37, 12,987 healthy samples, 4.51 days): rule
+  L 8 episodes of two or more samples and 7 of three or more, as on
+  Dec 7 (none new); rule A 8 (7 on Dec 7), of which the new one is Dec 7
+  21:24:37, two samples at 7.2 and 6.9/s. Era E1: none by either rule.
+  The 8-hourly clients: the onset is 54 min after client A's expected
+  slot of about 20:31. No. dipscan.py with the sessions not run.
+- **"Overlapping control transfers" of readbacks.py are missing callback
+  lines in the capture** (observed with `scripts/overlaps.py`; not
+  reviewed): file .7 (Dec 8 01:00-02:15) 38,522 against 40-385 in the
+  other seven files (Dec 7's .6: 4,643; Dec 4's .8: 1,468). The
+  overlapping submits are control-IN reads of 0x0E08, 0x0884, 0x06B8,
+  0x0522, 0x0608 and 0x001D (3,120-3,400 each: the register watcher's
+  six reads a second), writes of 0x0824 (2,242) and reads of 0x01CC
+  (1,502). The transfer "in flight" was 1,525 s old at the median and
+  3,121 s at most, so its callback line is missing, not the transfer
+  still running (522 config() calls in the file, as in the others; the
+  link up). 58 of 75 minutes affected, 1 to 2,090 per minute. Which
+  lines are missing was not found (a tag submitted again before its
+  callback hides the lost line). The tool's own lost-line count is 0
+  for this file. 0 wrong reads. Nothing to do in a daily run.
+- **No push**: no wrong read, no wedge, no broken service.
+- Mistakes: about 55 tool calls for a short check (20-30 were the aim;
+  cap 60): the 0x001D change, the lower medians and the overlaps were
+  each followed up. The first README had four slips, found on re-reading
+  it against the outputs (overlap counts in the wrong order, one hourly
+  median row off by an hour, "no unit ran" wider than the list checked,
+  a dump-diff sentence stronger than three pairs allow). One chain with
+  zcat was refused. Three calls for one table of the dumps (wrong awk
+  fields; a directory name with a hyphen). The first overlaps.py failed
+  (wrap offset None). journalcheck.py's unit patterns remain wrong; the
+  counts come from grep.
+- Evidence: `~/wedge-captures/20261208-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:49:48 (from the Pi): associated on channel 11,
+  8.0-8.6 beacons/s, pings through wlan0 4/4, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83,
+  0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 =
+  0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-7;
+  services and timers as at 08:39; nothing was changed on the Pi after.
+- Next: STATE "Next run".
