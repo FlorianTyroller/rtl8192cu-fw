@@ -100,6 +100,17 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   the usual traffic, and the tool's own lost-line count does not see
   them. Nothing to do in a daily run; for item 12: a lost-line count
   that sees these.
+- **Dec 9, daily run** (nothing reviewed; journal Dec 9;
+  `~/wedge-captures/20261209-0830-daily/README.txt`): no new episode by
+  either rule. **One watcher line with 0x001D = 0x21 at Dec 8 10:05:36**,
+  between 0x31 lines 123 s before and 36 s after (otherwise 0x31 since
+  Dec 7 13:06:52); **byte 0x1E 0x3E again since the dump of Dec 8
+  12:27** (0xCE in the eight dumps of Dec 7 12:27 to Dec 8 09:27), so
+  both changed inside one three-hour window. Rates 8.4-9.0/s around the
+  line. The night's median 8.7 (8.6 the night before); in the equal
+  clock window of 19.5 h 27 samples below 8.0/s against 70. The control
+  of the Dec 7 note stands; add 0x1E from the dumps to it (by the
+  dumps' times only, three hours apart).
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both

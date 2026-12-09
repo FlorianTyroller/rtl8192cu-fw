@@ -1245,3 +1245,114 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-7;
   services and timers as at 08:39; nothing was changed on the Pi after.
 - Next: STATE "Next run".
+
+## 2026-12-09 08:53 — daily run (GLM 5.4), soak mode: short check
+- Reason daily. No inbox item since the router's event log (the newest
+  files in the inboxes are of Dec 6, both read). Nothing was changed on
+  the Pi: no write, no reload, no tool, no unit, no package (dpkg.log
+  and apt history on the Pi are empty since Nov 1).
+- Pi at 08:39: up 25 days 18 h; system "running"; wifi-calmond,
+  usbmon-wifi, smartlights, wifi-regwatch and wifi-modeag-log active
+  (since Nov 29, Nov 13, Nov 13, Nov 30 and Dec 1); the timers
+  wifi-watchdog, usbmon-rotate and wifi-regdump waiting; no failed
+  unit, no wedge-* unit; eth0 up; the driver file is the control build
+  (sha256 08be3112…); no journal entry of priority warning or higher
+  since Dec 8 08:30; wifi-regwrite.log unchanged since Dec 6 13:12:57.
+  160 h without a wedge, a reload or a disconnect.
+- Link since the last daily check (Dec 8 08:30), from the Pi's own logs:
+  - journal (6,329 lines to Dec 9 08:39): 0 disconnect, 0
+    CTRL-EVENT-BEACON-LOSS, 0 rtl8xxxu line, 0 kernel line, 25 group
+    rekeying, 0 NetworkManager line. Watchdog: 1,148 runs, unit lines
+    only; usbmon-rotate 97 runs, unit lines only. Other units started:
+    apt-daily three times; apt-daily-upgrade, dpkg-db-backup, logrotate,
+    man-db and systemd-tmpfiles-clean once each. The three lines with
+    "failed" are the sudo lines of the agent's own commands.
+  - health.log: Dec 8 by day (n=1,680) and the night of Dec 8-9
+    (n=1,200): none missing, none without association, none with a tx
+    failure. beacon/s median 8.7 by day (p10 8.3, min 7.0) and 8.7 in
+    the night (p10 8.4, min 7.3), against 8.7 and 8.6 the day before and
+    8.9 and 9.0 two days before. Four samples below -70 dBm by day
+    (-98 and -86 at 08:52 and 08:53, -90 at 15:04 and 15:32; their
+    rates 8.7, 8.2, 8.8 and 8.5). The beacon-loss counter stayed at 11.
+    42 runs of samples below 8.0/s since Dec 8 08:30, each of one sample
+    (28 by day, 14 at night), lowest 7.0/s; the day before 73 runs of
+    1-3 samples.
+  - markers.log since sample 688,223: 568 lines to Dec 9 08:32:13
+    (sample 774,610), all with 0x0884 = 0x000004D5 and 0x0E08 =
+    0x0390282A, 0x06B8 = 0, 0x0522 = 0; 22-26 lines an hour; 0x001D =
+    0x31 in 567 lines and 0x21 in one (below). 0x0884 and 0x0E08
+    unchanged in 86,387 further one-second samples (573,245 since Dec 2
+    17:14:45).
+  - modeag.log since Dec 8 08:31:54: 135 lines to Dec 9 08:32:09;
+    MODE_AG = 0x0740B, link Connected and ch=11 in all; 0 change lines.
+  - Readbacks of the night (fetched 08:32, Dec 8 22:30 to Dec 9 08:30,
+    10.0 h). `tools/readbacks.py --carry` (.8 to .1): 428,565 control
+    transactions; 4,289 config() calls, 35 with the H2C code inside;
+    **0 wrong reads**; 4 RF readbacks differing in the channel only
+    (lost lines); 2 reads of 0x0824 after a cut HSPI sequence; 1,371
+    transfers longer than 2 ms (callback line lost: not judged). No NOTE
+    or EVENT line. The long test: six nights of 10.0 h, 25,596 channel
+    changes, 0 wrong reads, and 225 load-minutes on Dec 2.
+- **0x001D read 0x21 in one watcher line, Dec 8 10:05:36** (observed
+  with `check3.py markers`; what the register reflects is not known;
+  not reviewed): 0x31 in the line 123 s before (10:03:33) and in the
+  line 36 s after (10:06:12), and in the other 565 lines since Dec 8
+  08:32; so it has read 0x31 since Dec 7 13:06:52 except for this line.
+  How many seconds it read 0x21 between the two neighbouring lines is
+  not in the log (the watcher writes a line only when a register
+  changes from the last written line; at most 159 s). Since Dec 3 20:23
+  the register has left the value it held six times: 0x21 -> 0x31 five
+  times and 0x31 -> 0x21 once, for this line. Three-hourly dumps (bytes
+  14 and 15 of the line `0010:`): 0x1D = 0x31 in the dumps of Dec 8
+  09:27 (38 min before the line) and 12:27, and by the counts of the 19
+  dumps of Dec 7 to Dec 9 in all 14 dumps of Dec 7 15:27 to Dec 9 06:27.
+  **Byte 0x1E (unnamed in rtl8xxxu_regs.h) reads 0x3E again since the
+  dump of Dec 8 12:27**: 0xCE in the eight dumps of Dec 7 12:27 to Dec
+  8 09:27, 0x3E in the 33 dumps before Dec 7 12:27 and in the seven
+  dumps of Dec 8 12:27 to Dec 9 06:27. So both bytes changed inside the
+  same three-hour window (the dumps of 09:27 and 12:27); the watcher
+  does not read 0x1E, so when it changed is not known. Hypothesis only
+  that the two have to do with each other. Rates 8.4-9.0/s and signal
+  -48/-44 dBm in the six health samples around the line (10:04:08 to
+  10:06:38); no episode by either rule; the link stayed up.
+- **Beacon rate** (`ratewindows.py`; observed; cause not known; not
+  reviewed): per hour 8.5 in the hours from 08:00 and 09:00 on Dec 8,
+  8.9 from 10:00, 8.8 from 11:00, 8.7 from 12:00 to 19:59, 8.6 from
+  20:00 to 21:59, 8.7-8.8 from 22:00 to 07:59, 8.6 in the hour from
+  08:00 on Dec 9 (75 samples). Equal clock windows of 19.5 h (n=2,342
+  each): Dec 8 13:06 to Dec 9 08:37 median 8.7, p10 8.4, min 7.0, 27
+  samples below 8.0 and 7 below 7.5; the window before 8.6, 8.2, 6.9,
+  70 and 16; two before 8.9, 8.6, 4.0, 43 and 26. So fewer mild samples
+  than the day before, and the median between that day's 8.6 and the
+  8.9-9.0 of Dec 6 and before. Signal: -48/-44 dBm from 10:00 to 12:59,
+  -40/-36 from 13:00 to 21:59, -34/-36 from 22:00 through the night,
+  -40 for most of the hour from 08:00 on Dec 8.
+- **Episodes by the fixed rules** (`erarule.py`; not reviewed): era E4
+  (Dec 3 20:23 to Dec 9 08:37, 15,867 healthy samples, 5.51 days): rule
+  L 8 episodes of two or more samples and 7 of three or more; rule A 8
+  and 6; the lists are those of Dec 8 (none new). Era E1: none by either
+  rule. The 8-hourly clients: no new episode, so nothing was compared.
+- **No push**: no wrong read, no wedge, no broken service.
+- Mistakes: about 57 tool calls for a short check (20-30 were the aim;
+  cap 60); the one 0x21 line and the dumps took four calls to read
+  right, and one Edit of STATE.md did not match (a dropped word at the
+  start of the passage). Two commands were refused by the permission mode (one chain of
+  mkdir, cp, sed and greps; `cp -r dir/. dir/` alone), and one with
+  `git -C` (known): so only pihealth.sh was written into today's
+  `scripts/` and the other helpers ran from the Dec 8 and Dec 6
+  directories. check3.py modeag takes the time with a "T" (first call
+  failed). A grep over 19 dumps with the file names cut off was read in
+  the wrong order and gave values that contradicted the journal of Dec
+  8; with the name in every line the values agree with it: have every
+  line of such a listing carry its own label. The fetch and the health
+  snapshot were first named 0840 and 0845; the Pi's journal says 08:32:38
+  for the fetch and the snapshot 08:39:12 (files renamed).
+- Evidence: `~/wedge-captures/20261209-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:43:27 (from the Pi): associated on channel 11,
+  8.2-8.5 beacons/s, pings through wlan0 4/4, smartlights HTTP 200,
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83,
+  0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 =
+  0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-8;
+  services and timers as at 08:39; nothing was changed on the Pi after.
+- Next: STATE "Next run".
