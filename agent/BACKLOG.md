@@ -111,6 +111,18 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   clock window of 19.5 h 27 samples below 8.0/s against 70. The control
   of the Dec 7 note stands; add 0x1E from the dumps to it (by the
   dumps' times only, three hours apart).
+- **Dec 10, daily run** (nothing reviewed; journal Dec 10;
+  `~/wedge-captures/20261210-0830-daily/README.txt`): **two new
+  episodes by rule A, none by rule L**: Dec 9 09:01:08 (two samples,
+  6.3 and 7.4/s) and Dec 9 21:08:09 (five samples below 7.5 inside a
+  run of eleven below 8.0/s, 7.1-7.9). No beacon loss, no disconnect,
+  no wrong read; 0x0884, 0x0E08, 0x001D and RF 0x18 unchanged; neither
+  lies in a capture; neither near a slot of the 8-hourly clients.
+  0x001D 0x31 in every watcher line of the day, byte 0x1E 0x3E in the
+  eight dumps; medians 8.8 by day and 8.9 at night (the equal clock
+  window: 8.9, 41 samples below 8.0/s against 27). The capture files
+  are not all 75 min long (.7 68.5 min, .6 81.3 min in the fetch; not
+  looked into; item 12). The control of the Dec 7 note stands.
 
 1. **Wedge run playbook** (when the hourly check starts `doorpi-agent@wedge`).
    With sudo, in this order. Evidence before any recovery. Dec 2: both
