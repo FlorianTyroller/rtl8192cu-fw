@@ -380,3 +380,26 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
    healthy days on channel 11 with the unmodified driver, five or six in
    2.51 days with the control build; the baseline loss per capture file is
    the same (about 7 %). Put before the review of the long test on Dec 16.
+   (g) **The single low samples lie on a grid** (Dec 11, daily run; one
+   review; journal Dec 11; `~/wedge-captures/20261211-0830-daily/`). Of
+   the 16 gaps between the 17 runs of samples below 8.0/s since Dec 10
+   08:30, 56.0 min five times, 86.5 min three times, 142.5 min five times
+   (Dec 9: 56.0 seven and 86.5 five of 41): not random; whether the source
+   is the link, the AP or the Pi cannot be concluded. In 13 of the 17 runs
+   the next sample is high (9.6-10.4/s). Not reviewed (n=5): all five low
+   samples inside the night's capture lie in a scan minute; the capture
+   holds 106 scan minutes in 600. Before the list of dips for Dec 16:
+   keep these single samples apart from the dips. Next, read-only, from
+   the archived captures (the daily capture directories of Dec 7 to Dec 11
+   hold one night each): for a low sample inside a capture, count the
+   AP's beacons that the stick delivered over USB in the sample's window
+   and in the one after (`window.py fine`, then the rx helpers of
+   `~/wedge-captures/20261206-0908-inbox/scripts/`). Result that would
+   disprove "counted late": the AP's beacons missing from USB in the low
+   window and not extra in the next. Result that would disprove "lost on
+   the air": every beacon of both windows on the USB wire. Then fold all
+   single low samples of era E4 (E1 as the control) on 56 and 86.5 min,
+   and read what schedules the five-minute scans. After Dec 16 (these
+   change the setup): log the time after the station read returns in
+   `wifi-calmond.py`; a second read-only sampler at another period; the
+   Pi's scheduled jobs against the grid; the sniffer of item 7.

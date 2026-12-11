@@ -1460,3 +1460,126 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-9;
   services and timers as at 08:39; nothing was changed on the Pi after.
 - Next: STATE "Next run".
+
+## 2026-12-11, daily run (GLM 5.4), soak mode: short check (08:30 to 09:01)
+- Reason daily. No inbox item since the router's event log of Dec 6 (the newest
+  files in the inboxes are of Dec 6, both read). Nothing was changed on the
+  Pi: no write, no reload, no tool, no unit, no package (dpkg.log and apt
+  history on the Pi are 0 bytes).
+- Pi at 08:38:42: up 27 days 18 h; system "running"; wifi-calmond, usbmon-wifi,
+  smartlights, wifi-regwatch and wifi-modeag-log active (since Nov 29, Nov 13,
+  Nov 13, Nov 30 and Dec 1); the timers wifi-watchdog, usbmon-rotate and
+  wifi-regdump waiting; no failed unit, no wedge-* unit; eth0 up; the driver
+  file is the control build (sha256 08be3112...); no journal entry of priority
+  warning or higher since Dec 10 08:30; wifi-regwrite.log unchanged since Dec 6
+  13:12:57. 207 h 55 min without a wedge, a reload or a disconnect.
+- Link since the last daily check (Dec 10 08:30), from the Pi's own logs:
+  - journal (6,344 lines to Dec 11 08:38): 0 disconnect, 0
+    CTRL-EVENT-BEACON-LOSS, 0 rtl8xxxu line, 0 kernel line, 25 group
+    rekeying, 0 NetworkManager state change. Watchdog: 1,134 runs, unit lines
+    only (all 3,402 of its lines are from systemd); usbmon-rotate 97 runs,
+    unit lines only. Other units started: apt-daily once; apt-daily-upgrade,
+    dpkg-db-backup, logrotate, man-db and systemd-tmpfiles-clean once each.
+  - health.log: Dec 10 by day (n=1,680) and the night of Dec 10-11 (n=1,200):
+    none missing, none without association, none with a tx failure. beacon/s
+    median 9.0 by day (p10 8.6, min 6.8) and 9.0 in the night (p10 8.7, min
+    7.5), against 8.8 and 8.9 the day before. One sample below -70 dBm at
+    night (-96 at 07:01:10, 8.3 beacons/s). The beacon-loss counter stayed at
+    11. 17 runs of samples below 8.0/s since Dec 10 08:30: 16 of one sample,
+    one of two (12:03:40 and 12:04:10, 7.7 and 7.2); 11 by day, 5 at night, 1
+    on Dec 11; lowest 6.8/s (12:57:10).
+  - markers.log since sample 860,998: 566 lines to Dec 11 08:32:49 (sample
+    947,387), all with 0x0884 = 0x000004D5 and 0x0E08 = 0x0390282A, 0x06B8 =
+    0, 0x0522 = 0 and 0x001D = 0x31; 22-24 lines an hour. 0x0884 and 0x0E08
+    unchanged in 86,389 further one-second samples (746,022 since Dec 2
+    17:14:45).
+  - modeag.log since Dec 10 08:32:41: 135 lines to Dec 11 08:33:03; MODE_AG =
+    0x0740B, link Connected and ch=11 in all; 0 lines with a changed value.
+  - Readbacks of the night (fetched 08:31, Dec 10 22:30 to Dec 11 08:30,
+    10.0 h). `tools/readbacks.py --carry` (.8 to .1): 428,037 control
+    transactions; 4,179 config() calls, 37 with the H2C code inside; **0
+    wrong reads**; 6 RF readbacks differing in the channel only (lost
+    lines); 1 read of 0x0824 after a cut HSPI sequence; 1,403 transfers
+    longer than 2 ms (callback line lost: not judged). No NOTE or EVENT
+    line. The file spans are all 74.9-75.0 min this night (not so the night
+    before; not looked into). The long test: eight nights of 10.0 h, 34,099
+    channel changes, 0 wrong reads, and 225 load-minutes on Dec 2.
+- **Episodes by the fixed rules** (`erarule.py`; not reviewed): era E4 (Dec 3
+  20:23 to Dec 11 08:35, 21,625 healthy samples, 7.51 days): rule L 96 low
+  samples, 8 episodes of two or more samples, 7 of three or more; rule A 131
+  samples below 7.5/s, 10 and 7; the lists are those of Dec 10, none new by
+  either rule. Era E1: none. The 8-hourly clients: no new episode, so nothing
+  was compared.
+- **0x001D and 0x1E**: 0x001D = 0x31 in all 566 watcher lines (no line with
+  0x21 since Dec 8 10:05:36); byte 0x1E (unnamed) 0x3E in the line `0010:` of
+  the eight dumps of Dec 10 09:27 to Dec 11 06:27 (23 dumps with 0x3E since
+  Dec 8 12:27).
+- **The single low samples lie on a grid (one review; cause not known).**
+  Found while reading the list of the 17 runs.
+  - (a) Gaps (review: claims 1 and 2 hold). Between the start times of the 17
+    runs since Dec 10 08:30 there are 16 gaps: 56.0 min five times, 86.5 min
+    three times and 142.5 min five times; 89.0, 53.5 and 24.5 min once each.
+    On Dec 9 (42 runs, 41 gaps): 56.0 min seven times and 86.5 min five times.
+    The reviewer adds: 142.5 = 56 + 86.5 and 89.0 + 53.5 = 142.5, so most run
+    starts lie on one grid made of those two intervals, and the grid carries
+    over from one day to the next (07:16:09 on Dec 10 + 86.5 min = 08:42:39,
+    1 s before Dec 10's first run at 08:42:40).
+  - (b) Claim 3 (review: holds that it is not random; the cause cannot be
+    told). Something periodic or scheduled lines up with the low samples;
+    whether the source is the link, the AP or the Pi itself cannot be
+    concluded. The detector rule applies.
+  - (c) The reviewer's reading of the same rows (not tested): in 13 of the 17
+    runs the sample after the low one is high (9.6-10.4 beacons/s) and the
+    shortfall and the surplus roughly cancel (about 45 beacons missing, about
+    42 extra), which fits beacons counted late better than beacons lost. Four
+    runs are not compensated (08:42:40, 12:03:40-12:04:10, 12:57:10,
+    08:21:40).
+  - (d) My fourth claim, "the packet rate did not fall with the beacon rate"
+    (rxpkt/s 23.3-29.2 in the 18 low samples, 25.4-31.4 in the 68
+    neighbouring samples): the reviewer finds the numbers right and the claim
+    **cannot tell** (means about 27.6 against 28.3; whether mac80211's "rx
+    packets" counts beacons could not be checked). Not used as a finding.
+  - (e) After the review, from the capture (observed, n=5; **not reviewed**):
+    the night's capture holds 106 scan minutes in 600 (26-27 reads of 0x0800
+    and 1,021-1,077 register writes in one minute; one every five minutes,
+    about one missing an hour; the "scan every five minutes" of Dec 6). All
+    five low samples inside the capture (00:49:40, 01:45:40, 03:12:10,
+    05:34:40, 07:57:10) lie in such a minute; if they were unrelated to the
+    scans, the chance would be (106/600)^5, about 1 in 5,800. The other 101
+    scan minutes hold no sample below 8.0/s. At 01:45 the channel changes ran
+    from 01:45:32 to 01:45:37 (capture time) and the logger's read of 0x01C4
+    falls in the last of these seconds; 347 bulk IN callbacks and 96.1 KiB in
+    that ten-second step against 203-268 and 56.0-92.6 in the three steps
+    before. Whether these five scans cost more than the other 101, or
+    something on the grid coincides with a scan, is open.
+  - Next: BACKLOG 13 (g). The reviewer's controls: the time after the station
+    read returns; a second sampler at another period; the Pi's scheduled jobs
+    against the grid; an independent sniffer.
+- **Beacon rate** (`ratewindows.py`; observed; cause not known): per hour 8.9
+  in the hours from 08:00, 09:00, 10:00, 12:00, 14:00, 20:00 and 21:00 on
+  Dec 10, 9.0 in every other hour to Dec 11 08:00. Equal clock windows of
+  19.5 h: Dec 10 13:06 to Dec 11 08:37 median 9.0, p10 8.7, min 7.3, 12
+  samples below 8.0 and 2 below 7.5 (n=2,341: the fetch holds the samples to
+  08:36:11); the window before 8.9, 8.5, 7.0, 41 and 11; two before 8.7, 8.4,
+  7.0, 27 and 7.
+- **No push**: no wrong read, no wedge, no broken service.
+- Review: one ask-opus on four claims about the low samples (verdicts in (a)
+  to (d); saved as review-20261211-084719.md).
+- Mistakes: about 50 tool calls for a short check (20-30 were the aim; cap
+  60): the follow-up of the low samples took 14 calls after the two that a
+  short check allows. One command was refused by the permission mode (python
+  in a heredoc reading health.log); the same rows came with a grep over the
+  tail of the file. The first README left the hour from 12:00 (median 8.9)
+  out of the list; corrected before the commit. Not looked into: what
+  schedules the scans and what the grid is; the surplus after a low sample;
+  whether the ordinary scan windows are the 8.6-8.8 samples; the sample at
+  -96 dBm; the eight avahi-daemon lines.
+- Evidence: `~/wedge-captures/20261211-0830-daily/` (README.txt is the
+  index).
+- End-of-run check 08:46:53 (from the Pi): associated on channel 11, 8.9-9.2
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, 0x0884 =
+  0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83, 0x0900 = 0,
+  0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 = 0x80390004, RF 0x18 =
+  0x0740B (two passes agree), as on Dec 4-10; services and timers as at
+  08:38; nothing was changed on the Pi after.
+- Next: STATE "Next run".
