@@ -53,11 +53,11 @@
 
 typedef struct {
     uint8_t fc[2];        // frame control
-    uint8_t addr[26];     // bytes 2.. of the header: addr1, addr2, addr3, seq, start of addr4
+    uint8_t addr[26];     // bytes 4.. of the header (after frame control and duration): addr1, addr2, addr3, seq, addr4
     int8_t rssi;
     uint8_t channel;
     uint8_t type;         // wifi_promiscuous_pkt_type_t: 0 mgmt, 1 ctrl, 2 data
-    uint16_t len;         // header bytes captured (at most 28)
+    uint16_t len;         // header bytes captured (at most 30)
     uint16_t sig_len;     // length of the whole frame
 } Item;
 
@@ -79,11 +79,11 @@ static void IRAM_ATTR on_frame(void *buf, wifi_promiscuous_pkt_type_t type) {
     if (!ring) return;
     Item it;
     uint16_t n = pkt->rx_ctrl.sig_len;
-    if (n > 28) n = 28;
+    if (n > 30) n = 30;
     it.fc[0] = n > 0 ? pkt->payload[0] : 0;
     it.fc[1] = n > 1 ? pkt->payload[1] : 0;
-    uint16_t m = n > 2 ? n - 2 : 0;
-    memcpy(it.addr, pkt->payload + 2, m);
+    uint16_t m = n > 4 ? n - 4 : 0;     // skip frame control (2) and duration (2)
+    memcpy(it.addr, pkt->payload + 4, m);
     if (m < sizeof(it.addr)) memset(it.addr + m, 0, sizeof(it.addr) - m);
     it.rssi = pkt->rx_ctrl.rssi;
     it.channel = pkt->rx_ctrl.channel;
@@ -267,6 +267,11 @@ void setup() {
     filter.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA |
                          WIFI_PROMIS_FILTER_MASK_CTRL;
     esp_wifi_set_promiscuous_filter(&filter);
+    // Control frames also need their own subtype filter, or none arrive (ctrl=0
+    // in the first hardware test, 2026-12-11).
+    wifi_promiscuous_filter_t cfilter;
+    cfilter.filter_mask = WIFI_PROMIS_CTRL_FILTER_MASK_ALL;
+    esp_wifi_set_promiscuous_ctrl_filter(&cfilter);
     esp_wifi_set_promiscuous_rx_cb(&on_frame);
     esp_wifi_set_promiscuous(true);
     if (!strlen(WIFI_SSID)) esp_wifi_set_channel(11, WIFI_SECOND_CHAN_NONE);

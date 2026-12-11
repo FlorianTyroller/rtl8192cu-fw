@@ -293,6 +293,14 @@ Reads are fine. Register writes only with the tools (log to
   `~/.local/lib/homebots/doorpi-agent/doorpi-check` identical. Note: the
   proposed `touch` before `find` would have hidden every file older than
   the check itself, so it was not used.)*
+- **ESP32 sniffer: built and flashed 2026-12-11 by the user's Claude
+  session** (board on homesever's rear USB, `/dev/ttyUSB0`, CP2102, chip MAC
+  ending a5:28; three firmware bugs fixed, see `tools/esp32-sniffer/README.md`).
+  Configured with the stick's and the AP's addresses, no WiFi credentials.
+  Not to be placed at the Pi before the Dec 16 evaluation (soak). Open: how
+  it logs at the Pi (UDP over WiFi with credentials and its own charger was
+  recommended to the user, to keep the Pi's USB bus unchanged; not decided),
+  and the PlatformIO permission below (still not granted).
 - **Build and flash the ESP32 sniffer** (`tools/esp32-sniffer/` and
   `tools/snifferd.py`, written 2026-11-30, never built or run on hardware).
   1. Allow the agent to run PlatformIO: add `"Bash(/home/florian/.venvs/pio/bin/pio:*)"`

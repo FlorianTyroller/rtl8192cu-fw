@@ -1,9 +1,16 @@
 # ESP32 sniffer for the wedge investigation
 
-**Status: written on 2026-11-30, never built, never run on hardware.** The
-agent that wrote it may not run the toolchain in its permission mode
-(see "Setup requests" in `agent/STATE.md`). Build and test on homesever
-before asking the user to plug a board in.
+**Status (2026-12-11): built, flashed and run on a classic ESP32
+(ESP32-D0WD-V3, 4 MB) on homesever's rear USB port, without WiFi
+credentials (fixed channel 11, serial output only).** The first hardware
+run found three bugs, fixed in the same commit series: two compile errors,
+no control frames (the control subtype filter was never set), and every
+address read two bytes off (the copy started at the duration field). After
+the fixes, at homesever (far from the AP): the AP's beacons 7-10/s at about
+-84 dBm, ACKs to the AP 4-53/s, single ACKs to the stick, nothing from the
+stick itself (too far). stick= and ap= are stored in the board's flash
+(NVS), not in the repo. Not done yet: a serial collector on the Pi, a
+baseline next to the stick, a test of the UDP path.
 
 ## The question
 
