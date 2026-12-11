@@ -78,7 +78,7 @@ static void IRAM_ATTR on_frame(void *buf, wifi_promiscuous_pkt_type_t type) {
     const wifi_promiscuous_pkt_t *pkt = (const wifi_promiscuous_pkt_t *)buf;
     if (!ring) return;
     Item it;
-    uint16_t n = pkt->sig_len;
+    uint16_t n = pkt->rx_ctrl.sig_len;
     if (n > 28) n = 28;
     it.fc[0] = n > 0 ? pkt->payload[0] : 0;
     it.fc[1] = n > 1 ? pkt->payload[1] : 0;
@@ -89,7 +89,7 @@ static void IRAM_ATTR on_frame(void *buf, wifi_promiscuous_pkt_type_t type) {
     it.channel = pkt->rx_ctrl.channel;
     it.type = (uint8_t)type;
     it.len = n;
-    it.sig_len = pkt->sig_len;
+    it.sig_len = pkt->rx_ctrl.sig_len;
     if (xQueueSendFromISR(ring, &it, 0) != pdTRUE) dropped++;
 }
 
@@ -225,7 +225,7 @@ static void command(String line) {
             coll_port = 0; prefs.putUShort("port", 0);
         } else if (colon > 0 && ip.fromString(val.substring(0, colon))) {
             coll_ip = ip; coll_port = (uint16_t)val.substring(colon + 1).toInt();
-            prefs.putBytes("ip", coll_ip.raw_address(), 4); prefs.putUShort("port", coll_port);
+            { uint8_t b[4] = {coll_ip[0], coll_ip[1], coll_ip[2], coll_ip[3]}; prefs.putBytes("ip", b, 4); } prefs.putUShort("port", coll_port);
         } else {
             emit("config: coll needs ip:port or -");
         }
