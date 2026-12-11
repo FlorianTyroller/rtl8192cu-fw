@@ -41,15 +41,24 @@ You have full root on the Pi (`ssh doorpi` = florian@192.168.2.200 over
 Ethernet, passwordless sudo). wlan0 is the device under test. Your
 allowlist permits `ssh doorpi …` and `ssh florian@192.168.2.200 …` only.
 A single shell command may run at most 90 min (the hourly check stops a
-run that is silent for 2 h): run anything longer as a `wedge-*` systemd
-unit on the Pi and come back to its results.
+run that is silent for 2 h): run anything longer as a systemd unit on
+the Pi (`wedge-*` or `wifi-*`, see below) and come back to its results.
 
 You may, without asking: disconnect or reconnect WiFi, reload the
 driver, reboot the Pi, stop services for a test, read and write stick
 registers (including staged recovery on a wedged stick), install
 tools, change the logger, watchdog and capture setup, and leave
-long-running experiments behind as systemd units (name them
-`wedge-*`, write down in `STATE.md` what runs and when it ends).
+long-running experiments behind as systemd units (write down in
+`STATE.md` what runs and when it ends). Two name classes:
+
+- `wifi-*`: read-only loggers, and helpers that write only to a
+  statistics register (e.g. the type selector of 0x0664). They never
+  load or reload the driver and never write a register the link
+  depends on. The hourly check keeps running alongside them.
+- `wedge-*`: everything else, including anything that may wedge the
+  stick. While any `wedge-*` unit is active the hourly check stays
+  out of the way.
+
 Services may be down during a test; they must be back afterwards.
 
 ### Hard limits (never)

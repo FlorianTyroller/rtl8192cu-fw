@@ -91,7 +91,10 @@ fi
 
 # 3. inbox: a reply to a request?
 if grep -q '^- ' "$REPO/agent/WAITING.md" 2>/dev/null; then
-    touch -a "$S/inbox-seen"
+    # Create the marker once (mtime = now). Do not touch it here on every
+    # check: find -newer compares against its mtime, and only files newer than
+    # the last run start / the moment the request was opened should count.
+    [ -e "$S/inbox-seen" ] || touch "$S/inbox-seen"
     new=$(find "$HOME/doorpi-inbox" "$HOME/photodrop/uploads" \
         "$HOME/.local/share/cloudcli-anthropic-home/.cloudcli/assets" \
         -type f -newer "$S/inbox-seen" 2>/dev/null | head -5)
@@ -100,6 +103,10 @@ if grep -q '^- ' "$REPO/agent/WAITING.md" 2>/dev/null; then
         log "new inbox file(s): starting doorpi-agent@inbox"
         systemctl --user start --no-block doorpi-agent@inbox.service
     fi
+else
+    # No open request: keep the marker at "now", so files that arrive before
+    # a request is opened never trigger a run.
+    touch "$S/inbox-seen"
 fi
 log "check done: link_bad=$bad services_down=${down:-none}"
 exit 0

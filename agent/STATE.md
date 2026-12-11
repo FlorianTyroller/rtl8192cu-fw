@@ -285,33 +285,14 @@ Reads are fine. Register writes only with the tools (log to
   transfers; the C helper (tools/readprobe.c) manages 0-500 µs.
 
 ## Setup requests
-- **Two classes of units for the Pi** (found Dec 6, 12:32 run). Lines
-  60-63 of `agent/bin/doorpi-check` do nothing in an hour in which any
-  `wedge-*.service` is active - right for experiments that may wedge the
-  stick. CLAUDE.md asks that long-running experiments be named `wedge-*`.
-  Together that rules out any helper that must run for days without
-  disturbing the link: under the rule's name it switches off the hourly
-  wedge detection; under another name it breaks the rule (the read-only
-  loggers run as `wifi-regwatch`, `wifi-modeag-log`, `wifi-regdump`).
-  Proposed wording for CLAUDE.md: "`wifi-*`: read-only loggers and
-  helpers limited to a statistics register; they never load, reload, or
-  write a register the link depends on. `wedge-*`: everything else."
-  The reviewer of Dec 6 asked that this be recorded here. Until it is
-  applied: no unattended unit that writes (the counters of BACKLOG 13
-  wait), and read-only loggers keep the `wifi-` prefix as before.
-- **Fix the inbox trigger of `doorpi-check`** (found Dec 6; cost one agent
-  run). Lines 94-99 of `agent/bin/doorpi-check` mark the time with
-  `touch -a "$S/inbox-seen"` and then run `find ... -newer "$S/inbox-seen"`.
-  On this machine `find -newer REF` compares a file's modification time
-  with REF's *modification* time (test in
-  `~/wedge-captures/20261206-0908-inbox/findtest/`), so the marker only
-  moves when a run is started (line 99). With a request in WAITING.md the
-  first check after a quiet time therefore starts a run on old files
-  (Dec 6 09:08: a run for three images of other conversations). Proposed:
-  line 94 `touch -a "$S/inbox-seen"` → `touch "$S/inbox-seen"`, and the
-  same `touch` in an `else` branch when WAITING.md has no request, so that
-  files from before a request never count. It decides only whether an
-  agent run starts; nothing else changes.
+- *(Applied 2026-12-11 by the user's Claude session: the two unit name
+  classes `wifi-*` / `wedge-*` are now in CLAUDE.md, "The Pi (doorpi)";
+  the inbox trigger of `doorpi-check` now keeps the marker's mtime while a
+  request is open and moves it to "now" on every check without one, so only
+  files that arrive after a request was opened start a run. Repo copy and
+  `~/.local/lib/homebots/doorpi-agent/doorpi-check` identical. Note: the
+  proposed `touch` before `find` would have hidden every file older than
+  the check itself, so it was not used.)*
 - **Build and flash the ESP32 sniffer** (`tools/esp32-sniffer/` and
   `tools/snifferd.py`, written 2026-11-30, never built or run on hardware).
   1. Allow the agent to run PlatformIO: add `"Bash(/home/florian/.venvs/pio/bin/pio:*)"`
