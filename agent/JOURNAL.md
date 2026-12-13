@@ -1676,3 +1676,88 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x0824 = 0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-11;
   services and timers as at 08:38; nothing changed on the Pi.
 - Next: STATE "Next run".
+
+## 2026-12-13, daily run (08:30; soak mode, short check)
+- **Summary:** nothing changed on the Pi (no write, no reload, no tool, no
+  unit). **255 h 54 min without a wedge, a reload or a disconnect** at the
+  end-of-run check (08:46:26). **0 wrong reads** in 10.0 h of night capture
+  (4,246 channel changes; 42,537 across ten nights); 0x0884, 0x0E08 and bits
+  12-19 of RF 0x18 unchanged; **no new episode by rule A or rule L**. 0x001D
+  = 0x31 in every watcher line and byte 0x1E = 0x3E in all eight dumps.
+  `health.log` rotated on the Pi at Dec 12 09:46 (`health.log.1` + `health.log`).
+  No review (nothing new claimed); no push.
+- **Pi and link since Dec 12 08:30 (observed):**
+  - Pi at 08:41:24: up 29 days 18 h, system "running", no failed unit, no
+    wedge-* unit or timer; wifi-calmond, usbmon-wifi, smartlights,
+    wifi-regwatch and wifi-modeag-log active; the three timers waiting; eth0
+    up; driver file sha256 08be3112... (control build); link on channel 11,
+    -40 dBm; no journal entry of priority warning or higher; wifi-regwrite.log
+    unchanged since Dec 6 13:12:57; dpkg.log and apt history 0 bytes. Units
+    started other than the 29 ssh/user sessions: apt-daily, apt-daily-upgrade,
+    dpkg-db-backup, e2scrub_all, logrotate, man-db, NetworkManager-dispatcher
+    and systemd-tmpfiles-clean once each.
+  - Journal (Dec 12 08:30:04 to Dec 13 08:41:30, 6,360 lines): 0
+    CTRL-EVENT-DISCONNECTED, 0 CTRL-EVENT-BEACON-LOSS, 0 lines naming
+    rtl8xxxu, 0 kernel lines, 25 group rekeying, 1 NetworkManager state change
+    (routine dhcp4 new lease on wlan0 at Dec 13 05:14:53), 0 other
+    wpa_supplicant lines; watchdog 1,134 starts (all 3,402 lines from
+    systemd); usbmon-rotate 97 starts; eight regdump dumps (Dec 12 09:27 to
+    Dec 13 06:27).
+  - health.log (`health.log.1` + `health.log`, 47,039 samples to Dec 13
+    08:38:42): Dec 12 day (08:30-22:30, n=1,680) 0 missing/noassoc/txfail, 1
+    below -70 dBm (-100 dBm at Dec 12 10:59:12, 9.0 beacons/s), median 8.9,
+    p10 8.6, min 7.3, max 10.1, sig -100..-25 dBm; Dec 12-13 night
+    (22:30-08:30, n=1,200) 0 missing/noassoc/txfail/sig<-70, median 8.9, p10
+    8.6, min 6.7, max 10.2, sig -40..-26 dBm; Dec 13 morning (08:30-08:38,
+    n=18) median 9.0, min 8.5. Beacon-loss counter stayed at 11 (last change
+    Dec 6 23:05:36). 31 runs below 8.0/s since Dec 12 08:30: 28 single samples
+    and three multi-sample runs (Dec 13 01:10:42..01:11:12 n=2 7.6..7.7; Dec
+    13 01:13:42..01:15:42 n=5 7.7, 7.6, 7.9, 7.9, 6.7; Dec 13
+    05:15:42..05:16:12 n=2 7.6..7.8).
+  - markers.log since sample 1,033,770: 567 lines (Dec 12 08:33:08 to Dec 13
+    08:33:24, samples 1,033,776 to 1,120,163), all with 0x0884 = 0x000004D5,
+    0x0E08 = 0x0390282A, 0x06B8 = 0, 0x0522 = 0 and 0x001D = 0x31; 0x0608 =
+    700060CE x284 and 7000600E x283; 22-24 lines per full hour. 0x0884 and
+    0x0E08 unchanged in 86,393 further one-second samples (918,798 since Dec 2
+    17:14:45).
+  - modeag.log since Dec 12 08:33:24: 136 lines (08:42:27 to Dec 13 08:33:19);
+    bits 12-19 of RF 0x18 (cap) = 0x07, MODE_AG = 0x0740B (ch=11), link
+    Connected and bw=1 in all; 0 lines with a changed cap value.
+  - Readbacks of the night (fetched 08:34:12, Dec 12 22:30 to Dec 13 08:30,
+    10.0 h). `tools/readbacks.py --carry` (.8 to .1): 428,226 control
+    transactions; 4,246 config() calls, 32 with the H2C code inside; **0
+    wrong reads**; 6 RF readbacks differing in the channel only (lost lines);
+    2 reads of 0x0824 after a cut HSPI sequence; 1,277 transfers >2 ms
+    (callback line lost: not judged); 5 callbacks and 4 submits lost; 10,581
+    overlapping control transfers (10,180 in .3; not looked into). No NOTE or
+    EVENT line. File spans all 74.9-75.0 min (599.4 min). Long test: ten
+    nights of 10.0 h, 42,537 channel changes, 0 wrong reads, and 225
+    load-minutes on Dec 2.
+- **Episodes by the fixed rules** (`erarule.py`; not reviewed): era E4 (Dec 3
+  20:23 to Dec 13 08:38, 27,390 healthy samples, 9.51 days): rule L 101 low
+  samples, 8 episodes >=2, 7 >=3; rule A 138 samples <7.5/s, 10 >=2, 7 >=3;
+  median 8.9; none new by either rule. Era E1: none. No new episode, so
+  nothing compared against the 8-hourly clients.
+- **0x001D and 0x1E**: 0x001D = 0x31 in all 567 watcher lines (no 0x21 line
+  since Dec 8 10:05:36); byte 0x1E = 0x3E in line `0010:` of all eight dumps
+  of Dec 12 09:27 to Dec 13 06:27 (39 dumps with 0x3E since Dec 8 12:27).
+- **Beacon rate** (`ratewindows.py`; observed; cause not known): per hour
+  median 8.8 in 13:00, 16:00-18:00, 21:00, 23:00 on Dec 12 and 00:00-01:00 on
+  Dec 13; 8.9 in 08:00-09:00, 14:00-15:00, 19:00-20:00, 22:00 on Dec 12 and
+  02:00 on Dec 13; 9.1 in 03:00 on Dec 13; 9.0 in every other hour to Dec 13
+  08:00 (78 samples in the last); p10 8.3-8.8. Equal 19.5 h window Dec 12
+  13:06 to Dec 13 08:37: median 8.9, p10 8.5, min 6.7, max 10.2, 32 samples
+  <8.0 and 3 <7.5 (n=2,342), against 9.0, 8.6, 7.4, 16 and 3 the day before
+  (n=2,342).
+- **Inbox / review / push**: no request open in `WAITING.md`. No review
+  (nothing new claimed). No push (no wrong read, no wedge, no broken
+  service). One command refused (shell variable in a help call); ~22 tool
+  calls.
+- Evidence: `~/wedge-captures/20261213-0830-daily/` (README.txt is the index).
+- End-of-run check 08:46:26 (from the Pi): associated on channel 11, last
+  four samples 9.0, 8.8, 8.8, 9.1 beacons/s, pings through wlan0 4/4,
+  smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 =
+  bytes 00 00 04 83, 0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0,
+  0x0824 = 0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-12;
+  services and timers as at 08:41; nothing changed on the Pi.
+- Next: STATE "Next run".
