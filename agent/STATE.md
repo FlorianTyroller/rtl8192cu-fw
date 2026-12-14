@@ -1,39 +1,41 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-13 08:48 (daily run of 08:30; end-of-run check 08:46)
+Updated: 2026-12-14 08:38 (daily run of 08:30; end-of-run check 08:34:58)
 
-## Latest check: daily run of Dec 13 (soak mode; nothing changed on the Pi)
+## Latest check: daily run of Dec 14 (soak mode; nothing changed on the Pi; Dec 13 audit fixes applied)
 "Stick" below still carries the numbers of Dec 7 where they are dated;
 these are the current ones.
-- 255 h 54 min without a wedge, a reload or a disconnect at the end-of-run
-  check 08:46:26 (from the Pi): associated on channel 11, last four samples
-  9.0, 8.8, 8.8, 9.1 beacons/s, pings through wlan0 4/4, smartlights HTTP
+- 279 h 43 min without a wedge, a reload or a disconnect at the end-of-run
+  check 08:34:58 (from the Pi): associated on channel 11, last four samples
+  9.1, 8.2, 8.9, 9.2 beacons/s, pings through wlan0 4/4, smartlights HTTP
   200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00 04 83,
   0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 = 0x80390004,
-  RF 0x18 = 0x0740B (two passes agree), as on Dec 4-12. No package installed
+  RF 0x18 = 0x0740B (two passes agree), as on Dec 4-13. No package installed
   or upgraded (dpkg.log and apt history on the Pi are 0 bytes); no journal
-  warnings since Dec 12 08:30.
-- Long test, added: 0 wrong reads in 10.0 h (Dec 12 22:30 to Dec 13 08:30:
-  4,246 channel changes, 32 with the H2C code inside); ten nights, 42,537
-  channel changes. 0x0884 and 0x0E08 unchanged in 918,798 one-second samples
-  to Dec 13 08:33:24.
-- **No new episode by rule A or rule L** (era E4: 27,390 healthy samples,
-  9.51 days; still 8 episodes by rule L and 10 by rule A). No beacon loss
+  warnings since Dec 13 08:30.
+- Long test, added: 0 wrong reads in 10.0 h (Dec 13 22:30 to Dec 14 08:30:
+  4,176 channel changes, 35 with the H2C code inside); eleven nights, 46,713
+  channel changes. 0x0884 and 0x0E08 unchanged in 1,005,185 one-second samples
+  to Dec 14 08:33:41.
+- **No new episode by rule A or rule L** (era E4: 30,260 healthy samples,
+  10.51 days; still 8 episodes by rule L and 10 by rule A). No beacon loss
   (counter stayed at 11), no disconnect, no wrong read; 0x0884, 0x0E08,
-  0x001D and bits 12-19 of RF 0x18 (0x07 in all 136 modeag lines, all ch=11)
-  unchanged. One five-sample run below 8.0/s at Dec 13 01:13:42..01:15:42
-  (7.7, 7.6, 7.9, 7.9, 6.7/s; not a rule-A or rule-L episode; inside .6).
-- 0x001D = 0x31 in all 567 watcher lines since Dec 12 08:33:08 (no line with
-  0x21 since Dec 8 10:05:36); byte 0x1E = 0x3E in all eight dumps of Dec 12
-  09:27 to Dec 13 06:27 (39 dumps since Dec 8 12:27).
-- Beacon rate: median 8.9 on Dec 12 by day and 8.9 in the night of Dec 12-13
-  (9.0 and 9.0 the day before). Equal 19.5 h window: median 8.9, p10 8.5,
-  32 samples below 8.0/s and 3 below 7.5 (n=2,342), against 9.0, 8.6, 16 and
-  3 the day before. One weak-signal sample (-100 dBm at Dec 12 10:59:12,
-  9.0 beacons/s; not looked into). Note: `health.log` rotated on the Pi at
-  Dec 12 09:46 (`health.log.1` + `health.log`).
-- Capture files all 74.9-75.0 min long (599.4 min total). One command
-  refused (shell variable in a help call); no review; no push (no wrong
+  0x001D and bits 12-19 of RF 0x18 (0x07 in all 134 modeag lines: ch=11 x127,
+  ch=7 x7, ch=7 inferred from the logger code and not checked in the capture)
+  unchanged. One three-sample run below 8.0/s at Dec 13 21:18:13..21:19:13
+  (7.6-7.8/s; not a rule-A or rule-L episode).
+- 0x001D = 0x31 in all 566 watcher lines since Dec 13 08:38:25 (no line with
+  0x21 since Dec 8 10:05:36); byte 0x1E = 0x3E in all eight dumps of Dec 13
+  09:27 to Dec 14 06:27 (47 dumps since Dec 8 12:27).
+- Beacon rate: median 8.9 on Dec 13 by day and 8.9 in the night of Dec 13-14
+  (8.9 and 8.9 the day before). Equal 19.5 h window (Dec 13 13:06 to Dec 14
+  08:37, n=2,336): median 8.9, p10 8.5, 26 samples below 8.0/s and 4 below 7.5
+  (possibly a logger timing artifact, not tested), against 8.9, 8.5, 32 and 3
+  the day before. No weak-signal sample (sig<-70: 0).
+- Capture files all 74.8-75.1 min long. Dec 13 audit (`agent/audits/2026-12-13.md`):
+  all five issues fixed in STATE, BACKLOG and JOURNAL; `cmp` on deployed
+  `~/.local/lib/homebots/doorpi-agent/doorpi-check` could not be run from
+  this sandbox (outside working directories). No review; no push (no wrong
   read, no wedge, no broken service).
 
 ## Run policy (user decision 2026-12-02)
@@ -169,8 +171,8 @@ Reads are fine. Register writes only with the tools (log to
    first (expect 0 wrong reads); read every NOTE and EVENT line of its
    output against the raw lines (`scripts/check2.py flights-urb c23ebb00
    0820,08b8,0824` in the Dec 4 capture directory lists the driver's long
-   reads); `markers.log` since sample 1,120,163 and `modeag.log` since
-   Dec 13 08:33:19 (the daily run of Dec 13 made no change on the Pi);
+   `markers.log` since sample 1,206,550 and `modeag.log` since
+   Dec 14 08:30:14 (the daily run of Dec 14 made no change on the Pi);
    health.log by period and every change of the
    beacon-loss counter (`check3.py bloss`); the journal for disconnects,
    beacon loss and watchdog lines (`grep -i`: the journal says "Group
@@ -215,7 +217,8 @@ Reads are fine. Register writes only with the tools (log to
    dips on Dec 4 at 23:19 and Dec 5 at 09:56 that the daily runs had not
    listed, and that the first dip of Dec 4 began at 17:23:04.
 3. Dec 16 (evaluation run, uncapped): first the grid of the single low
-   samples (Open threads, BACKLOG 13 g: keep them apart from the dips);
+   samples (Open threads, BACKLOG 13 g: keep them apart from the dips;
+   include the grid in the Dec 16 ask-opus brief per Dec 13 audit);
    the unconfirmed read below
    (ask-opus before any count of the long test); the exposure (hours,
    channel changes); the dips since Dec 2 by the definition of Next run
@@ -290,8 +293,9 @@ Reads are fine. Register writes only with the tools (log to
   proposed `touch` before `find` would have hidden every file older than
   the check itself, so it was not used.)*
 - **ESP32 sniffer: built and flashed 2026-12-11 by the user's Claude
-  session** (board on homesever's rear USB, `/dev/ttyUSB0`, CP2102, chip MAC
-  ending a5:28; three firmware bugs fixed, see `tools/esp32-sniffer/README.md`).
+  session** (board on homesever's rear USB, `/dev/ttyUSB0`, CP2102, sniffer
+  board S1 — identify via `~/.agents/inventory.md` or esptool; three firmware
+  bugs fixed, see `tools/esp32-sniffer/README.md`).
   Configured with the stick's and the AP's addresses, no WiFi credentials.
   Not to be placed at the Pi before the Dec 16 evaluation (soak). Open: how
   it logs at the Pi (UDP over WiFi with credentials and its own charger was
@@ -365,7 +369,7 @@ Reads are fine. Register writes only with the tools (log to
   before and 36 s after; byte 0x1E 0x3E again since the dump of Dec 8
   12:27 (0xCE in the eight dumps before).** Rates 8.4-9.0/s around the
   line, no episode; the night's median 8.7 against 8.6, with fewer
-  samples below 8.0/s in the equal window (27 against 70). **Dec 10 (journal Dec 10; not reviewed): two new episodes by rule A, none by rule L** - Dec 9 09:01:08 (two samples, 6.3 and 7.4/s) and Dec 9 21:08:09 (five samples below 7.5 inside eleven below 8.0/s, 7.1-7.9); no beacon loss, no disconnect, no wrong read, 0x0884, 0x0E08, 0x001D and RF 0x18 unchanged; neither in a capture, neither near a slot of the 8-hourly clients. 0x001D 0x31 in every watcher line since Dec 9 08:37:12 and 0x1E 0x3E in the dumps of Dec 9 09:27 to Dec 10 06:27; medians 8.8 by day and 8.9 at night. **Dec 11 (journal Dec 11; one review): no new episode, but the single low samples lie on a grid** - of the 16 gaps between the 17 runs since Dec 10 08:30, 56.0 min five times, 86.5 min three times and 142.5 min five times (Dec 9: 56.0 seven and 86.5 five of 41): not random; whether the source is the link, the AP or the Pi cannot be concluded. In 13 of the 17 runs the next sample is high (9.6-10.4/s; the reviewer's reading: counted late rather than lost; not tested). Not reviewed (n=5): all five low samples inside the capture lie in a scan minute (106 of the night's 600 minutes hold a scan; the five-minute scans of Dec 6). Next: BACKLOG 13 (g). **Dec 12 (journal Dec 12; not reviewed): no new episode by either rule** (era E4: 24,505 healthy samples, 8.51 days); 0x001D = 0x31 in all 565 watcher lines, byte 0x1E = 0x3E in all eight dumps (31 since Dec 8 12:27); medians 9.0 by day and 9.0 at night (equal window 9.0, 16 <8.0/s, 3 <7.5/s); 20 single low samples continue the Dec 11 grid (not followed up). Next checks:
+  samples below 8.0/s in the equal window (27 against 70). **Dec 10 (journal Dec 10; not reviewed): two new episodes by rule A, none by rule L** - Dec 9 09:01:08 (two samples, 6.3 and 7.4/s) and Dec 9 21:08:09 (five samples below 7.5 inside eleven below 8.0/s, 7.1-7.9); no beacon loss, no disconnect, no wrong read, 0x0884, 0x0E08, 0x001D and RF 0x18 unchanged; neither in a capture, neither near a slot of the 8-hourly clients. 0x001D 0x31 in every watcher line since Dec 9 08:37:12 and 0x1E 0x3E in the dumps of Dec 9 09:27 to Dec 10 06:27; medians 8.8 by day and 8.9 at night. **Dec 11 (journal Dec 11; one review): no new episode, but the single low samples lie on a grid** - of the 16 gaps between the 17 runs since Dec 10 08:30, 56.0 min five times, 86.5 min three times and 142.5 min five times (Dec 9: 56.0 seven and 86.5 five of 41): not random; whether the source is the link, the AP or the Pi cannot be concluded. In 13 of the 17 runs the next sample is high (9.6-10.4/s; the reviewer's reading: counted late rather than lost; not tested). Not reviewed (n=5): all five low samples inside the capture lie in a scan minute (106 of the night's 600 minutes hold a scan; the five-minute scans of Dec 6). Next: BACKLOG 13 (g). **Dec 12 (journal Dec 12; not reviewed): no new episode by either rule** (era E4: 24,505 healthy samples, 8.51 days); 0x001D = 0x31 in all 565 watcher lines, byte 0x1E = 0x3E in all eight dumps (31 since Dec 8 12:27); medians 9.0 by day and 9.0 at night (equal window 9.0, 16 <8.0/s and 3 <7.5/s, possibly a logger timing artifact, not tested); 20 single low samples (19 gaps: 56.0 min x6, 86.5 min x6, 142.5 min x3, 48.5, 6.0, 1.5, 81.0 min — 3 of 19 gaps off the grid; not followed up). Next checks:
   do 0x001D stay 0x31 and 0x1E 0x3E (`check3.py markers`; line `0010:`
   of the dumps)? The first four:
   Dec 4 17:30:34-17:36:04 at 6.6-8.3 beacons/s, no beacon loss counted,

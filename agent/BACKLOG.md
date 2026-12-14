@@ -92,14 +92,17 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
   note stands. For Dec 16: list each night's median next to its rule-A
   count, since an absolute line sees more of an 8.6/s baseline than of a
   9.0/s one.
-  The "overlapping control transfers" of readbacks.py are missing
+  The "overlapping control transfers" of readbacks.py are inferred from one
+  file (n=1, not checked in other files, not reviewed) to be missing
   callback lines in the capture, not transfers in flight: in file .7 of
   Dec 8 (38,522) the transfer "in flight" was 25 min old at the median
   and 52 min at most (`scripts/overlaps.py` there); the overlapping
   submits are the register watcher's six control-IN reads a second and
   the usual traffic, and the tool's own lost-line count does not see
   them. Nothing to do in a daily run; for item 12: a lost-line count
-  that sees these.
+  that sees these, and check Dec 13's file .3 spike (10,180 overlaps;
+  covers the 05:14:53 DHCP renewal and the 05:15:42 low run; flagged in
+  the Dec 13 audit).
 - **Dec 9, daily run** (nothing reviewed; journal Dec 9;
   `~/wedge-captures/20261209-0830-daily/README.txt`): no new episode by
   either rule. **One watcher line with 0x001D = 0x21 at Dec 8 10:05:36**,

@@ -1211,9 +1211,9 @@ The run continues after this entry (experiments after 16:00, see part 2).
   21:24:37, two samples at 7.2 and 6.9/s. Era E1: none by either rule.
   The 8-hourly clients: the onset is 54 min after client A's expected
   slot of about 20:31. No. dipscan.py with the sessions not run.
-- **"Overlapping control transfers" of readbacks.py are missing callback
-  lines in the capture** (observed with `scripts/overlaps.py`; not
-  reviewed): file .7 (Dec 8 01:00-02:15) 38,522 against 40-385 in the
+- **"Overlapping control transfers" of readbacks.py inferred to be missing
+  callback lines in the capture** (inferred from one file, n=1, with
+  `scripts/overlaps.py`; not checked in other files, not reviewed): file .7 (Dec 8 01:00-02:15) 38,522 against 40-385 in the
   other seven files (Dec 7's .6: 4,643; Dec 4's .8: 1,468). The
   overlapping submits are control-IN reads of 0x0E08, 0x0884, 0x06B8,
   0x0522, 0x0608 and 0x001D (3,120-3,400 each: the register watcher's
@@ -1544,8 +1544,8 @@ The run continues after this entry (experiments after 16:00, see part 2).
     and 1,021-1,077 register writes in one minute; one every five minutes,
     about one missing an hour; the "scan every five minutes" of Dec 6). All
     five low samples inside the capture (00:49:40, 01:45:40, 03:12:10,
-    05:34:40, 07:57:10) lie in such a minute; if they were unrelated to the
-    scans, the chance would be (106/600)^5, about 1 in 5,800. The other 101
+    05:34:40, 07:57:10) lie in such a minute (observed, n=5, not reviewed;
+    probability removed per Dec 13 audit). The other 101
     scan minutes hold no sample below 8.0/s. At 01:45 the channel changes ran
     from 01:45:32 to 01:45:37 (capture time) and the logger's read of 0x01C4
     falls in the last of these seconds; 347 bulk IN callbacks and 96.1 KiB in
@@ -1628,8 +1628,9 @@ The run continues after this entry (experiments after 16:00, see part 2).
   - modeag.log since Dec 11 08:33:03: 136 lines (08:39:12 to Dec 12 08:33:24);
     bits 12-19 of RF 0x18 (cap) = 0x07, link Connected and bw=1 in all; 0
     lines with a changed cap value. MODE_AG = 0x0740B (ch=11) x129 and
-    0x0740D (ch=13) x7 (01:00:13 post-rotation line through 02:15:11 rotation,
-    triggered by a scan channel write; association stayed on ch 11).
+    0x0740D (ch=13) x7 (01:00:13 post-rotation line through 02:15:11 rotation;
+    inferred from the logger code to be triggered by a scan channel write, not
+    checked in the capture; association stayed on ch 11).
   - Readbacks of the night (fetched 08:31:50, Dec 11 22:30 to Dec 12 08:30,
     10.0 h). `tools/readbacks.py --carry` (.8 to .1): 427,781 control
     transactions; 4,192 config() calls, 29 with the H2C code inside; **0
@@ -1648,19 +1649,18 @@ The run continues after this entry (experiments after 16:00, see part 2).
   since Dec 8 10:05:36); byte 0x1E = 0x3E in line `0010:` of all eight dumps
   of Dec 11 09:27 to Dec 12 06:27 (31 dumps with 0x3E since Dec 8 12:27).
 - **Single low samples (observed; not followed up)**: between the 20 single
-  low samples since Dec 11 08:30 (19 consecutive gaps), 56.0 min six times,
-  86.5 min six times, 142.5 min three times, plus 1.5, 6.0 and 48.5 min
-  (summing to 56.0 min around 19:51:11 and 19:57:11) and 81.0 min (07:11:41
-  to 08:32:41; end-of-run check also shows 7.9/s at 08:38:12, 86.5 min after
-  07:11:41, followed by 9.5/s at 08:38:42). First low sample (08:53:11) lies
-  56.0 min after Dec 11 07:57:10. Continues the Dec 11 grid; left for Dec 16
-  (BACKLOG 13 g).
+  low samples since Dec 11 08:30 (19 consecutive gaps), raw counts: 56.0 min
+  six times, 86.5 min six times, 142.5 min three times, plus 1.5, 6.0, 48.5 and
+  81.0 min (3 of 19 gaps off the grid; no summing or substitution; revised per
+  Dec 13 audit). First low sample (08:53:11) lies 56.0 min after Dec 11
+  07:57:10. Left for Dec 16 (BACKLOG 13 g).
 - **Beacon rate** (`ratewindows.py`; observed; cause not known): per hour
   median 8.8 in 19:00 on Dec 11; 8.9 in 20:00, 21:00, 23:00 on Dec 11 and
   00:00, 01:00 on Dec 12; 9.1 in 11:00 on Dec 11; 9.0 in every other hour to
   Dec 12 08:00 (73 samples in the last); p10 8.4-8.8. Equal 19.5 h window
   Dec 11 13:06 to Dec 12 08:37: median 9.0, p10 8.6, min 7.4, max 10.3, 16
-  samples <8.0 and 3 <7.5 (n=2,341; samples to 08:36:11), against 9.0, 8.7,
+  samples <8.0 and 3 <7.5 (n=2,341; samples to 08:36:11; `<8.0/s` counts
+  possibly a logger timing artifact, not tested), against 9.0, 8.7,
   7.3, 12 and 2 the day before (n=2,342) and 8.9, 8.5, 7.0, 41 and 11 two
   days before (n=2,342).
 - **Inbox / review / push**: no request open in `WAITING.md` (a Dec 11 router
@@ -1747,7 +1747,8 @@ The run continues after this entry (experiments after 16:00, see part 2).
   02:00 on Dec 13; 9.1 in 03:00 on Dec 13; 9.0 in every other hour to Dec 13
   08:00 (78 samples in the last); p10 8.3-8.8. Equal 19.5 h window Dec 12
   13:06 to Dec 13 08:37: median 8.9, p10 8.5, min 6.7, max 10.2, 32 samples
-  <8.0 and 3 <7.5 (n=2,342), against 9.0, 8.6, 7.4, 16 and 3 the day before
+  <8.0 and 3 <7.5 (n=2,342; `<8.0/s` counts possibly a logger timing artifact,
+  not tested), against 9.0, 8.6, 7.4, 16 and 3 the day before
   (n=2,342).
 - **Inbox / review / push**: no request open in `WAITING.md`. No review
   (nothing new claimed). No push (no wrong read, no wedge, no broken
@@ -1760,4 +1761,97 @@ The run continues after this entry (experiments after 16:00, see part 2).
   bytes 00 00 04 83, 0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0,
   0x0824 = 0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-12;
   services and timers as at 08:41; nothing changed on the Pi.
+- Next: STATE "Next run".
+
+## 2026-12-14, daily run (08:30; soak mode, short check)
+- Reason daily. No new inbox item. Nothing was changed on the Pi: no write,
+  no reload, no tool, no unit.
+- **Dec 13 weekly audit (`agent/audits/2026-12-13.md`) fixes applied**:
+  1. Replaced the ESP32 MAC fragment in `STATE.md` with the pseudonym
+     "sniffer board S1".
+  2. Removed the unreviewed `(106/600)^5` ("1 in 5,800") probability from
+     `JOURNAL.md` (Dec 11 §(e)), keeping only "observed, n=5, not reviewed".
+  3. Rewrote Dec 12's single-low-sample gaps in `JOURNAL.md` and `STATE.md`
+     as raw counts plus "3 of 19 gaps off the grid" with no summing or
+     substitution, added the reviewer's caveat ("possibly a logger timing
+     artifact, not tested") to `<8.0/s` counts, and added the grid to the
+     Dec 16 `ask-opus` brief in `STATE.md`.
+  4. Relabeled the Dec 8 "overlapping control transfers are missing callback
+     lines" claim in `JOURNAL.md` and `BACKLOG.md` as "inferred from one file
+     (n=1), not checked in other files, not reviewed", and added Dec 13's
+     file `.3` spike (10,180 overlaps; covers 05:14:53 DHCP renewal and
+     05:15:42 low run) to `BACKLOG.md` for item 12.
+  5. Labeled Dec 12's `ch=13` modeag explanation in `JOURNAL.md` as "inferred
+     from the logger code; not checked in the capture".
+  - Note: `cmp` on deployed `~/.local/lib/homebots/doorpi-agent/doorpi-check`
+    against the repo copy was denied by the sandbox (path outside working
+    directories) and could not be verified from this run.
+- Pi at 08:35:06: up 30 days 18:00; system "running"; wifi-calmond,
+  usbmon-wifi, smartlights, wifi-regwatch and wifi-modeag-log active; the
+  timers wifi-watchdog, usbmon-rotate and wifi-regdump waiting; no failed
+  unit, no wedge-* unit; driver file the control build (sha256 `08be3112...`);
+  no journal entry of priority warning or higher since Dec 13 08:30;
+  `dpkg.log` and `apt/history.log` 0 bytes; `wifi-regwrite.log` unchanged
+  since Dec 6 13:12:57. **279 h 43 min without a wedge, a reload or a
+  disconnect.**
+- Link since Dec 13 08:30, from the Pi's own logs:
+  - Journal (Dec 13 08:30:05 to Dec 14 08:33:49, 6,254 lines): 0
+    CTRL-EVENT-DISCONNECTED, 0 CTRL-EVENT-BEACON-LOSS, 0 lines naming
+    rtl8xxxu, 0 kernel lines, 24 group rekeying, 0 NetworkManager state
+    changes, 0 other wpa_supplicant lines; watchdog 3,381 lines (all from
+    systemd).
+  - health.log (`health.log.1` + `health.log`, 49,909 samples to Dec 14
+    08:33:43): Dec 13 day (08:30-22:30, n=1,680) 0 missing/noassoc/txfail/sig<-70,
+    median 8.9, p10 8.5, min 7.4, max 10.3, sig -44..-28 dBm; Dec 13-14 night
+    (22:30-08:30, n=1,200) 0 missing/noassoc/txfail/sig<-70, median 8.9, p10
+    8.6, min 7.3, max 10.0, sig -46..-25 dBm; Dec 14 morning (08:30-08:33,
+    n=8) median 9.1, min 8.2. Beacon-loss counter stayed at 11 (last change
+    Dec 6 23:05:36). 27 runs below 8.0/s since Dec 13 08:30 (possibly a
+    logger timing artifact, not tested): 26 single samples and one 3-sample
+    run (Dec 13 21:18:13..21:19:13, 7.6-7.8/s).
+  - markers.log since sample 1,120,163: 566 lines (Dec 13 08:38:25 to Dec 14
+    08:33:41, samples 1,120,462 to 1,206,550), all with 0x0884 = 0x000004D5,
+    0x0E08 = 0x0390282A, 0x06B8 = 0, 0x0522 = 0 and 0x001D = 0x31; 0x0608 =
+    7000600E x283 and 700060CE x283; 22-24 lines per full hour. 0x0884 and
+    0x0E08 unchanged in 86,387 further one-second samples (1,005,185 since
+    Dec 2 17:14:45).
+  - modeag.log since Dec 13 08:33:19: 134 lines (Dec 13 08:45:09 to Dec 14
+    08:30:14); bits 12-19 of RF 0x18 (cap) = 0x07, link Connected and bw=1 in
+    all; 0 change lines; MODE_AG = 0x0740B (ch=11) x127 and 0x07407 (ch=7) x7
+    (ch=7 inferred from the logger code; not checked in the capture).
+  - Readbacks of the night (Dec 13 22:30 to Dec 14 08:30, 10.0 h).
+    `tools/readbacks.py --carry` (.8 to .1): 428,464 control transactions;
+    4,176 config() calls, 35 with the H2C code inside; **0 wrong reads**; 3
+    RF readbacks differing in the channel only (lost lines); 3 reads of
+    0x0824 after a cut HSPI sequence; 1,317 transfers >2 ms (callback line
+    lost: not judged); 12 callbacks and 5 submits lost; 429 overlapping
+    control transfers (37-76 per file). No NOTE or EVENT line. File spans all
+    74.8-75.1 min. Long test: eleven nights of 10.0 h, 46,713 channel
+    changes, 0 wrong reads, and 225 load-minutes on Dec 2.
+- **Episodes by the fixed rules** (`erarule.py`; not reviewed): era E4 (Dec 3
+  20:23 to Dec 14 08:33, 30,260 healthy samples, 10.51 days): rule L 102 low
+  samples, 8 episodes >=2, 7 >=3; rule A 142 samples <7.5/s, 10 >=2, 7 >=3;
+  median 8.9; none new by either rule. Era E1: none.
+- **0x001D and 0x1E**: 0x001D = 0x31 in all 566 watcher lines (no 0x21 line
+  since Dec 8 10:05:36); byte 0x1E = 0x3E in line `0010:` of all eight dumps
+  of Dec 13 09:27 to Dec 14 06:27 (47 dumps with 0x3E since Dec 8 12:27).
+- **Beacon rate** (`ratewindows.py`; observed; cause not known): per hour
+  median 8.7 in 20:00-21:00 on Dec 13; 8.8 in 15:00-16:00, 22:00-23:00 on
+  Dec 13 and 00:00, 03:00 on Dec 14; 8.9 in 14:00 on Dec 13 and 01:00-02:00
+  on Dec 14; 9.0 in every other hour to Dec 14 08:00 (68 samples in the
+  last); p10 8.0-8.8. Equal 19.5 h window Dec 13 13:06 to Dec 14 08:37:
+  median 8.9, p10 8.5, min 7.3, max 10.3, 26 samples <8.0 and 4 <7.5
+  (n=2,336; `<8.0/s` counts possibly a logger timing artifact, not tested),
+  against 8.9, 8.5, 6.7, 32 and 3 the day before.
+- **Inbox / review / push**: no request open in `WAITING.md`. No review
+  (nothing new claimed). No push (no wrong read, no wedge, no broken
+  service). One command refused (`cmp` on `~/.local/lib/homebots/...`); ~18
+  tool calls.
+- Evidence: `~/wedge-captures/20261214-0830-daily/` (README.txt is the index).
+- End-of-run check 08:34:58 (from the Pi): associated on channel 11, last
+  four samples 9.1, 8.2, 8.9, 9.2 beacons/s, pings through wlan0 4/4,
+  smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 =
+  bytes 00 00 04 83, 0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0,
+  0x0824 = 0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-13;
+  services and timers as at 08:35:06; nothing changed on the Pi.
 - Next: STATE "Next run".
