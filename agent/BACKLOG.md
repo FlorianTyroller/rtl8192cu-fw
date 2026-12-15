@@ -29,6 +29,19 @@ Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
 - Item 13: 8.3-8.5 beacons/s on channel 6 with the control build, 9.0/s
   since the AP's switch back to channel 11 (Dec 3 20:23; n=1,326 samples
   over 11.1 h).
+- **Dec 16, before the review of the long test: the dip of Dec 15**
+  (journal Dec 15; `~/wedge-captures/20261215-0830-daily/README.txt`): a
+  dip inside a kept capture (14 samples at 6.2-7.9 beacons/s, one
+  beacon-loss count). Run `rxslot.py`, `rxprev.py`, `rxpat.py` and
+  `rxforeign.py` of `~/wedge-captures/20261206-0908-inbox/scripts/` on
+  file `.3` (start "2026-12-15 04:15:06"; first 85 s of the dip) and file
+  `.2` (start "2026-12-15 05:30:06") and compare with the third dip
+  (README there, sections 3, 7, 10). `rxint.py` windows must not cross the
+  TSF wrap (about 05:23:19) and need group frames. For the same review, as
+  observations (n=1 each, not reviewed): two extra watcher lines (0x0608
+  only) at 05:30:50 and 05:30:55; the dump of Dec 14 21:27 with 13 RF rows
+  whose passes disagree (RF 0x18 read 07401, 07402, 0740B) and a low sample
+  at 21:27:14; the rotation times of the capture move from day to day.
 - **Four dips of the beacon rate since Dec 4** (cause not known; journals
   Dec 5 and Dec 6; wedge.md "Dec 5-6"). The third (Dec 5 23:57:35 to Dec 6
   00:08:35, 4.0-7.4 beacons/s, three beacon losses) and the fourth (Dec 6
