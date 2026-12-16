@@ -1982,3 +1982,230 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x0824 = 0x80390004, RF 0x18 = 0x0740B (two passes agree), as on Dec 4-14;
   services and timers as at 08:34:45; nothing changed on the Pi.
 - Next: STATE "Next run".
+
+## 2026-12-16, daily run (08:30 to about 10:20; end of the long test: evaluation run, uncapped)
+- Reason daily. No new inbox item. Nothing was changed on the Pi: no write,
+  no reload, no tool, no unit.
+- **Summary:** the two-week long test of the control build is over and
+  evaluated. In one driver session (Dec 2 17:14:40 to Dec 16 08:36, 13 days
+  15 h 21 min) `readbacks.py` counted **0 wrong reads in 55,458 channel
+  changes** (thirteen nights of 10.0 h) and 0 in 52,488 under the load of
+  Dec 2; **0 wedges, 0 reloads**, one disconnect, which came with a router
+  event in the last night (the stick reconnected by itself in 66 s). Every
+  archived capture of the unmodified driver, counted today with the same
+  tool, holds ten wrong reads without a load, all while the stick was
+  associated: seven in 13,649 channel changes of files wholly inside an
+  association (one per 1,950), three in files only partly associated. Three
+  reviews (one reviewer) corrected several of my figures on the way. The
+  result is published (README; wedge.md top block and the new section
+  "Dec 16: the long test of the control build"; ERRATA #23). One push.
+- Pi at 08:34:09: up 32 days 17:59; system running; wifi-calmond, usbmon-wifi,
+  smartlights, wifi-regwatch and wifi-modeag-log active (since Nov 29, Nov 13,
+  Nov 13, Nov 30 and Dec 1); the timers wifi-watchdog, usbmon-rotate and
+  wifi-regdump waiting; no failed unit, no wedge-* unit; driver file the
+  control build (sha256 08be3112...); three journal lines of priority warning
+  or higher since Dec 15 08:30 (all inside the event); dpkg.log and apt
+  history 0 bytes; wifi-regwrite.log unchanged since Dec 6 13:12:57.
+- **The event of Dec 16, 03:45:34 to 03:46:46** (observed; "the router
+  restarted" is inferred, n=1). Journal: eth0 Link is Down at 03:45:34, Up
+  03:45:51, Down 03:46:08, Up 03:46:16, Down 03:46:16, Up 03:46:18, Down
+  03:46:19, Up 03:46:21; eth0's lease again at 03:46:23. 03:45:40
+  CTRL-EVENT-BEACON-LOSS; 03:45:43 disconnected (reason 4, local); three
+  authentication rounds to the AP on channel 11 unanswered; 03:45:57 with a
+  repeater on channel 9 (answered, handshake, disassociated by it at
+  03:46:00, reason 8); 03:46:15 NetworkManager "link timed out"; 03:46:26
+  with the repeater on channel 11 (answered, disassociated 03:46:29);
+  **03:46:40 authenticated with the AP on channel 1**, lease 03:46:44,
+  activated 03:46:46. The watchdog: gateway unreachable 03:45:46, reachable
+  again 03:46:47 (61 s); no reload. The AP was on channel 11 from Dec 3 20:23
+  to this event and is on channel 1 since (RF 0x18 = 0x07401; the modeag
+  logger's lines read 0x07401). Capture (file .3 = 03:45:06 to 05:00:05, by
+  its own stamps): the AP's multicast data end with 03:45:31 and one
+  unicast management frame of 479 bytes arrives at 03:45:32.425; other
+  networks' broadcast management frames from 03:45:34.0 (17-43 a second in
+  03:45:34-03:45:40); the AP's beacons (385 bytes, -40 dBm) last delivered in
+  the second 03:45:36 and none from 03:45:37 to 03:46:37; the stick
+  submitted probe requests (20 at 03:45:53, 16 at 03:45:58) and received
+  unicast management frames (4, 5, 5: probe responses) in those seconds; its
+  TSF jumped at 03:45:54; weak beacons of 385/386 bytes (-74 dBm: a
+  repeater's) at 03:45:53-56; the AP's beacons again from 03:46:38;
+  association and EAPOL frames 03:46:41-03:46:45; group traffic from 03:46:46.
+  So: not a wedge (it transmitted, received unicast frames and reconnected
+  with no reload and no write). Registers after it as before (0x0884, 0x0E08,
+  0x0824; RF 0x18 = 0x07401). The hourly check at 04:07 started nothing.
+  - 0x001D = 0x21 in 11 watcher lines from 03:45:59 to 03:46:26 (while the
+    stick was with a repeater), 0x31 before and after: the first excursion
+    with both ends at associations. Byte 0x1E (unnamed) 0x3E -> 0xCE between
+    the dumps of 03:27 and 06:27 (0x3E in the 62 dumps of Dec 8 12:27 to Dec
+    16 03:27). The dump pair 03:27 -> 06:27 differs in 40 words (healthy
+    pairs of the day before: 33-34): the channel's registers, 0x001C, and
+    0x0088/0x008C, 0x0518, 0x06A8 (not looked into).
+  - Before the event the hourly medians had fallen during Dec 15 (8.9-9.0
+    until 14:00; 8.4-8.7 from 17:00 to 03:00). Since it: 9.6-9.7 beacons/s in
+    every hour from 04:00 (channel 1; 573 samples to 08:33, none below
+    8.0/s). Channel, restart and time of day are confounded.
+- **The long test, from the Pi's own logs** (scripts/longtest.py): one
+  firmware load (17:14:44 on Dec 2), the deregistration and USB reset lines
+  of the old module at 17:14:40-41, nothing of the kind after; 90,606
+  journal lines to Dec 16 08:34; 4 "authenticated" (the load and the event);
+  13 CTRL-EVENT-BEACON-LOSS (Dec 4: 5, Dec 5-6: 3, Dec 6: 3, Dec 15: 1, Dec
+  16: 1); the watchdog ran 15,442 times, logged "gateway unreachable" twice
+  (Dec 4 17:34:49-17:36:06; Dec 16 03:45:46-03:46:47) and did not reload;
+  health.log 39,277 samples, 1 without association (03:46:15), 0 with a tx
+  failure, 41 with the signal below -70 dBm; markers.log 8,524 lines since
+  the load (1,177,809 one-second samples): 0x0884 = 0x000004D5 and 0x0E08 =
+  0x0390282A in every line, 0x06B8 = 0 and 0x0522 = 0 in every line, 0x001D
+  0x31 x5,879 / 0x21 x2,643 / 0x41 x2 (the two seconds after the load);
+  modeag.log 1,850 lines: bits 12-19 of RF 0x18 = 0x07 in 1,849, 0x0F in the
+  first after the load; 0x0824 = 0x80390004 in all 109 three-hourly dumps
+  since Dec 2 18:27 and in every end-of-run check.
+- **The night's readbacks** (Dec 15 21:30 to Dec 16 07:30, 10.0 h; the eight
+  rotations ended at 21:30:39, 22:45:26, 00:00:30, 01:15:28, 02:30:25,
+  03:45:31, 05:00:31, 06:15:31, 07:30:28): 436,049 control transactions;
+  4,429 config() calls (376 with other contexts' transfers inside, 43 with
+  the H2C code inside); 0 wrong reads; 4 RF readbacks differing in the
+  channel only; 2 reads of 0x0824 after a cut HSPI sequence; 1,505 transfers
+  longer than 2 ms; 6 callbacks and 2 submits lost; 441 overlapping control
+  transfers; no NOTE or EVENT line. Thirteen nights: 55,458 channel changes
+  (4,281 4,178 4,348 4,326 4,174 4,289 4,324 4,179 4,192 4,246 4,176 4,316
+  4,429), 417 with the H2C code inside.
+- **The archives of the unmodified driver, counted today with the current
+  tool** (out/readbacks-stock-*.txt): Nov 10 16:00-18:02 (9 files, 2.0 h):
+  1,248 channel changes, 0 wrong; Nov 25 16:45-00:01 (6, 7.3 h): 13,351, 1;
+  Nov 29 15:05-17:30 (3, 2.2 h): 8,575, 0; Nov 29 17:30-22:05 (5, 7.0 h):
+  3,910, 1; Nov 30 00:45-08:32 (9, 7.8 h): 16,692, 2; Nov 30 21:30-Dec 1
+  08:48 (10, 11.3 h): 11,241, 4; Dec 1 19:15-Dec 2 07:15 (8, 11.7 h): 4,646,
+  2; Dec 2 07:15-10:00 (2, 2.7 h): 1,384, 0; the load of Dec 2: 21,380, 8.
+  Three EVENT lines set aside by hand are the first readbacks of RF 0x18
+  after the reloads of Nov 10 and Nov 29 (BACKLOG 6). Three of the ten
+  natural wrong reads were not in the list of seventeen:
+  - **Nov 25 20:47:19**: in a channel change of a scan a read of 0x0824
+    returned 0x00BF4000 (word form b; the mailbox read had ended 164 us
+    before); the driver wrote 0x0824 = 0x00BF4000 0.3 ms later, 0x8C3F4000
+    and 0x80BF4000 1.3 ms later; 0x80BF4000 is the value of the night's three
+    wedged dumps. The stick kept receiving the AP's beacons and broadcast
+    frames; the journal: deauthenticated by the AP (reason 4, inactivity) at
+    20:47:47; 865 authentication attempts unanswered to the manual reload at
+    00:20:38. In that session 0x0884 and 0x0E08 had read the wedged values
+    since about 16:48 (wedge.md, Nov 25 section) and the beacon rate had
+    fallen at 18:46-18:51 (8.2-9.1 to 6.4-7.6/s; BEACON-LOSS 18:50:51).
+    Hypothesis (review 3: cannot tell): the wedge began with this read.
+  - **Nov 30 03:01:26 and 03:52:20**: reads of 0x0820 returned 0x80390004
+    (form a) after 3.4-3.6 ms pauses after the write to 0x0824 (0.25 ms
+    usual); the driver read 0x08A0 and wrote 0x0840 = 0180000B; the link
+    went on at 9 beacons/s (bits 12-14 of RF 0x18 were 0 since Nov 29 21:15);
+    the association and its natural scan rate lasted to 900 s into file .6
+    (04:00:05), then a session's scan load with the stick unassociated to
+    05:07.
+  - Split by association (scripts/configcount.py, out/configcount-stock.txt;
+    association = mailbox reads present): all ten natural wrong reads fell
+    while associated; files wholly inside an association hold 13,649 channel
+    changes and 7 (one per 1,950); about 40,000 channel changes without
+    association hold none, but most of that time the stick was wedged (a
+    healthy stick without association was captured only on Nov 30 from
+    04:00, about 14,000 channel changes). At one per 1,950 the control
+    build's nights should hold 28 wrong reads; from the associated files not
+    kept because a wedge followed (3 in 7,857), 21 (review 3). The old reads
+    cluster (three within 70 min on Dec 1, two within 51 min on Nov 30).
+- **Three reviews** (review-1.md to review-3.md in the capture directory;
+  briefs and drafts next to them):
+  - Review 1: the main result holds as an observation; my first baseline (7
+    in 21,181, chance of 0 about 1e-8) was unfair (sets kept because a wedge
+    followed); "14 of 17 kinds covered by the monitors" did not hold as
+    written; the wedge rate of the unmodified driver is "cannot tell" (n=3
+    in a window chosen afterwards; Nov 10 is a fourth); "the router
+    restarted" is an inference; the Dec 4 read must be named as undecided;
+    the dips of the two eras are not a difference (2.2 expected, chance of
+    none 0.11); the single low samples look like the logger or a periodic
+    job measuring itself; the push as drafted ("14 days", "0 faults") was
+    not to be sent.
+  - Review 2: the Nov 25 read lies in file .3, not .4 (so at 20:47:19, 28 s
+    before the AP dropped the stick); my split "natural against loaded" was
+    applied wrongly (large parts of the "natural" pool were unassociated
+    scans); review 1's reason on 0x0820 was wrong (a wrong read of 0x0820
+    probably does leave a lasting change the RF logger would see: inferred,
+    n=1); 13.6 days, not 13.7.
+  - Review 3: the wholly associated files hold 13,649 channel changes, not
+    14,049; the unassociated pool is mostly wedged time and adds little
+    (association was decided by the mailbox reads, which the mechanism
+    needs); the Nov 25 wedge's beginning with the read is "cannot tell" (an
+    inactivity deauthentication 28 s after it also fits transmissions that
+    had failed before it); 13.4 days from the load to the disconnect; the
+    push was not to be sent as drafted ("three independent reviews", "10 in
+    14,000").
+  - Published accordingly; nothing the reviews marked "does not hold" or
+    "cannot tell" is stated as fact (the Nov 25 beginning is a hypothesis;
+    the router restart and the 0x0820 coverage are marked inferred).
+- **The dip of Dec 15 05:28:40-05:37:39 at frame level** (out/dip15-*.txt;
+  n=1): rxslot.py: other frames inside the beacon slot in 6 of 248
+  beacon-less intervals of 05:28:40-05:30:05 and 20 of 917 of 05:30:15-05:37:10
+  (before 7 of 478, after 17 of 1,019); rxprev.py: beacon lost in 10.6 % of
+  the intervals with group frames against 31.8 % without; the AP's burst
+  present in 20.3 % of the beacon-less intervals against 50.1 % of the
+  others (third dip: missing in 11 % of the beacon-less intervals only);
+  rxpat.py: one delivered beacon with the weak PHY status in that night
+  (05:36, file .2), none in the other seven files (the third dip had 42);
+  rxforeign.py: the two other beacons of the channel 53.5 and 32.8 ms into
+  the interval at 05:35, away from the AP's slot.
+- **Episodes by the fixed rules** (eras3.py; eras E1-E5): E4 final (channel
+  11, control build, Dec 3 20:23:18 to Dec 16 03:45:43; 35,445 healthy
+  samples, 12.31 days): rule L 114 low samples, 9 episodes of two or more, 8
+  of three or more; rule A 167 samples below 7.5/s, 11 and 8; median 8.9,
+  mean 8.84; none new since Dec 15 05:29:14 (the eight runs of two or more
+  samples below 8.0/s of Dec 15 are not episodes). E1 (8,834 samples, 3.07
+  days): none by either rule; 8 runs of two or more samples below 8.0/s.
+  E5 (channel 1; 573 samples): none; median 9.6, mean 9.58.
+- **Single low samples** (lowruns.py -> out/lowruns.txt): E4 368, gaps
+  between consecutive ones 56.0 min x72, 86.5 x52, 142.5 x22 of 367; E1 51,
+  86.5 x13, 117.0 x7, 56.0 x3 of 50. Regular in both eras: to be checked
+  against the logger's timing and the Pi's periodic jobs first (BACKLOG 15).
+- **Beacon rate of the day** (ratewindows2.py): hourly medians 8.3-9.0 on
+  channel 11 from Dec 15 08:00 to Dec 16 03:00 (lowest 8.3 in the hour 21 of
+  Dec 15), 9.6-9.7 from 04:00; equal 19.5 h window Dec 15 13:06 to Dec 16
+  08:37: median 8.7, p10 8.2, min 6.8, max 10.6, 73 samples below 8.0 and 13
+  below 7.5 (n=2,335; the window holds the event and the hours on channel 1).
+  68 runs below 8.0/s since Dec 15 08:30: 60 single samples, 8 of two or
+  more.
+- 0x001D = 0x31 in 575 of 586 watcher lines since Dec 15 08:34 (0x21 in the
+  11 lines of the event); byte 0x1E = 0x3E in the seven dumps of Dec 15 09:27
+  to Dec 16 03:27, 0xCE in that of 06:27. Beacon-loss counter 12 -> 13 at
+  Dec 16 03:45:45.
+- **Published:** README (a new bullet after the Dec 2 one); wedge.md: top
+  block, the new section "Dec 16: the long test of the control build", a
+  dated note at "Event 2 is why ..." of the Dec 1 section (inferred, not
+  observed), a note under "Seventeen wrong reads", a bullet in "Verdict so
+  far", one in "Open items", one in "Current monitoring"; ERRATA #23.
+  STATE.md rewritten (short), BACKLOG items 14-17 added (the numbers of
+  items 1-13 unchanged), WAITING.md: the router's event log for Dec 16 and
+  the opt-out for the A/B nights.
+- **Slips of mine, caught by the reviews or by re-reading:** a baseline from
+  four capture sets presented as the stock rate (review 1); the Nov 25 read
+  placed in file .4 instead of .3 (and so 90 minutes before the wedge
+  instead of 28 seconds); "14 of 17 kinds covered" from a wrong reason; a
+  split of the exposure into "natural" and "loaded" that mixed in
+  unassociated scans; a sum that was 400 too high; "nine minutes" for eight;
+  "four hours" for 3.5; 13.7 for 13.64 days; 13.5 for 13.43. Two slips of
+  the hand: an event list overwritten by an echo (restored) and a mistyped
+  path in a long command that cut a run after it had truncated its output
+  (rerun from a list file). Raw log lines with addresses were printed into
+  my own context twice (cut windows too wide); none reached a file of the
+  repo.
+- **Inbox / review / push:** the inbox is empty; a Speedport log dated
+  Dec 11 (21:01) in the Claude web assets was read on Dec 11 (noted Dec 12).
+  Three reviews (above). One push: "doorpi: 14-day test of the patched WiFi
+  driver is over: 0 wrong register reads counted, 0 wedges, 0 reloads (old
+  driver: 7 wrong reads per ~13,600 channel changes, 4 wedges without
+  load). Reviewed 3 times; its wedge rate is uncertain. Patched driver
+  stays. Last night your router probably restarted itself and now sends on
+  channel 1; the stick reconnected alone. Router log for Dec 16 would tell
+  why. Next: old driver on alternate nights for a week (WiFi may drop
+  briefly); say no if you mind."
+- Evidence: ~/wedge-captures/20261216-0830-daily/ (README.txt is the index;
+  it holds the slips of the first drafts as well).
+- End-of-run check 09:48:02 (from the Pi): associated on channel 1, last four
+  samples 9.7, 9.7, 9.6, 9.6 beacons/s, pings through wlan0 4/4, smartlights
+  HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00
+  04 83, 0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 =
+  0x80390004, RF 0x18 = 0x07401 (two passes agree); services and timers as
+  at 08:34; nothing changed on the Pi.
+- Next: STATE "Next run". About 170 tool calls (evaluation run, uncapped).

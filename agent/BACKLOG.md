@@ -13,7 +13,80 @@ strongly supported hypothesis, not the cause: item 2 says what is
 missing. Two wedges were reproduced under the load and repaired with one
 register write each (item 1).
 
-Soak-mode notes (2026-12-04, daily run; nothing run until Dec 16):
+**After the long test (2026-12-16, daily run). Items 1-13 keep their
+numbers.** The test's result and its three reviews: wedge.md "Dec 16"
+section and `~/wedge-captures/20261216-0830-daily/` (review-1.md to
+review-3.md). Twenty wrong reads of the unmodified driver are known now
+(three were found in the archives of Nov 25 and Nov 30), ten of them
+without the agent's load, all while the stick was associated.
+
+14. **A/B nights: the unmodified module against the control build in
+    today's state** (the reviewers' control: the only fair test of the
+    rate without a load and of the wedge rate; the old baseline rests on
+    captures of which five of ten wrong reads come from windows kept
+    because a wedge followed, and the reads cluster). Plan, written down
+    before the first night (review 3 asked for that):
+    - Unmodified module on the nights Dec 17-18 and Dec 19-20; the control
+      build on Dec 18-19 and Dec 20-21 and after. `restore_stock.sh` at the
+      start of a daily run (a reload), `install_patched.sh` at the start of
+      the next (a reload). STATE "Stick" names the module that is loaded.
+    - Each night: the captured ten hours counted with
+      `tools/readbacks.py`; the watcher and the RF logger read as usual.
+    - Expected, from the Dec 16 counts: on the unmodified module about 2
+      wrong reads a night (one per 1,950 channel changes of wholly
+      associated files; the bound from files not kept because a wedge
+      followed gives one per 2,600, about 1.6); on the control build 0 in
+      thirteen nights. Wedges: the natural rate of the unmodified module is
+      uncertain (four in 22 days without a load).
+    - Stop rule: after two nights on each module; at the first wedge on the
+      control build (evidence against the hypothesis: item 1); when the
+      user says no. The Pi is on the control build at the end of every run
+      (end-of-run check: WiFi and smartlights up).
+    - Wrong if: the unmodified module gives no wrong read in two nights of
+      about 4,300 channel changes (then the rate without a load is lower
+      than the archives say and the long test's nights mean less by
+      themselves), or the control build gives one.
+    - Cost: a wedge on a stock night is possible; it lasts until the
+      hourly check starts the wedge run (at most an hour) and the playbook
+      (item 1) repairs it; smartlights are down meanwhile. Announced to
+      the user on Dec 16 as an opt-out (WAITING.md).
+    - The AP is on channel 1 since Dec 16; eras3.py needs a line per
+      module while the test runs.
+15. **The single low samples: the logger against the Pi's periodic jobs.**
+    The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
+    142.5 min (56 + 86.5) in the eras of both drivers (367 gaps with the
+    control build: 72, 52 and 22 times; 50 with the unmodified one: 13, 7
+    and 3; `~/wedge-captures/20261216-0830-daily/out/lowruns.txt`). A
+    detector that fires at a regular period is probably measuring itself
+    (CLAUDE.md, Detectors 1). Read-only: when does wifi-calmond take its
+    sample relative to the minute and to the five-minute scans, the usbmon
+    rotation (75 min), the regdump (3 h), the watchdog, logrotate and
+    cron; does the sample's window contain a scan (nine seconds off the
+    channel)? Wrong if: the low samples line up with none of these and the
+    next sample is not high (the "counted late" reading of Dec 11). After
+    that: log the time after the station read in `wifi-calmond.py`; a
+    second sampler at another period.
+16. **Two old reads.** (a) Nov 25: in
+    `~/wedge-captures/20261125-2047-wedge/usbmon-wifi.log.3.gz`
+    (19:45:05-21:15:03), what did the stick transmit in the hour before
+    the wrong read of 0x0824 at 20:47:19, and was it answered? The AP
+    dropped the stick for inactivity 28 s after the read, but 0x0884 and
+    0x0E08 had carried the wedged values since about 16:48 and the beacon
+    rate had fallen at 18:46 (review 3: cannot tell whether the wedge
+    began with the read). (b) For "a wrong read of 0x0820 probably leaves
+    bits 12-14 of RF 0x18 clear" (n=1, Nov 29): list every wrong read of
+    0x0820 (events 2, 3, 6, 8, 9, 11 and the two of Nov 30) with the
+    driver's write to 0x0840 right after it and the next readback of
+    0x08B8: in which did bits 12-19 change? Decides what the full-time
+    monitors cover in the hours without a capture.
+17. **Channel 1 (era E5 since Dec 16 03:46:46).** 9.6-9.7 beacons/s against
+    8.9 on channel 11; 0 samples below 8.0/s in 4.8 h. Observe for a week:
+    medians, dips by the fixed rules (eras3.py), the baseline loss in a
+    night's capture (rxint.py), the other beacons of the channel
+    (rxforeign.py). The sniffer's fixed channel (11) would have to follow.
+    No action before a week of data.
+
+Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open in them):
 - **An unconfirmed differing read** of 0x0820 on the control build (Dec 4,
   journal; `~/wedge-captures/20261204-0830-daily/README.txt` section 4):
   the word is what the next register read returned 22 ms later and the

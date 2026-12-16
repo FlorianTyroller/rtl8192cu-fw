@@ -123,6 +123,46 @@ Published are only analysis, annotations, and code (see
   Nov 25 wedges hold 0x0824 values of exactly the two wrong-word forms
   ([wedge.md, Dec 2 section](analysis/wedge.md)). Three reviews. The
   control build is the driver running on the Pi since 17:14.
+- **Dec 16 — the two-week long test of the control build: no counted
+  wrong read, no wedge, no reload (one stick, one host; three reviews,
+  several figures corrected in their course; see the
+  [wedge.md, Dec 16 section](analysis/wedge.md)).** From Dec 2 17:14 to
+  Dec 16 08:36 (13 days 15 hours) the build ran in one driver session.
+  `tools/readbacks.py` counted 0 wrong reads in 55,458 channel changes in
+  the captured ten hours of each of thirteen nights (10 of 24 hours a
+  day; the stick associated throughout); one differing read of Dec 4 is
+  undecided. Under the scan load of Dec 2 it counted 0 in 52,488. Every
+  archived capture of the unmodified driver, counted with the same tool,
+  holds ten wrong reads without a load, all while the stick was
+  associated: seven in 13,649 channel changes of files that lie wholly
+  inside an association (one per 1,950) and three in files only partly
+  associated. At one per 1,950 the control build's nights should hold 28;
+  from the associated files not kept because a wedge followed (3 in
+  7,857), 21. The old reads cluster, so Poisson chances are not to be
+  read literally; the controlled comparison remains the load experiment
+  of Dec 2. No wedge and no reload in 13.6 days; the only disconnect came
+  13.4 days after the load, when the router probably restarted
+  (*inferred*, n=1: its Ethernet link dropped four times, its WiFi came
+  back on channel 1, and the stick reconnected by itself in 66 seconds
+  after transmitting and receiving unicast frames in between). The
+  unmodified driver wedged without a load on Nov 10, Nov 25, Nov 28 and
+  Dec 1 and twice in 92 load-minutes on Dec 2; its rate without a load is
+  uncertain. In the hours without a capture the full-time monitors cover
+  wrong reads of 0x0884, 0x0E08 and of the RF readback register (8 of the
+  17 known), probably those of 0x0820 (6 more), and 0x0824 at the
+  three-hourly dumps: none was seen (0x0884 and 0x0E08 unchanged in 1.18
+  million watcher samples, bits 12–19 of RF 0x18 in 1,850 logger lines).
+  The session is 4.8 times as old as the oldest session of the unmodified
+  driver in which a wrong read was seen. Counting the older archives
+  found three wrong reads the list of seventeen did not hold (Nov 25 and
+  two on Nov 30); that the Nov 25 wedge began with the one of Nov 25 is a
+  *hypothesis* (review: cannot tell). **Still not shown:** the last step
+  of the mechanism, other sticks and hosts. **Not explained by it:** the
+  dips of the beacon rate (9 episodes in 12.3 days on channel 11 by one
+  fixed rule, 11 by another; with the unmodified driver none by those
+  rules in 3.07 days, where 2.2 were expected: not a difference) and the
+  changes of 0x001D and 0x1E. Evidence in
+  `~/wedge-captures/20261216-0830-daily/`.
 
 ## Quick start
 

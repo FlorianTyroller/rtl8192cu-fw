@@ -233,3 +233,16 @@ for transparency; each entry cites the final correct state.
    only a lost read produces. *Hypothesis, not tried on those days:*
    the same fault as the wedge of Dec 2 11:31, which one write of
    0x0824 = 0x80390004 repaired (n=1). Dec 2 section.
+
+23. **"Event 2 is why RF 0x18 read 0x0740B at 18:17 and 0x0040B at
+   21:17 on Nov 29 (observed)" (Dec 1, daily run section).** Stated as
+   an observation; it is an inference from two facts: the capture of the
+   wrong read of Nov 29 shows the driver reading 0x08A0 instead of
+   0x08B8 and writing RF 0x18 with bits 12–19 clear right after it, and
+   the three-hourly readbacks go from 0740B to 0040B between 18:17 and
+   21:17. Relabelled Dec 16 on the reviewer's remark (third review of
+   that day). The same entry of the agent's run of Dec 16 had three
+   figures wrong before its reviews (a capture file, a sum of channel
+   changes, two time spans) and a baseline built from captures kept
+   because a wedge followed; none of that reached this record. Dec 16
+   section.

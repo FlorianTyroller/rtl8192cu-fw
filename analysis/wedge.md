@@ -6,6 +6,26 @@ redirect_from:
 
 # The wedge investigation
 
+> **Dec 16 — the long test of the control build (see the section
+> "Dec 16: the long test of the control build").** In 13 days 15 hours in
+> one driver session the build with the register buffer on a cache line
+> of its own gave no counted wrong read in 55,458 channel changes (ten
+> captured hours of each of thirteen nights), no wedge and no reload.
+> The archives of the unmodified driver hold ten wrong reads without a
+> load, seven of them in 13,649 channel changes of files that lie wholly
+> inside an association (one per 1,950): at that rate 28 were expected
+> in the control build's nights. The old reads cluster and partly come
+> from windows kept because a wedge followed, and the wedge rate of the
+> unmodified driver without a load is not known, so the controlled
+> comparison of Dec 2 remains the decisive one. Three reviews; several
+> figures were corrected in their course. Counting the older archives
+> found three wrong reads the list of seventeen did not hold; that the
+> Nov 25 wedge began with one of them is a hypothesis (review: cannot
+> tell). In the last night of the test the router probably restarted
+> (*inferred*, n=1) and the AP is on channel 1 since; the stick
+> reconnected by itself. Evidence in
+> `~/wedge-captures/20261216-0830-daily/`.
+>
 > **Dec 5-6 — dips of the beacon rate without a wedge (see the section
 > "Dec 5-6: dips of the beacon rate").** Four since Dec 4, two to eleven
 > minutes each, 4.0 to 8.3 beacons/s against 9.0: no disconnect, no
@@ -907,7 +927,11 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
 
 - Event 2 is why RF 0x18 read 0x0740B at 18:17 and 0x0040B at 21:17 on
   Nov 29 (observed, n=1): a wrong read that happened to be harmless cleared
-  bits 12–14, without a reload.
+  bits 12–14, without a reload. *[Dec 16: that the read caused it is
+  inferred (ERRATA #23): the capture of the read shows the driver
+  reading 0x08A0 and writing RF 0x18 with bits 12–19 clear right after
+  it, and the three-hourly readbacks go from 0740B to 0040B between
+  18:17 and 21:17. Dec 16 section; review 3.]*
 - A seventh case (Dec 1 07:13: in the channel change that sets channel 1
   at the start of a scan, the readback of RF 0x18 appeared to show
   channel 1 before the driver wrote it) is **not counted**. Review 3:
@@ -1062,6 +1086,9 @@ unmodified module again from 15:46:23, and the control build again from
 
 ### Seventeen wrong reads, their order and their word
 
+*[Dec 16: three more were found in the archives of Nov 25 and Nov 30 by
+counting every archived capture with the tool (Dec 16 section); the list
+below is that of Dec 2.]*
 `tools/readbacks.py` counts a differing read of the driver inside a
 channel change only when the driver's next step shows that it used the
 value: the write to the same register carries it, or the driver takes
@@ -1416,6 +1443,140 @@ the scan; three of Dec 1's events lie within one hour. ERRATA #18.
   17:14 the logger counts 6 to 8.6 beacons/s. Which side is responsible
   is not known; there is no second receiver on channel 6.
 
+## Dec 16: the long test of the control build
+
+Observed unless marked *inferred* or *hypothesis*. Evidence:
+`~/wedge-captures/20261216-0830-daily/` (README.txt is the index; three
+reviews are kept there as `review-1.md` to `review-3.md`, and the drafts
+they judged). One stick, one host.
+
+**The session.** The control build was loaded Dec 2 17:14:40 and ran to
+Dec 16 08:36 (13 days 15 h 21 min) without a reload, a USB reset or a
+reboot. The only register writes in the period were 15 to the type
+selector of a statistics register (0x0664) on Dec 6.
+
+**Wrong reads.** `tools/readbacks.py` over the captured ten hours of each
+of thirteen nights (Dec 3 to Dec 16: 130 h of 327; the stick associated
+throughout): 55,458 channel changes, 0 counted wrong reads. Under the
+scan load of Dec 2: 0 in 52,488. One differing read of Dec 4 (0x0820) is
+undecided: the rest of its channel change is missing from the capture.
+
+The unmodified driver: every archived capture from Nov 10 to Dec 2 was
+counted with the same tool on Dec 16 (61,047 channel changes without the
+agent's load, 21,380 with it; `out/readbacks-stock-*.txt`,
+`out/configcount-stock.txt` there):
+
+| | channel changes | wrong reads |
+|---|---|---|
+| no load, files that lie wholly inside an association | 13,649 | 7 |
+| no load, files only partly associated | — | 3 |
+| the scan load of Dec 2, associated | 21,380 | 8 (2 wedges) |
+| not associated (mostly while wedged: reconnect scans) | about 40,000 | 0 |
+
+- Seven in 13,649 is one per 1,950. At that rate the control build's
+  nights should hold 28 wrong reads; from the associated files that were
+  not kept because a wedge followed (3 in 7,857), 21.
+- Limits (the reviews): the old reads cluster (three within 70 min on
+  Dec 1); "associated" was decided by the presence of the mailbox reads,
+  which is the traffic the mechanism needs, so the empty unassociated pool
+  adds little; Poisson chances are not to be read literally.
+- Three EVENT lines set aside by hand are the first readbacks of RF 0x18
+  after the reloads of Nov 10 and Nov 29 (known: BACKLOG item 6 of the
+  agent).
+
+**What the full-time monitors cover in the hours without a capture.**
+0x0884 and 0x0E08 in 1,177,809 samples of the watcher, bits 12–19 of RF
+0x18 in 1,850 lines of its logger, 0x0824 in 109 three-hourly dumps: all
+unchanged. That covers wrong reads of 0x0884, 0x0E08 and of the readback
+register 0x08B8 (8 of the 17 known: the driver writes back what it read)
+and 0x0824 at the dumps; *probably* (*inferred*, n=1) those of 0x0820 (6
+more): after the wrong read of Nov 29 the driver wrote RF 0x18 with bits
+12–19 clear, and the three-hourly readbacks went from 0740B to 0040B.
+Not covered: reads of 0x086C (2, seen under the load only).
+
+**Wedges.** None in 13.6 days; the only disconnect came 13.4 days after
+the load (below). The unmodified driver wedged without a load on Nov 10,
+Nov 25, Nov 28 and Dec 1 and twice in 92 load-minutes on Dec 2. Its rate
+without a load is uncertain (review: cannot tell; the first weeks had
+automatic reloads).
+
+**Session age.** The unmodified driver's first wrong reads were seen at
+session ages of 17 min and 68 h; the control build's session is 327 h old
+with none (4.8 times).
+
+**Three wrong reads the list of seventeen did not hold** (found by
+counting the older archives):
+
+- **Nov 25, 20:47:19** (file .3 of that night's capture: 19:45:05 to
+  21:15:03 by the journal): in a channel change of a scan a read of
+  `REG_FPGA0_XA_HSSI_PARM2` (0x0824) returned 0x00BF4000 (word form (b),
+  164 µs after the mailbox read had ended); the driver wrote 0x0824 =
+  0x80BF4000 1.3 ms later, the value of the three wedged dumps of that
+  night. The stick went on receiving the AP's beacons and broadcast
+  frames; the journal: deauthenticated by the AP (reason 4, inactivity)
+  at 20:47:47; 865 authentication attempts unanswered to the manual reload
+  at 00:20:38. In the same session 0x0884 and 0x0E08 had read the wedged
+  values since about 16:48 and the beacon rate had fallen at 18:46–18:51.
+  *Hypothesis (review: cannot tell): this wedge began with the read; a
+  station dropped for inactivity 28 s after it also fits transmissions
+  that had failed before it.*
+- **Nov 30, 03:01:26 and 03:52:20**: reads of
+  `REG_FPGA0_XA_HSSI_PARM1` (0x0820) returned 0x80390004 (word form (a))
+  after a pause of 3.4–3.6 ms after the write to 0x0824 (0.25 ms usual);
+  the driver read `REG_FPGA0_XA_LSSI_READBACK` (0x08A0) instead of 0x08B8
+  and wrote 0x0840 = 0180000B. The link went on (after the second for
+  about eight minutes, until a planned disconnect).
+
+**The event of Dec 16, 03:45:34–03:46:46.** The Ethernet link to the
+router dropped four times (kernel log). In the capture the AP's data
+frames end with 03:45:31 and its beacons (385 bytes, −40 dBm) with
+03:45:36; the stick submitted probe requests and received unicast
+management frames during the gap; the AP's beacons are back from 03:46:38
+and the stick authenticated with it on channel 1 at 03:46:40 (before:
+channel 11 since Dec 3), activated at 03:46:46, without a reload or a
+write. The registers after it as before; RF 0x18 = 0x07401. *Inferred
+(n=1): the router restarted; a partial restart is not excluded, and why
+is not known.* Not a wedge. Since then the beacon rate is 9.6/s (median
+of 573 samples in 4.8 h) against 8.9/s on channel 11: channel, restart
+and time of day are confounded.
+
+**Dips of the beacon rate on channel 11** (rules fixed on Dec 6): with
+the control build 12.31 days (Dec 3 20:23 to Dec 16 03:45), 9 episodes by
+rule L and 11 by rule A; with the unmodified driver (Nov 27 to Dec 1)
+3.07 days, none by either rule, where 2.2 were expected at the control
+build's rate (chance of none about 0.11): not a difference. The nine by
+rule L: Dec 4 17:23 (1.5 min), 17:31 (4 min), 21:24 (8 min, four beacon
+losses), 23:19 (0.5 min); Dec 5 09:56 (4 min), 23:57 (11 min, three
+beacon losses); Dec 6 23:00–23:06 (two episodes, three beacon losses);
+Dec 15 05:29 (2.5 min, one beacon loss). The dip of Dec 15 in the capture
+(n=1): the AP's beacon delivered in 69 % and 82 % of the intervals
+against 90 % before, nothing else in the beacon's slot; the weak PHY
+status of the third dip's delivered beacons (42) has no counterpart (1).
+The single low samples lie on a regular grid in both eras (gaps of 56.0,
+86.5 and 142.5 min): probably the logger or a periodic job measuring
+itself (reviews 1 and 3); to check before anything is said about the
+link.
+
+**What the reviews changed** (kept with the evidence): a first baseline
+from four capture sets (7 in 21,181; chance of 0 about 1e-8) was unfair,
+as sets kept because a wedge followed; "14 of 17 kinds covered by the
+monitors" was first marked wrong and then found probable; the wedge rate
+of the unmodified driver is "cannot tell"; "the router restarted" and
+the Nov 25 wedge's beginning with the read are an inference and a
+hypothesis; several figures were corrected (a file, a sum, two time
+spans).
+
+**Not shown:** the last step of the mechanism (agent's BACKLOG item 2);
+other sticks and hosts; why the beacon rate differs between channels and
+eras; what changes 0x001D and 0x1E (0x1E: 0x3E to 0xCE between the dumps
+of Dec 16 03:27 and 06:27; 0x001D: 0x21 for 28 s while the stick was with
+a repeater during the event).
+
+**Next controls** (the reviews'): the unmodified module again on alternate
+nights in today's state against the control build, with the expected
+counts and a stop rule written down first; the logger's timing against
+the Pi's periodic jobs; the router's event log for Dec 16.
+
 ## Dec 5-6: dips of the beacon rate without a wedge
 
 Four times since Dec 4 the logger saw the beacon rate fall with no
@@ -1517,7 +1678,10 @@ of the time.
   0x0E08 keeps the value written at initialisation and RF 0x18 bits
   12–19 stay 0x00 or 0x07: a change of either is a wrong read and news.
   No wedge is expected with it; see the previous section for what a
-  wedge on it would mean.
+  wedge on it would mean. *[Dec 16: it stayed 13 days 15 hours without
+  one (Dec 16 section). Since Dec 16 03:46 the AP sends on channel 1
+  (before: channel 11 since Dec 3); a healthy RF 0x18 reads 0x07401
+  there.]*
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel
@@ -1584,6 +1748,19 @@ of the time.
 
 ## Verdict so far
 
+- **Dec 16, the long test (observed; three reviews):** in 13 days 15
+  hours in one session the control build gave no counted wrong read in
+  55,458 channel changes of thirteen captured nights and none in 52,488
+  under the load of Dec 2; no wedge, no reload. The archives of the
+  unmodified driver hold ten wrong reads without a load, seven of them in
+  13,649 channel changes of files that lie wholly inside an association
+  (28 expected at that rate in the control build's nights). The old reads
+  cluster and partly come from windows kept because a wedge followed, and
+  the unmodified driver's wedge rate without a load is not known: the
+  controlled comparison of Dec 2 (8 wrong reads and 2 wedges against 0)
+  remains the decisive one. Open: the mechanism's last step; the dips of
+  the beacon rate and the changes of 0x001D and 0x1E, which the control
+  build has as well; other sticks and hosts (Dec 16 section).
 - **Dec 2, daily run (observed; hypothesis by the third review):**
   seventeen wrong reads by the driver, Nov 6 to Dec 2; each word is the
   content of the driver's register buffer from before the read, and
@@ -1668,6 +1845,15 @@ of the time.
 
 ## Open items
 
+- **After the long test (Dec 16 section; the reviews' controls):** the
+  unmodified module again on alternate nights in today's state against
+  the control build, with the expected counts and a stop rule written
+  down first (the only fair baseline for the rate without a load; it
+  means wedges on the nights of the unmodified module); the logger's
+  timing against the Pi's periodic jobs before anything is said about the
+  single low samples; the router's event log for Dec 16 (why it
+  restarted); the AP is on channel 1 since Dec 16 03:46, so the dips of
+  the two channels are not one series.
 - **The beacon-rate dips** (Dec 5-6 section): four since Dec 4, cause not
   known. In the third, the only one in a capture, the AP's beacons were
   sent and not received (inferred, n=1) while the frames 3.5 ms later
