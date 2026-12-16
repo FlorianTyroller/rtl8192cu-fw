@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-16, about 10:10 (daily run of 08:30, the evaluation of the
+Updated: 2026-12-16, about 10:00 (daily run of 08:30, the evaluation of the
 long test; end-of-run check 09:48:02)
 
 ## Latest check: daily run of Dec 16 (evaluation run; nothing changed on the Pi)

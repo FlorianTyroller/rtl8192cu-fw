@@ -1983,7 +1983,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   services and timers as at 08:34:45; nothing changed on the Pi.
 - Next: STATE "Next run".
 
-## 2026-12-16, daily run (08:30 to about 10:20; end of the long test: evaluation run, uncapped)
+## 2026-12-16, daily run (08:30 to about 10:05; end of the long test: evaluation run, uncapped)
 - Reason daily. No new inbox item. Nothing was changed on the Pi: no write,
   no reload, no tool, no unit.
 - **Summary:** the two-week long test of the control build is over and
