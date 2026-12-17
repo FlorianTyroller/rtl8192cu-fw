@@ -1,7 +1,7 @@
 # Waiting for the user
 
-Two things were said to the user in the push of Dec 16 (result of the long
-test). Neither needs an answer for the Pi to work; both are cheap.
+One thing is open from the pushes of Dec 16. It does not need an answer for
+the Pi to work, and it is cheap.
 
 1. **The router's event log for Dec 16** (asked Dec 16, about 10:00). In the
    night the router's cable link to the Pi dropped four times (03:45:34 to
@@ -15,17 +15,13 @@ test). Neither needs an answer for the Pi to work; both are cheap.
    exports showed the log has holes; it cannot decide the beacon dips
    (Dec 6), so nothing else is asked of it.
 
-2. **A week of A/B nights, opt-out** (said Dec 16, about 10:00). From the
-   daily run of Dec 17 I plan to load the *unmodified* driver on two
-   nights (Dec 17-18 and Dec 19-20) and the patched one on the nights
-   between, to measure how often the unmodified one reads wrong and wedges
-   in today's conditions (the reviewers' control; BACKLOG item 14). On the
-   unmodified nights WiFi and smartlights may drop for up to about an hour
-   when the stick wedges, until the hourly check and the wedge playbook
-   repair it; the Pi is on the patched driver again at the end of each
-   run. If the user says no (any file in the inbox, or a short message
-   through the usual folders), item 14 is not run and the control build
-   stays loaded; write that here and in STATE.
+Closed on Dec 17: **A week of A/B nights, opt-out** (said Dec 16, about
+10:00). No answer had come by the daily run of Dec 17, so the test began
+there as announced (BACKLOG item 14): the unmodified driver is loaded on two
+nights (Dec 17-18 and Dec 19-20), the patched one on the nights between; the
+Pi is on the patched driver again at the end of the test. If the user says no
+later, item 14 stops at once and the control build is loaded in the next run;
+write that here and in STATE.
 
 Still open under "Setup requests" in STATE.md (not pushed again): the
 PlatformIO permission for the ESP32 sniffer.

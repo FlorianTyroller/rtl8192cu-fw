@@ -1556,6 +1556,33 @@ The single low samples lie on a regular grid in both eras (gaps of 56.0,
 86.5 and 142.5 min): probably the logger or a periodic job measuring
 itself (reviews 1 and 3); to check before anything is said about the
 link.
+*[Dec 17, checked, one review; `~/wedge-captures/20261217-0830-daily/`
+(`scanwindows-E4.txt`, `scanbeat-E4.txt`, `lowtriples-E4.txt`,
+`review-1.md`).]***The single low samples are tied to the five-minute
+scans** (observed; era E4: 35,444 windows of the logger, 3,977 of them
+holding a scan by the register watcher's RCR lines): 361 of the 3,977 scan
+windows lie below 8.0/s (9.1 %) against 198 of the 31,467 others (0.6 %).
+Of the 387 single low samples (neither neighbour low) 334 hold a scan,
+213 of them with the scan starting 25–27 s into the window; 53 hold none.
+They cluster where the scan starts 25–27 s into the logger's 30-s window
+(216 of the 361), that is where the logger reads the station's beacon
+counter while the scan is still running; in the 53 of them whose
+neighbouring windows hold no scan, the next window counts 296.6 beacons
+against 266.9 before and 224.0 in the low one: most of the missing beacons
+come back ("counted late", not lost). The gaps of 56.0, 86.5 and 142.5 min
+are 11, 17 and 28 scan periods (mean 305.3 s), the multiples that bring the
+scan start back to within about a second of the same place in the window.
+On average a window that holds a whole scan counts about 13 beacons less
+than its scan-free neighbours, in three eras (two drivers, two channels);
+on channel 1 (9.6/s) that reads 9.2 and no sample lies below 8.0. The nine
+dips' onsets hold no scan in eight cases (n=9), so the dips are not this.
+In one night's capture (n=2 scans, not reviewed) the AP's beacons were on
+the USB wire during the scan at the usual 8–10 a second, while the counter
+read 24 and 42 beacons under the wire in the scan's window and 13 and 42
+over it in the next. *Hypothesis (review: cannot tell):* frames received
+during a scan are counted only after it, and whether any beacon is lost at
+all. *Not shown:* what the 53 single low samples without a scan are; a
+beacon count by a second receiver.
 
 **What the reviews changed** (kept with the evidence): a first baseline
 from four capture sets (7 in 21,181; chance of 0 about 1e-8) was unfair,
@@ -1681,7 +1708,16 @@ of the time.
   wedge on it would mean. *[Dec 16: it stayed 13 days 15 hours without
   one (Dec 16 section). Since Dec 16 03:46 the AP sends on channel 1
   (before: channel 11 since Dec 3); a healthy RF 0x18 reads 0x07401
-  there.]*
+  there.]* *[Dec 17: since 08:40 the **unmodified** module is loaded on
+  purpose, for the A/B nights (the reviewers' control; `agent/BACKLOG.md`
+  item 14): two nights on it, the control build on the nights between, and
+  the control build again for good after the daily run of Dec 20. Under
+  the unmodified module wrong reads and wedges are the measurement, not
+  news; a wedge in a night of the control build would still be evidence
+  against the hypothesis. The two builds share one `srcversion`, so
+  `tools/whichmodule.py` tells which is in memory (the kernel's symbol
+  table against the two files: the control build's code is 16 bytes
+  longer). The loaded module of each day is in `agent/STATE.md`.]*
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel

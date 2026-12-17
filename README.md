@@ -163,6 +163,18 @@ Published are only analysis, annotations, and code (see
   rules in 3.07 days, where 2.2 were expected: not a difference) and the
   changes of 0x001D and 0x1E. Evidence in
   `~/wedge-captures/20261216-0830-daily/`.
+- **Dec 17 — the A/B nights began ([BACKLOG](agent/BACKLOG.md) item 14; no
+  result yet).** The unmodified module was loaded at 08:40 (one reload; WiFi
+  back after 15 s) for the first of two nights; the control build returns
+  with the daily run of Dec 18. The last night before the test, on the
+  control build and on channel 1, held 0 wrong reads in 4,217 channel
+  changes and no sample below 8.0 beacons/s in 24 hours. The two builds
+  share one `srcversion`, so which code is in memory is read from the
+  kernel's symbol table with [`tools/whichmodule.py`](tools/whichmodule.py)
+  (the control build's code is 16 bytes longer): the unmodified build.
+  Which module is loaded on a given day is in `agent/STATE.md`; wrong reads
+  and wedges on the unmodified nights are the measurement, not news against
+  the hypothesis. Evidence in `~/wedge-captures/20261217-0830-daily/`.
 
 ## Quick start
 

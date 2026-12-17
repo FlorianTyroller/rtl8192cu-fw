@@ -2209,3 +2209,270 @@ The run continues after this entry (experiments after 16:00, see part 2).
   0x80390004, RF 0x18 = 0x07401 (two passes agree); services and timers as
   at 08:34; nothing changed on the Pi.
 - Next: STATE "Next run". About 170 tool calls (evaluation run, uncapped).
+
+## 2026-12-17, daily run (08:30 to about 09:50; the A/B nights begin; BACKLOG item 15 in part; cap 250)
+- Reason daily. Nothing new in doorpi-inbox or the photodrop folders. One image
+  of Dec 17 02:56 in the Claude web assets is a registration form of another
+  project (Riot Games Open Access): not for this one, left there. No "no" to
+  the A/B nights had come (said on Dec 16; WAITING.md), so BACKLOG item 14
+  began today.
+- **Summary:** the night was clean (control build, channel 1: 0 wrong reads,
+  0 disconnects, no sample below 8.0 beacons/s in 24 h). Then the **unmodified
+  module was loaded** for the first of two stock nights: `restore_stock.sh`
+  08:39:40-08:40:28, a reload; WiFi was back after 15 s (activated 08:40:27),
+  the smartlights service stayed active (HTTP 200 at 08:40:28), the five
+  services stayed up. Which code is in memory was checked from the kernel's
+  symbol table (new tool `tools/whichmodule.py`): the unmodified build.
+  Then BACKLOG item 15 in part (read-only, offline): the single low beacon
+  samples on channel 11 are the logger's windows that hold one of the
+  five-minute scans (334 of 387), and the missing beacons mostly come back
+  in the next window; one review (the timing holds, the mechanism cannot
+  tell). No push.
+- **Changed on the Pi:** (1) the driver: the unmodified module (sha256
+  4d043f27...) is the file in `updates/` and the code in memory since 08:40:17;
+  it stays until the daily run of Dec 18 (`install_patched.sh`). (2) Two tool
+  copies synced with the repo (`install_patched.sh`, `repair0824.sh`: the
+  literal connection name replaced by the nmcli lookup; open since Dec 2):
+  sha256 equal on both sides, `sh -n` clean; the lookup gives the same
+  connection as the literal (compared on the Pi). Not run end to end: its
+  branch only runs when wlan0 is missing after a reload. No register write.
+- Pi at 08:34:23 (before): up 33 days 17:59; system running; the five services
+  active (none restarted since Nov 29, Nov 13, Nov 13, Nov 30, Dec 1); three
+  timers waiting; no failed unit, no wedge-* unit; driver file sha256
+  08be3112...; no journal entry of priority warning or higher since Dec 16
+  08:30; dpkg.log and apt history 0 bytes; wifi-regwrite.log unchanged since
+  Dec 6 13:12:57. 28 h 53 min without a wedge, a reload or a disconnect (Dec
+  16 03:46:46 to 08:40:12).
+- Link since Dec 16 08:30, from the Pi's own logs:
+  - Journal (to Dec 17 08:34:15, 6,640 lines): 0 CTRL-EVENT-DISCONNECTED, 0
+    CTRL-EVENT-BEACON-LOSS, 0 lines naming rtl8xxxu, 0 kernel lines, 24 group
+    rekeying, 0 NetworkManager state change, one other wpa_supplicant line
+    (PMKSA-CACHE-REMOVED, Dec 16 15:46:27); watchdog 3,423 lines.
+  - health.log (58,548 samples to Dec 17 08:33:17): Dec 16 day (08:30-22:30,
+    n=1,680) 0 missing/noassoc/norate/txfail, 2 samples below -70 dBm (-78),
+    median 9.6, p10 9.3, min 8.0, max 10.8, sig -78..-29; night (22:30-08:30,
+    n=1,200) 0 missing/noassoc/norate/txfail, 1 below -70 (-78), median 9.6,
+    p10 9.3, min 8.0, max 10.9, sig -78..-26; morning (n=7) median 9.5, min
+    8.9. **0 runs below 8.0/s in the 24 h** (the day before: 68). Beacon-loss
+    counter 13, unchanged since Dec 16 03:45:45.
+  - markers.log since sample 1,379,174: 566 lines (Dec 16 08:36:41 to Dec 17
+    08:32:02, samples 1,379,473 to 1,465,566), 0x0884 = 0x000004D5, 0x0E08 =
+    0x0390282A, 0x06B8 = 0, 0x0522 = 0, 0x001D = 0x31 in all; 0x0608 =
+    7000600E x283 and 700060CE x283; 22-24 lines per full hour. 0x0884 and
+    0x0E08 unchanged in 86,392 further one-second samples (1,264,201 since Dec
+    2 17:14:45).
+  - modeag.log since Dec 16 08:31:08: 135 lines (08:45:12 to Dec 17 08:32:00);
+    MODE_AG = 0x07401, cap 0x07, Connected, ch=1 in all; 0 change lines.
+  - Readbacks of the night (Dec 16 22:30 to Dec 17 08:30, 10.0 h; the eight
+    files .8 to .1, 70.3-79.6 min each; gzip times 23:45, 00:55, 02:15, 03:30,
+    04:45, 06:00, 07:15, 08:30): 428,360 control transactions; 4,217 config()
+    calls (352 with other contexts' transfers inside, 28 with the H2C code
+    inside); **0 wrong reads** (0 in each file); 2 RF readbacks differing in
+    the channel only; 0 reads of 0x0824 after a cut HSPI sequence; 1,476
+    transfers longer than 2 ms (not judged); 15 callbacks and 12 submits lost;
+    485 overlapping control transfers; no NOTE or EVENT line. The first night
+    after the long test (whose thirteen nights hold 55,458 channel changes and
+    0).
+  - Dumps of Dec 16 09:27 to Dec 17 06:27: 0x001D = 0x31 and byte 0x1E = 0xCE
+    in all eight; RF-table rows with disagreeing passes 0, 1, 3, 2, 1, 4, 1, 1.
+  - Episodes by the fixed rules (`scripts/eras4.py`, era E6 added): era E5
+    (channel 1, control build, Dec 16 03:46:46 to Dec 17 08:40:27; 3,466
+    healthy samples, 1.20 days): rule L 3 low samples, 0 episodes; rule A 0;
+    median 9.6, mean 9.54; 0 single low samples (`lowruns.py`). E4 unchanged.
+  - Beacon rate (ratewindows2.py): hourly medians 9.4-9.7 (9.4 in the hour 23
+    of Dec 16), per-hour minima 8.0-8.9, p10 9.1-9.5; equal 19.5 h window Dec
+    16 13:06 to Dec 17 08:37: median 9.6, p10 9.2, min 8.0, max 10.9, 0
+    samples below 8.0 and 0 below 7.5 (n=2,335), against 8.7, 8.2, 6.8, 10.6,
+    73 and 13 the day before.
+- **The swap (observed).** Before it (linkcheck 08:39:28): associated on
+  channel 1, 9.6-9.8 beacons/s, pings 4/4, smartlights HTTP 200, 0x0824 =
+  0x80390004, RF 0x18 = 0x07401. Module files: stock 4d043f27..., control
+  build 08be3112..., `updates/` 08be3112... . `restore_stock.sh` (run with
+  `sudo -n sh`): before 08:39:40; install, depmod; reload 08:40:12; link
+  waited 10 s (08:40:28). Journal: 08:40:12 the driver deregistered, wlan0
+  deauthenticating by local choice (reason 3); 08:40:13
+  `rtl8xxxu_active_to_emu: Disabling MAC timed out`, disconnecting, "Device
+  still attached, trying to reset", reset high-speed USB device number 13;
+  08:40:16 RTL8188CU rev A (TSMC) romver 0, 1T1R; 08:40:17 firmware
+  rtl8192cufw_TMSC.bin, revision 88.2, driver registered; 08:40:20
+  NetworkManager auto-activating; 08:40:21 authenticate (try 1/3), 08:40:23
+  try 2/3 and a new round, authenticated and associated 08:40:23; 08:40:27
+  activated. Five journal lines of priority warning or higher: that kernel
+  line and four systemd-udevd lines about an alsa udev rule. The USB device
+  kept its number through the reset, so the loggers went on:
+  - markers.log: 08:40:13 all six registers EA (reads during the reset);
+    08:40:18 the healthy values again; 0x001D = 0x41 x2, 0x21 x1, 0x31 from
+    08:40:25 (0x41 x2 also after the load of Dec 2).
+  - modeag.log: 08:40:19 MODE_AG=0x0F401 cap=0x0F, 08:40:21 0x07401 cap=0x07
+    (Not connected): the same two lines as after the load of Dec 2.
+  - health.log: 08:40:17 a sample without the station read (the fallback
+    path), 08:40:47 beacon/s=-, counters reset (beacon-loss 13 -> 0, rxdrop
+    5747 -> 66), 08:41:17 9.5 beacons/s; 9.5-9.7 since (15 healthy samples to
+    08:48:17, median 9.6).
+  - Link check of the script (08:40:28) and at the end of the run (08:54:20):
+    pings through wlan0 4/4, smartlights HTTP 200, 0x0884 = 0x000004D5,
+    0x0E08 = 0x0390282A, 0x0824 = 0x80390004, RF 0x18 = 0x07401 (two passes).
+  - In the capture (the live file, 08:30 to 08:51; no rotation at 08:45):
+    six NOTE lines, the watcher's reads of 0x0884 and 0x0E08 returned
+    EAEAEAEA during the reset (not counted); one EVENT line at 608.6 s: read
+    0x08B8 = 00107401 against the 0x0F401 just written - the first readback of
+    RF 0x18 after a reload, known from Nov 10 and Nov 29 (BACKLOG 6), set
+    aside by hand as those were. 180 config() calls in the file, no other
+    wrong read before or after the swap.
+- **Which code is in memory (new tool, `tools/whichmodule.py`; observed).**
+  The two builds carry the same srcversion (805C6D9A...) and /proc/modules
+  gives whole pages (196,608), so neither tells them apart, and /proc/kcore
+  is not compiled into this kernel. Their `.text` differs in length: 101,816
+  bytes (stock), 101,832 (control build); 223 of 242 symbols lie at other
+  offsets from +0x58 on. The kernel's symbol table (/proc/kallsyms, relative
+  to the module's core base) agrees with the stock file at 114 of 114 known
+  symbols and with the control build at 19 of 114, at 08:47 and at 08:54: the
+  unmodified build is in memory. It answers what `tools/livecode.sh` was
+  written for (its kprobe never fires on this module). Expect the reverse
+  picture tomorrow (114 of 114 for the control build).
+- **The capture is rotated by two logrotate runs (observed; setup).** The
+  logger's "rotated" line of the night at 00:55:30 is not on the 15-minute
+  grid, and the journal has no usbmon-rotate run between 00:45:05 and
+  01:00:05. What ran: `logrotate.service` 00:55:25-00:55:50. Its config
+  includes /etc/logrotate.d, and the capture's stanza
+  (`/etc/logrotate.d/usbmon-wifi`: rotate 8, size 20M, copytruncate,
+  compress) is the same file the unit runs every 15 minutes; the system's
+  state file holds the capture with 2026-12-17-0:55:26. So once a day, at the
+  time of the daily run (today 00:55, tomorrow 00:30:49 by the timer), the
+  capture is rotated as well when the file is over 20 M: file .7 of the night
+  is 70.3 min long (23:45 to 00:55), the shortest of the eight. No clock step
+  at that time (watchdog lines and health samples run straight through).
+  Whether this is why the rotation times move from day to day: not looked
+  into. Nothing changed in the setup.
+- **BACKLOG item 15, partly done: the single low beacon samples and the
+  scans (read-only, offline; one review).** The logger computes beacon/s
+  from the station's beacon counter over the 30 s between two samples
+  (`tools/wifi-calmond.py`), and the register watcher logs RCR (0x0608)
+  once a second: 7000600E while mac80211's FIF_BCN_PRBRESP_PROMISC is set
+  (around a scan; `rtl8xxxu_configure_filter`, rtl8xxxu_core.c:6964-6968,
+  clears bits 6 and 7: RCR_CHECK_BSSID_MATCH and RCR_CHECK_BSSID_BEACON).
+  Scripts `scanwindows.py`, `scanbeat.py`, `lowtriples.py` on
+  out/health-all2.log and markers.log (Nov 30 to Dec 17). Observed:
+  - Era E4 (channel 11, control build; 35,444 windows; 3,484 scans): the
+    scans come every 305 s (2,302), 306 s (1,092) or 307 s (84): mean
+    305.34 s; length by the watcher 5 s (2,405) or 6 s (1,071). 3,977
+    windows hold at least half a second of a scan. Samples below 8.0/s:
+    361 of those 3,977 (9.1 %) and 198 of the 31,467 without (0.6 %); of
+    the 387 single low samples (neither neighbour low) 334 hold a scan
+    (213 with the scan starting 25-27 s into the window) and 53 hold
+    none (rates 7.1-7.9). The gaps of 56.0, 86.5 and 142.5 min lie among
+    the scan-caused ones (81, 53, 24); the others follow each other 30 s
+    apart (96 gaps of 0.5 min: the dips).
+  - The scans' place in the logger's window moves 5 s (2,299 times) or
+    6 s (1,087) per scan (mean 5.37 s); scans starting in the last five
+    seconds of a window (705) recur 25.5 min (331) or 30.5 min (281)
+    apart. The low samples cluster at phases 25, 26 and 27 s (75, 103,
+    38).
+  - A window holding a whole scan counts about 13 beacons less than its
+    scan-free neighbours: E4 253.5 and 253.7 against 266.7/267.4 and
+    266.2/266.6 (n = 2,150 and 893); E5 (channel 1) 273.0 and 274.3
+    against 286.9/287.3 and 287.4/287.8 (n = 207 and 91); E1 (the
+    unmodified driver, a period with experiments in it) 259.7 against
+    273.2/273.4 and 272.3/272.3 (n = 259 and 78). On channel 1 (median
+    9.60, 287.5 beacons) the scan windows read 9.2: no sample below 8.0/s
+    in 3,466 - so the clean 24 h on channel 1 is the same scan effect on
+    a higher baseline, not another kind of link.
+  - The nine dips by rule L: the onset sample of eight has no scan in its
+    window; the ninth (Dec 4 17:31:34) has one, after two samples at 7.6
+    and 7.8 (9.2 before).
+- **Review 1** (review-brief-1.txt -> review-1.md; 09:13-09:16): claim 1
+  (the counts) holds; claim 2 (the 13 beacons) holds as bucket means only:
+  for the low samples themselves the next window reads high (about -40
+  then +35 beacons: counted late, not lost); claim 3 holds (consistent,
+  not a test); claim 4 holds as arithmetic, in a sharper form: 56.0, 86.5
+  and 142.5 min are 11, 17 and 28 scan periods (x 305.34 s = 55.98, 86.51
+  and 142.49 min), the multiples that bring the scan start back to within
+  about a second of the same place in the window (phase drift -0.9, +1.3
+  and +0.4 s); claim 5 (to publish "most single low samples are windows
+  holding a scan; the scan costs 13 beacons; not a property of the link")
+  cannot tell: the timing link is well supported, the 13-beacon mechanism
+  does not explain the lows, "not a property of the link" needs an
+  independent beacon count, and "most" had no count; claim 6 holds (n=9).
+  On the questions: the RCR marker is sound to about +-1 s (two bits that
+  follow FIF_BCN_PRBRESP_PROMISC, also cleared for an AP interface); no
+  bias in the windows; reverse causation unlikely (the scans keep their
+  period through the dips; 305 s fits a 300 s timer that restarts after a
+  scan of about 5 s, inferred); "neighbours do not carry the missing
+  beacons" is not sound as a general statement; the rtl8xxxu scan
+  callbacks only set and clear BEACON_DISABLE_TSF_UPDATE, the beacon
+  counter is in mac80211 (not in kernelsrc). Controls proposed: a
+  read-only logger reading the station's beacon counter once a second
+  around about 50 scans; a night with bgscan off or at a long interval
+  (`wedge-*`); a second sniffer; the mac80211 source.
+- **After the review** (the same data; not reviewed): the 216 low samples
+  with the scan starting 25-27 s into the window, those with scan-free
+  neighbours (53): 266.9 beacons before, 224.0 in the low window, 296.6
+  after (+29.7; at least 9.5/s in 51 of the 53) - about 30 of the 43
+  missing beacons come back. The 132 low samples with the scan starting
+  0-24 s into the window (130 with clean neighbours): 253.2 / 230.1 /
+  255.3: low-baseline periods in which the scan's deficit crosses the
+  line. **Frame level, one night (n=2 scans; file .5 of Dec 16, start
+  01:15:28 by the README, alignment about +-1 s; rxloss.py):** during
+  both scans the AP's beacons were on the USB wire at 8-10 a second (59
+  in the seven seconds of the first, 43 in the five of the second); the
+  first scan (01:42:04-10, over before the read): wire 261 against the
+  counter's 237 in its window, wire 239 against 252 in the next, 257
+  against 258 after that; the second (01:47:10-15, running at the read;
+  sample 7.3/s): wire 261 against 219, then wire 246 against 288 (9.6/s).
+  So at frame level the beacons were delivered during the scan and the
+  station's counter carried them later.
+- **Published accordingly** (wedge.md, dated paragraph after the passage
+  on the single low samples in the "Dec 16" section): the timing as
+  observed, the 13 as an average, the mechanism as a hypothesis (review:
+  cannot tell), the 53 without a scan as not shown. BACKLOG item 15
+  rewritten: what is done and the reviewer's controls.
+- **Slips of mine:** in the review brief I stated "the neighbouring
+  windows do not carry the missing beacons" as a general fact: it is a
+  bucket average and false for the low samples themselves (the reviewer
+  found it; my table had it, I did not split the bucket); a sum of the
+  scan-window buckets as 3,777 instead of 3,977 (caught before the brief
+  went out); a "nearest scan start" column that took the earliest, not the
+  nearest; the first capture-level alignment assumed the window boundary
+  at :36 (the logger's stamps are at :15/:45); I overwrote the output the
+  reviewer cites by line number with a rerun (restored; the version with
+  the new count is scanwindows-E4b.txt); and a compound of mkdir, a cp
+  with a glob and a redirected
+  ssh was refused (the fetch then ran alone, 3 min later than planned; the
+  ring was not at risk); process substitution, refused again; a first version
+  of the module check compared section sizes through a readelf filter that
+  dropped the single-digit sections (useless; rewritten on the symbol table);
+  a grep for the capture in the system's logrotate state file ran without
+  sudo, read nothing and could have been taken for "no such entry" (read
+  again as root: the entry is there); four slips in the capture's README,
+  caught on re-reading against the outputs. Raw lines with addresses reached
+  my context three times (a health snapshot shown without the mask); none
+  reached a file of the repo.
+- **Inbox / review / push:** one review (BACKLOG item 15, above: the timing
+  of the single low samples holds, the mechanism is "cannot tell"); for
+  the start of the A/B nights none (no claim about a cause; the plan was
+  asked for by review 3 of Dec 16 and is unchanged). No push: the start
+  was announced on Dec 16 and is not a result, and the finding about the
+  single low samples concerns the logger's number, not the wedge: it is
+  in wedge.md and here. WAITING.md keeps the request for the router's
+  event log of Dec 16.
+- **Published:** README (a dated bullet for Dec 17); wedge.md "Current
+  monitoring" (a dated note in the first bullet) and the "Dec 16" section
+  (a dated paragraph on the single low samples, after review 1). STATE
+  rewritten (the A/B nights first), BACKLOG items 12, 14 and 15,
+  WAITING.md (the opt-out item closed), `tools/whichmodule.py` added.
+- Evidence: ~/wedge-captures/20261217-0830-daily/ (README.txt is the index).
+- End-of-run check 08:54:20 (from the Pi): associated on channel 1, last four
+  samples 9.6, 9.7, 9.7, 9.7 beacons/s, pings through wlan0 4/4, smartlights
+  HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = bytes 00 00
+  04 83, 0x0900 = 0, 0x086C = bytes 00 28 28 28, 0x0838 = 0, 0x0824 =
+  0x80390004, RF 0x18 = 0x07401 (two passes agree); Pi 08:54:28: up 33 days
+  18:19, system running, the five services active and none restarted, three
+  timers waiting, no failed unit, no wedge-* unit, driver file sha256
+  4d043f27... (the unmodified module), the unmodified build in memory.
+  A last look at 09:29:54 (from the Pi), after the offline analysis, with
+  nothing changed on the Pi in between: associated on channel 1, 9.6-9.7
+  beacons/s, pings through wlan0 4/4, smartlights HTTP 200, the registers
+  and RF 0x18 as at 08:54; 09:30: the five services active, no failed
+  unit, no wedge-* unit, driver file 4d043f27...; the last 400 health
+  samples (06:10 to 09:30): median 9.6, lowest 8.1.
+- Next: STATE "Next run". About 190 tool calls (cap 250).

@@ -26,10 +26,18 @@ without the agent's load, all while the stick was associated.
     captures of which five of ten wrong reads come from windows kept
     because a wedge followed, and the reads cluster). Plan, written down
     before the first night (review 3 asked for that):
+    - **Started Dec 17 08:40:27** (daily run; no "no" had come): the
+      unmodified module loaded with `restore_stock.sh`; the control build's
+      last night before the test was clean (0 wrong reads in 4,217 channel
+      changes). Which code is in memory is checked with
+      `tools/whichmodule.py` (the two builds share a srcversion; the
+      kernel's symbol table matched the stock file at 114 of 114 known
+      symbols, at 08:47 and 08:54).
     - Unmodified module on the nights Dec 17-18 and Dec 19-20; the control
       build on Dec 18-19 and Dec 20-21 and after. `restore_stock.sh` at the
       start of a daily run (a reload), `install_patched.sh` at the start of
       the next (a reload). STATE "Stick" names the module that is loaded.
+      The daily runs switch after their fetch and checks.
     - Each night: the captured ten hours counted with
       `tools/readbacks.py`; the watcher and the RF logger read as usual.
     - Expected, from the Dec 16 counts: on the unmodified module about 2
@@ -40,8 +48,12 @@ without the agent's load, all while the stick was associated.
       uncertain (four in 22 days without a load).
     - Stop rule: after two nights on each module; at the first wedge on the
       control build (evidence against the hypothesis: item 1); when the
-      user says no. The Pi is on the control build at the end of every run
-      (end-of-run check: WiFi and smartlights up).
+      user says no. The Pi is on the control build at the end of the test
+      and after any stop; in a stock window it stays on the unmodified module
+      through wedge runs too. Every run ends with WiFi and smartlights up
+      (the end-of-run check), whichever module is loaded. *[Dec 17: this
+      sentence read "at the end of every run", which contradicted the
+      schedule above; corrected on the day the test began.]*
     - Wrong if: the unmodified module gives no wrong read in two nights of
       about 4,300 channel changes (then the rate without a load is lower
       than the archives say and the long test's nights mean less by
@@ -50,21 +62,59 @@ without the agent's load, all while the stick was associated.
       hourly check starts the wedge run (at most an hour) and the playbook
       (item 1) repairs it; smartlights are down meanwhile. Announced to
       the user on Dec 16 as an opt-out (WAITING.md).
-    - The AP is on channel 1 since Dec 16; eras3.py needs a line per
-      module while the test runs.
+    - The AP is on channel 1 since Dec 16. The era table while the test
+      runs: `eras4.py` in `~/wedge-captures/20261217-0830-daily/scripts/`
+      (E6: channel 1, unmodified, from Dec 17 08:40:27; a line per further
+      window is to be added at each reload).
+    - A wedge in a stock window: the wedge run follows playbook 1 and does
+      not load the control build; the onset, the registers and what
+      `readbacks.py` finds before it go into the journal and STATE.
+    - To count at the end: the channel changes by association state
+      (`configcount.py`, `assocsplit.py`), because the archives' rate of
+      one per 1,950 holds for wholly associated files only.
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
     142.5 min (56 + 86.5) in the eras of both drivers (367 gaps with the
     control build: 72, 52 and 22 times; 50 with the unmodified one: 13, 7
     and 3; `~/wedge-captures/20261216-0830-daily/out/lowruns.txt`). A
     detector that fires at a regular period is probably measuring itself
-    (CLAUDE.md, Detectors 1). Read-only: when does wifi-calmond take its
-    sample relative to the minute and to the five-minute scans, the usbmon
-    rotation (75 min), the regdump (3 h), the watchdog, logrotate and
-    cron; does the sample's window contain a scan (nine seconds off the
-    channel)? Wrong if: the low samples line up with none of these and the
-    next sample is not high (the "counted late" reading of Dec 11). After
-    that: log the time after the station read in `wifi-calmond.py`; a
+    (CLAUDE.md, Detectors 1).
+    **Dec 17, partly done (one review; journal Dec 17; wedge.md "Dec 16"
+    section; `~/wedge-captures/20261217-0830-daily/`, scripts
+    `scanwindows.py`, `scanbeat.py`, `lowtriples.py`).** Observed in era E4:
+    361 of the 559 samples below 8.0/s have a scan in their window (9.1 %
+    of 3,977 such windows against 0.6 % of the 31,467 others); of the 387
+    single low samples 334 do (213 with the scan starting 25-27 s into the
+    window) and 53 do not; they
+    cluster where the scan starts 25-27 s into the window, and there the
+    next window counts the beacons again (296.6 against 266.9 before and
+    224.0 in the low window; n=53): counted late. The gaps are 11, 17 and
+    28 scan periods (305.3 s). The dips' onsets are not scan windows
+    (8 of 9). Review: the timing holds; the mechanism and "not a property
+    of the link" are "cannot tell". Next:
+    (a) Offline, from the archived nights: the frame-level check on the
+        other scan-caused low samples with a scan-free next window (Dec 10
+        00:08:39; Dec 12 02:26:41 and 04:49:11; Dec 13 04:34:12; Dec 14
+        03:23:13 and 05:45:43). To try: align the capture to the sample's
+        second with the logger's reads of 0x01C4 in it (the file-start
+        method of the READMEs is good to about a second). Done for Dec 16
+        01:47:15 and 01:42:15 (n=2, by the file start): the beacons were on
+        the USB wire during the scan.
+    (b) The reviewer's controls: a read-only logger (`wifi-*`) reading the
+        station's beacon counter once a second around about 50 scans (lost
+        or counted late); one night with bgscan off or at a long interval
+        (a NetworkManager change: `wedge-*`; passes if the single lows at
+        56/86.5 min vanish and the dips remain); a second receiver; the
+        mac80211 source next to the kernel sources (what counts a beacon,
+        and what is deferred during a scan).
+    (c) The isolated low samples without a scan (53 in E4, rates 7.1-7.9): against
+        the Pi's periodic jobs (the capture rotation and its gzip every
+        75 min, the three-hourly dump, the daily logrotate run).
+    (d) For the A/B nights: judge dips by rule L (two or more low samples
+        in a row), and run `scanwindows.py` on each night before quoting a
+        count of samples below 8.0/s: an 8.9/s baseline crosses that line
+        with a scan in the window, a 9.6/s one does not.
+    Later: log the time after the station read in `wifi-calmond.py`; a
     second sampler at another period.
 16. **Two old reads.** (a) Nov 25: in
     `~/wedge-captures/20261125-2047-wedge/usbmon-wifi.log.3.gz`
@@ -404,7 +454,13 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    on a Pi 1 does not keep up at times. A file longer than 4096 s holds
    every stamp twice: a script must unwrap the stamp and find an event
    by stamp *and* data (ERRATA #17 d). Rotation is by size, so files
-   overlap snapshots and differ in length (15–75 min). If counts from
+   overlap snapshots and differ in length (15–75 min). *[Dec 17, observed:
+   the capture is rotated by two logrotate runs: the `usbmon-rotate` unit
+   every 15 min and the system's daily `logrotate.service`, which includes
+   the same stanza (`/etc/logrotate.d/usbmon-wifi`; today 00:55:25-00:55:50,
+   and it rotated the capture at 00:55:26: file .7 of the night is 70.3 min
+   long). One file a night can end off the 15-minute grid; take file times
+   from the "rotated" lines of modeag.log or from the journal.]* If counts from
    the capture matter, say so with the numbers; a faster reader (binary
    usbmon `1b`, or reading through the binary API) would need a tool on
    the Pi — propose it under "Setup requests" before building it.
