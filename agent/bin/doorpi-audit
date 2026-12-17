@@ -15,9 +15,10 @@ printf '%s\n' "$data" | env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTH
     claude -p --model claude-opus-5-5 --tools "Read,Grep,Glob" --strict-mcp-config \
     --permission-mode dontAsk --append-system-prompt "$sys" \
     --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" \
-    -- "Audit the commits on stdin." > "$out" 2>&1 || exit 1
+    -- "Audit the commits on stdin." > "$out" 2>>"$HOME/.local/share/doorpi-agent/audit.err" || exit 1
 git add "$out" && git commit -q -m "Weekly Opus audit $d" -- "$out" && git push -q
-if head -1 "$out" | grep -q 'AUDIT: ISSUES'; then
-    n=$(grep -cE '^[0-9]+\.' "$out")
+# the verdict is not always on line 1 (a preamble sentence can come first)
+if grep -m1 -q '^AUDIT: ISSUES' "$out"; then
+    n=$(sed -n '/^AUDIT:/,$p' "$out" | grep -cE '^[0-9]+\.')
     notify "Weekly review of the doorpi agent found $n issue(s); the agent fixes them in its next run (agent/audits/$d.md)." "doorpi agent: audit" 3
 fi

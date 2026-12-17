@@ -15,7 +15,7 @@ printf '%s\n' "$brief" | env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANT
     claude -p --model claude-opus-5-5 --tools "Read,Grep,Glob" --strict-mcp-config \
     --permission-mode dontAsk --append-system-prompt "$sys" \
     --add-dir "$HOME/wedge-captures" --add-dir "$HOME/fwre" --add-dir "$HOME/.local/share/doorpi-agent" \
-    -- "Review these claims. The brief follows on stdin." > "$out" 2>&1
+    -- "Review these claims. The brief follows on stdin." > "$out" 2>>"$R/ask-opus.err"
 rc=$?
 { printf '\n---\nBrief:\n%s\n' "$brief"; } >> "$out"
 cat "$out"; echo "(saved: $out)"
