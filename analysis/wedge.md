@@ -6,6 +6,19 @@ redirect_from:
 
 # The wedge investigation
 
+> **Dec 18 — a wedge on the first unmodified night of the A/B test,
+> repaired without a reload (see the section "Dec 18"; one review).** With
+> the unmodified module, 22 h 54 min after it was loaded and without any
+> load, the driver's read of the RF readback register 0x08B8 returned
+> 0x01BF4000 — the word of the events of Dec 1 and Dec 2 — inside a
+> five-minute scan; it wrote 0xF4401 into `RF6052_REG_MODE_AG` and the AP
+> dropped the stick about 26 s later. **Observed (n=3, one stick):** the
+> same sequence of steps as on Dec 1 and Dec 2. The captured ten hours hold
+> 1 wrong read in 3,046 channel changes with the stick associated (the
+> archives' rate: 1.6 expected); one write of the register brought the link
+> back in 3 s. The test goes on. Evidence in
+> `~/wedge-captures/20261218-0808-wedge/`.
+>
 > **Dec 16 — the long test of the control build (see the section
 > "Dec 16: the long test of the control build").** In 13 days 15 hours in
 > one driver session the build with the register buffer on a cache line
@@ -1475,7 +1488,11 @@ agent's load, 21,380 with it; `out/readbacks-stock-*.txt`,
 
 - Seven in 13,649 is one per 1,950. At that rate the control build's
   nights should hold 28 wrong reads; from the associated files that were
-  not kept because a wedge followed (3 in 7,857), 21.
+  not kept because a wedge followed (3 in 7,857), 21. *[Dec 18: the 55,458
+  and the 13,649 are counted by different counters (config() calls against
+  reads of 0x0800), so 28 is too high: on the ratio of the one night
+  measured since (3,046 reads of 0x0800 for 4,010 config() calls) about 22.
+  The thirteen nights by reads of 0x0800 are not recounted yet. ERRATA 24.]*
 - Limits (the reviews): the old reads cluster (three within 70 min on
   Dec 1); "associated" was decided by the presence of the mailbox reads,
   which is the traffic the mechanism needs, so the empty unassociated pool
@@ -1604,6 +1621,92 @@ nights in today's state against the control build, with the expected
 counts and a stop rule written down first; the logger's timing against
 the Pi's periodic jobs; the router's event log for Dec 16.
 
+## Dec 18: a wedge on the first unmodified night of the A/B test, repaired without reload
+
+Observed unless marked. Evidence: `~/wedge-captures/20261218-0808-wedge/`
+(README.txt is the index; `review-1.md` the review of that day). Driver: the
+unmodified module, loaded Dec 17 08:40:17 for the A/B nights
+([BACKLOG](../agent/BACKLOG.md) item 14); channel 1; **not reloaded during or
+after this event**.
+
+**The day and night before (22 h 54 min).** No disconnect, no beacon loss
+(the logger's beacon-loss counter 0 in 2,748 samples), no reload. 0x0884 =
+0x000004D5 and 0x0E08 = 0x0390282A in every line of the register watcher
+except the line of the USB reset; RF 0x18 = 0x07401 in every line of its
+logger (128). Beacon rate as on the control build on channel 1: median 9.6
+by day and by night, no episode by the fixed rules; three single samples
+below 8.0/s, each in a window that holds one of the five-minute scans (the
+logger's count, Dec 16 section). Nothing in the logs points ahead to the
+wedge.
+
+**Wrong reads in the captured ten hours (Dec 17 22:00 to Dec 18 08:00;
+eight files).** 3,046 channel changes with the stick associated (reads of
+0x0800: 2,782 in the seven files before the last, 264 in the last before the
+wrong read): **1 wrong read**, the wedge's own. In the archives' rate of the
+unmodified driver, one per 1,950 channel changes (Dec 16 section), 1.6 were
+expected. *[Two counters are called channel changes in this record; by
+`tools/readbacks.py`'s grouping this night has 4,010: ERRATA 24.]*
+
+**The chain, as the capture shows it** (`tools/readbacks.py`, file .1 of
+Dec 18, event at 2962.089464 s):
+
+| time | what |
+|---|---|
+| about 07:34:28 | a five-minute scan begins (the watcher's first line with RCR 7000600E); its dwells: channel N for about 90 ms, then channel 1 for about 240 ms |
+| 07:34:31.6 to 32.05 (*inferred from two logs, ±30 ms*) | in the return from channel 10 (the tenth dwell) the driver's read of 0x08B8 returns **0x01BF4000** where 0x0010740A is expected: form (b) of the Dec 2 table, the word of events 5 and 16. The mailbox code's read of 0x01CC ended 113 µs before it; its write of 0x01D4 came about 0.6 ms after it: bracketed |
+| +0.274 ms, +7.9 ms | the driver writes RF 0x18 = 0xF4001, then 0xF4401 (`rtl8xxxu_gen1_config_channel`, rtl8xxxu_core.c:1303-1327): bits 14 and 16-19 set instead of 12-14 |
+| 07:34:57 | the kernel: deauthenticated from the AP, reason 4 (inactivity), about 26 s after the wrong write |
+| 07:34:58 to 08:35:41 | 813 authentication attempts (the AP, a repeater, a third BSSID of the SSID): none answered, in 271 rounds; the scans list the AP. On the USB wire frames keep going to the stick and it keeps receiving (20-60 frames/s at first) |
+| 08:09-08:12 | the wedged stick: 0x0824 = 0x80390004, 0x0884, 0x0E08, 0x086C, 0x0838 as before the wedge; the firmware's heartbeat 0x50C6/0x50C7; RF 0x18 = 0xF4407 at 08:09:21 (a scan slot), 0xF4401 in the first pass of the interrogation; probe requests sent, broadcast received, no unicast |
+| 08:35:44 | RF 0x18 written 0x07401 (`tools/rfwrite.py`: two reads 0xF7401 before, two 0x07401 after) |
+| 08:35:47 | the next authentication is answered; associated and connected in the same second |
+
+**A slip in the interrogation.** The template's step `rfread.py --passes 3`
+(the whole RF range) ran while the driver was scanning. The tool's 0x0824
+sequences interleaved with the driver's reads; from 08:10:47 the driver read
+the readback of other RF registers and wrote 0xFFC01, 0xFF701 and 0xF7401
+into MODE_AG (visible in the capture; the value had been 0xF4 for 35
+minutes). The repair therefore found 0xF7401, not 0xF4401. The template's
+header says so now; a guard in the tool is open (BACKLOG item 1).
+
+**What this adds.**
+
+- A third wedge made by the word 0x01BF4000 in a read of 0x08B8, with the
+  same sequence of steps in the capture as the events of Dec 1 00:13:42 and
+  Dec 2 16:25: the read, the write 0xF400x, the write 0xF440x, the AP's
+  deauthentication 16, 40 and 26 s later, the link back after one write of
+  the register (n=3, one stick; a matching sequence of steps, not more). The
+  Nov 28 wedge carried the same value without a capture of the read (Dec 1
+  section).
+- The first of them without the agent's load, with the onset in a kept
+  capture and the registers read before the repair.
+- The repair of this kind by one register write, third time (Dec 1: 0x00401,
+  link back in 4 s; Dec 2: 0x00401, 1 s; Dec 18: 0x07401, 3 s). 0x07401 was
+  the register's value of the whole session before the wedge; the first two
+  wrote bits 12-19 cleared. As both values work, nothing follows about which
+  bits matter.
+- The wedge rate of the unmodified driver without a load, in today's state:
+  one wedge in 0.95 days (n=1). The control build: 0 in 14.6 days (Dec 2
+  17:14 to Dec 17 08:40).
+- While the stick was wedged and not associated: in 6.1 min (08:27:29 to
+  08:33:36) the kprobe on `__mutex_add_waiter` recorded 55 events, none on
+  the driver's register mutex (0xc2e61928, identified in the same driver
+  session at 09:17-09:22, after the repair: four events there in 5.5 min
+  with the stick associated); 4,676 register reads of the driver were traced,
+  0 wrong. The mailbox code did not run (2 mailbox transactions in 12.9 min
+  against 1,731 checks an hour while associated). *This is consistent with
+  the order of the Dec 2 table and says nothing about the write into the
+  cache line, which stays inferred.*
+
+**Not shown.** Why the read returned the buffer's old content (hypothesis of
+the Dec 2 section; this read was not traced); whether the stick's frames
+after the wrong write reached the air (BACKLOG items 7 and 13); why the AP
+drops the stick seconds later (its inactivity timeout is not known).
+
+**For the A/B test.** The first unmodified window gave 1 wrong read and 1
+wedge in 22.9 hours. The stop rule of item 14 is not reached; the plan goes
+on (control build with the daily run of Dec 18, unmodified again Dec 19-20).
+
 ## Dec 5-6: dips of the beacon rate without a wedge
 
 Four times since Dec 4 the logger saw the beacon rate fall with no
@@ -1722,7 +1825,14 @@ of the time.
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel
   writes carry them, plus the link state, to
-  `/var/log/wifi-calmond/modeag.log`. It never opens the stick. Gone
+  `/var/log/wifi-calmond/modeag.log`. It never opens the stick.
+  *[Dec 18: its "rotated" line prints the last value it logged before the
+  rotation, not the register's value at that moment (0xF4001 at 08:00:14
+  against 0xF4401 since 07:34:31); the "change" line after it is right. Its
+  line of 07:34:36 carries the time its poll saw the write, up to 5 s late.
+  It logged the wedge while the link was still up, 61 min before the
+  repair: a detector on its log would have seen it at once (not built:
+  Hard limits).]* Gone
   after a reboot; recreate with `sudo systemd-run --unit=wifi-modeag-log
   -p Restart=always -p RestartSec=5 -p Nice=10 /usr/bin/python3 -I
   /home/florian/wedge-tools/modeaglog.py`. Not named `wedge-*` on

@@ -246,3 +246,21 @@ for transparency; each entry cites the final correct state.
    changes, two time spans) and a baseline built from captures kept
    because a wedge followed; none of that reached this record. Dec 16
    section.
+
+24. **"55,458 channel changes" beside "seven in 13,649 channel changes
+    ... 28 were expected" (Dec 16 section and the status block above
+    it).** Two counters are called channel changes there. 55,458 (the
+    control build's thirteen nights), 52,488 (the scan load of Dec 2) and
+    4,217 (the night before the A/B test) are what `tools/readbacks.py`
+    calls config() calls: transfers closer than 5 ms, so a scan's hop to a
+    channel and its return count as one. 13,649 (the archives' wholly
+    associated files) and 45,125 are reads of 0x0800: one a channel change
+    (`rtl8xxxu_gen1_config_channel`). In the night of Dec 17-18 the two
+    stand 4,010 to 3,046. The expected count for the control build's nights
+    at the archives' rate is therefore below 28: about 22 on the ratio of
+    that one night. No conclusion changes (0 counted against at least 21,
+    the figure the Dec 16 README gives from the files not kept because a
+    wedge followed). The thirteen nights have not been recounted by reads
+    of 0x0800 (open: BACKLOG item 14). The A/B plan's expected counts
+    (BACKLOG item 14) carried the same mix. Found by the review of Dec 18.
+    Dec 18 section.

@@ -2476,3 +2476,135 @@ The run continues after this entry (experiments after 16:00, see part 2).
   unit, no wedge-* unit, driver file 4d043f27...; the last 400 health
   samples (06:10 to 09:30): median 9.6, lowest 8.1.
 - Next: STATE "Next run". About 190 tool calls (cap 250).
+
+## 2026-12-18, wedge run (08:08 to about 10:00; stock night 1 of the A/B test: a wedge, repaired without reload; one review)
+- Reason wedge: the hourly check of about 08:05 found wlan0 down. The Pi was
+  on the unmodified module (stock window 1, BACKLOG 14), as planned. Nothing
+  new in the inbox folders.
+- **Summary:** the stick wedged at 07:34:31.6-32.05 (*inferred from two logs,
+  ±30 ms*), 22 h 54 min after the module was loaded: in a five-minute scan
+  the driver's read of 0x08B8 returned 0x01BF4000 against 0x0010740A (the
+  word of events 5 and 16 of the Dec 2 table; the mailbox code's read of
+  0x01CC had ended 113 µs before, its write of 0x01D4 came 0.6 ms after);
+  the driver wrote RF 0x18 = 0xF4001, then 0xF4401; the AP deauthenticated
+  it at 07:34:57 (reason 4); 813 authentication attempts to 08:35:41 were
+  unanswered. One write of RF 0x18 = 0x07401 at 08:35:44 restored the link
+  at 08:35:47. No reload: the unmodified module is still loaded (stock
+  window goes on until the queued daily run of Dec 18).
+- **What I did, in order:** linkcheck 08:09:21 (not connected, pings failed,
+  smartlights HTTP 200, 0x0824 healthy, RF 0x18 = 0xF4407 twice); the
+  read-only interrogation 08:10:43-08:12:26; the capture ring and the logs
+  fetched 08:13-08:15 (the logger's own event snapshot of 07:35:17 included);
+  the journal; waiter trace armed 08:27:29, anchors, stopped 08:33:36
+  (playbook 1f); registers read twice 08:35:09 (1b); the write 08:35:44 (1d,
+  by hand); link checks 08:36:19 and 08:37:21; a second fetch 08:41; the
+  review 09:00-09:03; on its points: `whichmodule.py` at 09:05, a recount of
+  the night by one counter, one journal file for the wedge window, the
+  register mutex of this session identified 09:10-09:22 (waiter trace +
+  `functrace.sh` 60 s and 330 s; tracefs restored at 09:22:57).
+- **Stock day and night (era E6; observed):** 2,748 health samples with
+  beacon-loss counter 0 and no tx failure; 0 disconnects, 0 reloads; the
+  watcher's 0x0884 and 0x0E08 unchanged except the USB reset's EA line; the
+  MODE_AG logger 0x07401 in 128 lines; median 9.6 beacons/s by day and by
+  night; no episode by rules L or A; three single samples below 8.0/s
+  (7.8, 7.8, 7.9), all windows holding a scan at phase 25 s with the next
+  window at 10.6 (`scanwindows.py`): the logger's count, as on channel 11.
+- **Wrong reads of the night (tools/readbacks.py, eight files 22:00-08:00):**
+  1, the wedge's own, in 3,046 channel changes with the stick associated by
+  reads of 0x0800 (2,782 in seven wholly associated files, 264 in the eighth
+  before the read; 4,010 by the tool's grouping of config() calls). At the
+  archives' rate (one per 1,950 reads of 0x0800) 1.6 expected.
+- **The wedged stick:** 0x0824 = 0x80390004, 0x0884 = 0x000004D5,
+  0x0E08 = 0x0390282A, 0x086C, 0x0838 as before; heartbeat 0x50C6/0x50C7;
+  probes sent, broadcast received, no unicast (`scanstats.py`: 520, 4,864,
+  2,393, 0 in 12.9 min). `regcmp.py` against eight healthy dumps of the same
+  module: 54 bytes without a common value, the RF word in 0x0842/0x08BA, the
+  rest mailbox, queue, rate and counter bytes: candidates only (no control
+  dump of an unassociated healthy stick exists).
+- **Waiter trace during the wedge (6.1 min):** 55 events: 50 on 0xc2e60220,
+  4 on 0xc1040f5c, 1 on 0xc14c6ba0; 4,676 register reads of the driver
+  traced, 3 with a waiter inside the flight (all as expected), 0 wrong. The
+  register mutex of this session is 0xc2e61928 (identified afterwards with
+  the stick associated: 4 waiter events there in 5.5 min, each by a thread
+  just inside a register accessor): none of the 55 is on it. The mailbox
+  code did not run while wedged (2 transactions in 12.9 min). Consistent
+  with the order of the Dec 2 table; says nothing about the write.
+- **Slip of mine: the interrogation's rfread over the whole RF range**
+  (`--passes 3`, the template's step; about 8 s on the Pi) ran while the
+  driver was scanning. Its 0x0824 sequences interleaved with the driver's
+  reads; the driver read the readback of other RF registers and wrote
+  0xFFC01, 0xFF701 and 0xF7401 into MODE_AG between 08:10:47 and 08:10:52
+  (capture lines from 632.87 s of the live file; modeag.log 08:10:49 and
+  08:10:52). Before that the register had read 0xF4401 for 35 min. So the
+  repair found 0xF7401. The reviewer: the tool caused it (n=1, visible in
+  the capture). The template's header says so now; a guard in rfread.py is
+  the next run's task (BACKLOG 1).
+- **Review 1** (review-brief-1.txt -> review-1.md; 09:00-09:03). Verdicts:
+  C1 which module is in memory: cannot tell from a file hash (done
+  afterwards with `whichmodule.py`: the unmodified build, 114 of 114); C2
+  holds; C3 did not hold as written: I had mixed two counters (reads of
+  0x0800 against configcount.py's "calls", which are reads of 0x0820, two a
+  channel change: corrected to 3,046); C4 holds (n=1; the two tools' file
+  times differ by 26 ms because their origins differ); C5 holds; C6 holds as
+  an inference of ±30 ms (the watcher truncates, the logger rounds); C7
+  holds in substance, 813 was not reproducible from my two overlapping files
+  (recounted from one file); C8 the attribution to my tool holds, the
+  window was wrong (from 632.87 s, not 633.19 s); C9 holds; C10 cannot tell
+  as written (an address of Dec 2 does not carry over by itself: the mutex
+  was identified afterwards); C11 holds; C12 holds as a matching sequence of
+  steps, not a shared mechanism; C13 holds; C14 "the same sequence of steps",
+  not "the same chain". Answers: no precursor seen (the four 0x001D lines
+  with other values are the reload's); the trace shows only that no thread
+  waited on the traced locks; writing 0x07401 is defensible and nothing
+  follows about which bits matter; no reason to stop the A/B test; make the
+  read tool refuse while the driver may be scanning; keep identifiers out of
+  the repo.
+- **Found on the reviewer's question (ERRATA 24):** two counters are called
+  channel changes in the record. 55,458, 52,488 and 4,217 are
+  `readbacks.py`'s config() calls; 13,649 and 45,125 are reads of 0x0800.
+  The "28 expected" for the control build's nights rests on both (about 22
+  on the ratio of tonight: 3,046 to 4,010); BACKLOG 14's expectation had the
+  same mix. No conclusion changes. Open: recount the thirteen nights by
+  reads of 0x0800.
+- **Published after the review:** wedge.md: a new section "Dec 18", an entry
+  at the top of the status block, a dated note in the Dec 16 section, a
+  dated note at the MODE_AG logger in "Current monitoring"; README (a dated
+  bullet); ERRATA 24; BACKLOG items 1, 2 and 14 (dated notes); STATE
+  rewritten at the top; the header of `tools/remote-interrogate-1626.sh`.
+  The notification (one push, after the review): a wedge on stock night 1,
+  the same sequence of steps as on Dec 1 and Dec 2, repaired with one
+  register write, no reload, the test goes on.
+- **Not done, with the reason:** the one-clock trace with kprobes on
+  `usb_hcd_map_urb_for_dma` and `usb_hcd_giveback_urb` (BACKLOG 2 iii; the
+  URB address as a probe argument would join the trace to usbmon's tag
+  without any alignment; every URB passes both functions, so a 32 MiB buffer
+  holds about 12 min): a load experiment of its own, for the stock window of
+  Dec 19. A guard in rfread.py: next run. A control dump of an unassociated
+  healthy stick: not taken (it would mean a planned disconnect).
+- **Other slips:** `bssids.py` of Dec 17 masked the timestamps of a short-iso
+  journal (new `journalmask.py`); a `journalcount.py` of mine read its
+  window from the wrong arguments once (caught on the output); a first
+  `waitevents.py` run mapped the files one wrap too late (the tool said so);
+  `tee`, a chain starting with `cd`, and `git -C` were refused (known); the
+  first write-up said "3,339" and "633.19-637.98 s" (the review found both);
+  raw lines with the stick's address reached my context three times (an
+  `ip -br link`, a recursive grep over a capture's out/, an NM line): none
+  reached a file of the repo.
+- Evidence: ~/wedge-captures/20261218-0808-wedge/ (README.txt is the index).
+- End-of-run check 09:29:36 (from the Pi): associated on channel 1, last four
+  samples 9.7, 9.7, 9.6, 9.6 beacons/s at -36..-40 dBm, pings through wlan0
+  4 of 4, smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A,
+  0x0800 = 0x83040000, 0x0900 = 0x83040000, 0x086C = 0x28282800, 0x0838 = 0,
+  RF 0x18 = 0x07401 (two passes agree); Pi 09:28:42: up 34 days 18:53,
+  system running, the five services active and none restarted, no failed
+  unit, no wedge-* unit, three timers waiting, tracefs as before the traces
+  (no kprobe, clock local, buffer 1411 KiB, tracing off), driver file
+  4d043f27... (the unmodified module; in memory: `whichmodule.py` 114 of 114
+  at 09:05). Since 08:00: 0 CTRL-EVENT-DISCONNECTED, 0 CTRL-EVENT-BEACON-LOSS,
+  no authentication attempt after 08:35:47. The live capture 08:45-09:28,
+  with both function-trace windows inside: 440 config() calls, 0 wrong reads
+  (`out/readbacks-live-0935.txt`). A last look at 09:01:17 was the same.
+- Next: STATE "Next run" (the daily run of Dec 18 is queued: fetch, checks,
+  then the control build; then the rfread guard of BACKLOG 1; the count by
+  reads of 0x0800 for the thirteen nights of BACKLOG 14). About 175 tool
+  calls. GLM quota at the end: 5h window 37 % (it was 0.1 % at 08:08).

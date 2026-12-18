@@ -175,6 +175,20 @@ Published are only analysis, annotations, and code (see
   Which module is loaded on a given day is in `agent/STATE.md`; wrong reads
   and wedges on the unmodified nights are the measurement, not news against
   the hypothesis. Evidence in `~/wedge-captures/20261217-0830-daily/`.
+- **Dec 18 — a wedge on the first unmodified night, repaired without a
+  reload ([wedge.md, Dec 18 section](analysis/wedge.md); one review).** On
+  the unmodified module, 22 h 54 min after it was loaded and without any
+  load, the driver's read of the RF readback register 0x08B8 returned
+  `0x01BF4000` (the word of the events of Dec 1 and Dec 2) inside a
+  five-minute scan; it wrote 0xF4401 into `RF6052_REG_MODE_AG` (healthy
+  0x07401) and the AP dropped the stick about 26 s later: **observed
+  (n=3, one stick)**, the same sequence of steps as on Dec 1 and Dec 2. The
+  night's captured ten hours hold 1 wrong read in 3,046 channel changes
+  with the stick associated (the control build's thirteen nights: 0; see
+  ERRATA 24 for the two counters). One write of the register at 08:35:44
+  brought the link back in 3 s; the stick stayed on the unmodified module.
+  The A/B test goes on; the control build returns with the daily run of
+  Dec 18. Evidence in `~/wedge-captures/20261218-0808-wedge/`.
 
 ## Quick start
 

@@ -1,13 +1,20 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-17, about 09:40 (daily run of 08:30; end-of-run check
-08:54:20)
+Updated: 2026-12-18, about 09:10 (wedge run of 08:08; link check 09:01:17)
 
 ## A/B nights are running (BACKLOG item 14): read this first
-- **The Pi is on the unmodified module since Dec 17 08:40:27, on purpose**
-  (loaded by the daily run of Dec 17 with `restore_stock.sh`). It stays until
-  the daily run of Dec 18, which loads the control build with
-  `install_patched.sh`. The schedule is under "Stick".
+- **Stock night 1 is over: one wedge, repaired without reload.** At Dec 18
+  07:34:31.6-32.05, 22 h 54 min after the module was loaded, the driver's
+  read of 0x08B8 returned 0x01BF4000 (the word of the events of Dec 1 00:13
+  and Dec 2 16:25) inside a five-minute scan; it wrote RF 0x18 = 0xF4001,
+  then 0xF4401; the AP dropped the stick 26 s later. One write of RF 0x18 =
+  0x07401 at 08:35:44 brought the link back at 08:35:47 (wedge.md "Dec 18";
+  `~/wedge-captures/20261218-0808-wedge/`). The stop rule is not reached:
+  the test goes on.
+- **The Pi is still on the unmodified module** (since Dec 17 08:40:17, the
+  same driver session; RF 0x18 = 0x07401 since the write). The daily run of
+  Dec 18 was queued behind the wedge run and loads the control build with
+  `install_patched.sh` at its start. The schedule is under "Stick".
 - Under the unmodified module a wrong read or a wedge is the expected result
   of the test, not news against the hypothesis. A wedge run in a stock
   window: playbook BACKLOG 1 as it stands (evidence first, then the repair by
@@ -16,11 +23,49 @@ Updated: 2026-12-17, about 09:40 (daily run of 08:30; end-of-run check
   down: the onset (journal, health.log, modeag.log, markers.log), what was
   wrong (0x0824, RF 0x18, else), what repaired it, and what
   `tools/readbacks.py --carry` finds before the onset in the capture.
+  **While the driver may be scanning (a wedged stick reconnects), read RF
+  0x18 only** (`rfread.py --regs 18:19`): the interrogation template's pass
+  over the whole RF range interleaved with the driver's reads on Dec 18 and
+  the driver wrote three more values into the register (Dec 18 section,
+  "Slip"; the template's header says so now).
 - A wedge in a window of the control build (Dec 18-19, Dec 20-21) would still
   be evidence against the hypothesis (BACKLOG 1 i).
 - Stop rule and expected counts: BACKLOG 14.
 
-## Latest check: daily run of Dec 17
+## Latest: the wedge run of Dec 18 (08:08 to about 09:40)
+- **Stock night 1 (unmodified module, channel 1; observed):** 22 h 54 min
+  from the activation to the wedge with no disconnect, no beacon loss, no
+  reload; 0x0884, 0x0E08 and RF 0x18 as with the control build; median 9.6
+  beacons/s, no episode by the fixed rules, three single samples below 8.0/s
+  (all windows that hold a scan). Captured ten hours (22:00-08:00): 1 wrong
+  read in 3,046 channel changes with the stick associated (2,782 in seven
+  wholly associated files, 264 in the eighth; by readbacks.py grouping 4,010) - the wedge's own read.
+- **The wedge read:** in file .1 of Dec 18 (06:45-08:00) at 2962.089464 s:
+  read 08B8 = 01BF4000 against 0010740A, 113 us after the mailbox code's
+  read of 0x01CC ended, 598 us before its write of 0x01D4 (bracketed); the
+  driver wrote 0xF4001 (+0.27 ms) and 0xF4401 (+7.9 ms). AP deauth (reason
+  4) 07:34:57; 813 authentication attempts unanswered to 08:35:41.
+- **Repair (playbook 1d, by hand):** `rfwrite.py --write 18=07401 --expect
+  F7401` at 08:35:44 (0x0824, 0x0884, 0x0E08 healthy before it);
+  authenticated 08:35:47 on the first attempt after it. No reload. The value
+  written is the session's own (0x07401); the repairs of Dec 1 and Dec 2
+  wrote 0x00401.
+- **Waiter trace during the wedge (1f), 08:27:29-08:33:36:** 55 events,
+  none on the register mutex's address of Dec 2; 4,676 driver reads traced,
+  0 wrong. Tracefs restored (kprobe_events empty, clock local, buffer
+  1411 KiB).
+- **Slip:** the interrogation's `rfread.py --passes 3` (whole RF range)
+  interleaved with the driver's reads while it was scanning; the register
+  went 0xF4401 -> 0xFFC01 -> 0xFF701 -> 0xF7401 between 08:10:44 and
+  08:10:52 (so the repair read 0xF7401). Not a wrong read of the driver by
+  itself: the three lines of the live capture at 633-638 s are the tool's.
+- End-of-run check: see the journal (09:01:17: up, pings 4/4, smartlights
+  200, 9.0-9.7 beacons/s, registers and RF 0x18 = 0x07401).
+- Helpers of this run: `~/wedge-captures/20261218-0808-wedge/scripts/`
+  (journalmask.py: journal lines with addresses masked and timestamps kept;
+  onsetwindow.py, bulkcount.py, markersum.py, healthsum.py).
+
+## The daily run of Dec 17 (kept: the swap and the setup notes)
 - **Night (control build, channel 1; observed):** 0 wrong reads in 4,217
   channel changes (10.0 h); 0 disconnects, 0 beacon losses; no sample below
   8.0 beacons/s in 24 h (median 9.6); 0x0884, 0x0E08, 0x001D, byte 0x1E (0xCE)
@@ -70,10 +115,13 @@ Updated: 2026-12-17, about 09:40 (daily run of 08:30; end-of-run check
   - daily run of Dec 19: `restore_stock.sh` -> unmodified (night 2)
   - daily run of Dec 20: `install_patched.sh` -> control build; the test ends
 - AP on channel 1 since Dec 16 03:46:46; healthy RF 0x18 = 0x07401, cap 0x07,
-  0x0824 = 0x80390004 with both modules. Last register write Dec 6 13:12:57.
+  0x0824 = 0x80390004 with both modules. Last register write Dec 18 08:35:44
+  (RF 0x18 = 0x07401, the repair of the wedge; before it Dec 6 13:12:57).
   Last reload Dec 17 08:40:12.
 - Era table for dips: `~/wedge-captures/20261217-0830-daily/scripts/eras4.py`
   (E1-E6; add a line per night: E7 control build from the reload of Dec 18).
+  E6 holds the wedge of Dec 18 07:34:31 and the register write of 08:35:44
+  (no reload): it runs on until the reload of the daily run of Dec 18.
 - Era E4 final (channel 11, control build, Dec 3 20:23:18 to Dec 16 03:45:43;
   12.31 days): 9 episodes by rule L, 11 by rule A; E5 (channel 1, control
   build, 1.20 days): none, no sample below 8.0/s.
@@ -114,8 +162,14 @@ Reads are fine. Register writes only with the tools (log to
    `markers`/`modeag` of Dec 6: its `bloss` stops on samples without a rate;
    `rows.py` of Dec 10). Last markers sample 1,465,566; last modeag line
    2026-12-17T08:32:00.
-   - The stock window since Dec 17 08:40:27: `tools/readbacks.py --carry`
-     over the eight files (expected up to about 2 EVENT lines a night;
+   - The stock window since Dec 17 08:40:27 was counted by the wedge run
+     (`~/wedge-captures/20261218-0808-wedge/`: fetch.tgz = the ring as found
+     at 08:13, the night's eight files; README.txt has the counts: 1 wrong
+     read, the wedge's, in 3,046 associated channel changes; 0 elsewhere).
+     A recount for the record is welcome; do not count the three lines at
+     633-638 s of the live capture of 08:00 (fetch-after-repair.tgz): they
+     are the interrogation's rfread (README, "Slip"). The same night by the
+     usual helpers:
      the first RF readback after a reload lies in the swap's capture, not in
      the night's files), `configcount.py` / `assocsplit.py` for the channel
      changes by association state; health.log (beacon-loss counter starts at
@@ -155,7 +209,9 @@ Reads are fine. Register writes only with the tools (log to
   it). Refused on Dec 16: a compound starting with `cd`, a `while read`
   loop, `xargs -a`. Refused on Dec 17: a chain of `mkdir`, a `cp` with a
   glob and a redirected ssh (the redirected ssh alone passes; `cp` with
-  explicit paths passes).
+  explicit paths passes). Refused on Dec 18: a chain starting with `cd dir;`,
+  `tee` (alone and in a pipe). The system awk is mawk (no mktime: time
+  windows go through a Python helper).
 - Works: absolute paths only (a lone `cd` persists: go back to the repo
   before git); `cmd > file`; `python3 -I script.py`; `;` chains;
   `ssh doorpi 'sudo -n ...'` on its own in a redirected command;
@@ -211,6 +267,17 @@ Reads are fine. Register writes only with the tools (log to
   it.
 
 ## Open threads
+- **The wedge of Dec 18 (stock night 1; one review, see the journal):** the
+  third wedge made by the word 0x01BF4000 in a read of 0x08B8 (with Dec 1
+  00:13 and Dec 2 16:25; the Nov 28 wedge carried the same value without a
+  capture of the read). Open: the read was not traced (BACKLOG 2 iii, for
+  the stock window of Dec 19); whether the stick's frames after the wrong
+  write reach the air (items 7 and 13); why the AP drops the stick 16-40 s
+  later (its inactivity timeout is not known); the wedged dumps against a
+  control of an unassociated healthy stick (none exists: regcmp's 54 bytes
+  are candidates only); during the wedge no thread queued on the register
+  mutex (0xc2e61928, identified afterwards, 09:17-09:22) and no read went wrong in 6.1 min (n=1: consistent with
+  the order of the Dec 2 table, shows nothing about the write).
 - **Beacon-rate dips** (wedge.md "Dec 5-6" and "Dec 16"): nine episodes by
   rule L in 12.31 days on channel 11 with the control build; none in 1.20
   days on channel 1. In the captured ones the AP's beacon was delivered in

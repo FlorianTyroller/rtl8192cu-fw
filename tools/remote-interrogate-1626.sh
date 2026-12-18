@@ -5,6 +5,14 @@
 # 30 s apart, 30 s of netdev counters) because the repair is to follow at once; journal window =
 # this onset (16:20 .. 16:36). No bss_flush. rfread.py / regread.py refuse the eFuse registers.
 # Writes no register except 0x0824 by rfread.py (the register every RF access writes).
+# 2026-12-18 (wedge of 07:34): the step "rfread.py --passes 3" reads the whole RF range in three
+# passes and takes about 8 s on the Pi 1. With the driver scanning at the same time (a wedged
+# stick in its reconnect attempts changes the channel every 330 ms) the tool's 0x0824 sequences
+# interleave with the driver's own RF reads: the driver read the readback of other RF registers
+# and wrote what it read into MODE_AG (0xF4401 -> 0xFFC01, 0xFF701, 0xF7401; modeag.log 08:10:49
+# to 08:10:52 of that day; ~/wedge-captures/20261218-0808-wedge/README.txt, "Slip"). While the
+# driver may be scanning, read RF 0x18 only (rfread.py --regs 18:19); a pass over the whole range
+# only when the driver is idle (RCR 700060CE over several seconds, or no channel writes).
 # Prints a gzipped tar of /tmp/wedge-int on stdout.
 s(){ sudo -n "$@"; }
 R=/tmp/wedge-int; rm -rf $R; mkdir -p $R

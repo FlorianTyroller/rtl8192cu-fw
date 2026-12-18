@@ -58,6 +58,20 @@ without the agent's load, all while the stick was associated.
       about 4,300 channel changes (then the rate without a load is lower
       than the archives say and the long test's nights mean less by
       themselves), or the control build gives one.
+    - **Night 1 (Dec 17-18, unmodified; one review; wedge.md "Dec 18"):**
+      1 wrong read and 1 wedge in 22.9 h. The captured ten hours: 1 wrong
+      read in 3,046 channel changes with the stick associated (reads of
+      0x0800: the unit of the 1,950; 1.6 expected), 0 elsewhere; by
+      `readbacks.py`'s grouping (the unit of the "4,300" and of the 55,458)
+      4,010. The read (0x08B8 = 0x01BF4000, bracketed by the mailbox code)
+      was the wedge of 07:34:31, repaired at 08:35:44 by one write of
+      RF 0x18 (no reload; the window goes on until the daily run of Dec 18).
+      *[Dec 18: the plan's counts mixed the two counters (ERRATA 24): a
+      night has about 3,200 reads of 0x0800, so about 1.7 wrong reads a
+      night were expected, 2.5 to 3.4 in two. The "wrong if" clause stands.
+      To do at the end: recount the control build's thirteen nights by
+      reads of 0x0800 with `configcount.py` (not done: 104 files).]*
+      Evidence: `~/wedge-captures/20261218-0808-wedge/`.
     - Cost: a wedge on a stock night is possible; it lasts until the
       hourly check starts the wedge run (at most an hour) and the playbook
       (item 1) repairs it; smartlights are down meanwhile. Announced to
@@ -318,6 +332,24 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
       but reads under the same conditions are traced.
    g. ask-opus before any result of this playbook is published or pushed.
    h. Never write 0x001D (withdrawn Nov 30).
+   *[Dec 18, the playbook run for the wedge of 07:34 (stock night 1; journal
+   Dec 18): a. The template's `rfread.py --passes 3` is harmful while the
+   driver scans: it interleaved with the driver's RF reads and the driver
+   wrote three more values into MODE_AG. Read RF 0x18 only
+   (`--regs 18:19`) until the driver is idle. **Next run: make rfread.py
+   refuse more than one register unless RCR (0x0608) has bits 6-7 set over
+   two reads a second apart, with a test** (the reviewer's Q7), and sync
+   the Pi's copy. b. Done (0x0824 healthy twice, RF 0x18 = 0xF7401 twice).
+   d. Done by hand: `--write 18=07401 --expect F7401`; authenticated 3 s
+   later, on the first attempt after the write (n=1; the third repair of
+   this kind; 0x07401 = the session's value, the earlier two wrote
+   0x00401). repair.sh is still not run end to end. f. Done: 6.1 min of
+   waiter trace during the wedge; the register mutex of the session was
+   identified afterwards (0xc2e61928, with the stick associated); no
+   waiter on it while wedged, 0 wrong reads in 4,676. The template's
+   netdev step prints nothing (braces not expanded in that shell). The
+   logger's event snapshot (events/20261218-073517) held the onset's files
+   by itself.]*
    i. After a repair without reload the driver session stays; note it in
       STATE. **With the control build running (since Dec 2 17:14) a wedge
       should not occur; if one does, that is evidence against the
