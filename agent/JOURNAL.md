@@ -2608,3 +2608,182 @@ The run continues after this entry (experiments after 16:00, see part 2).
   then the control build; then the rfread guard of BACKLOG 1; the count by
   reads of 0x0800 for the thirteen nights of BACKLOG 14). About 175 tool
   calls. GLM quota at the end: 5h window 37 % (it was 0.1 % at 08:08).
+
+## 2026-12-19, wedge run (17:07 to about 18:50; stock window of the A/B test: a wedge by a wrong write into 0x0884, repaired with one write; provoked on the healthy stick; two reviews)
+- Reason wedge: the hourly check of 17:07:37 found the link bad in its last
+  20 samples. The onset was at 16:04; the check of 16:07:39 had come too
+  early for its rule (20 bad samples) and logged link_bad=0 (review 1: I had
+  written "its check of 16:07 was good"). The Pi was on the unmodified
+  module, as the A/B plan wants - but not as planned: the daily run of Dec 18
+  was queued behind the wedge run of that day and did not start, the daily
+  run of Dec 19 did not take place (no hourly check logged between 05:07 and
+  15:02). Nothing in the inbox folders.
+- **Summary:** at 16:03:53.9 to 54.9 (*inferred from two brackets of the
+  register watcher*) inside a five-minute scan the driver's read of 0x0884
+  (`REG_FPGA0_ANALOG2`, rtl8xxxu_regs.h:975) returned 0x83BF4000 where
+  0x000004D5 was expected: word form (b) of the Dec 2 table (the mailbox
+  byte, its two USB checksum bytes, the old byte 3 = 0x83), with the mailbox
+  code's read of 0x01CC ended 109 us before and its write of 0x01D8 572 us
+  after. The driver wrote 0x83BF4400 back (read, OR bit 10, write:
+  rtl8xxxu_core.c:1237-1239). From that second the stick delivered no frame
+  (56 from it in the two seconds before, 0 in the four after); beacon loss
+  16:04:00, disconnected 16:04:03; 48 authentication attempts and 9
+  activations of NetworkManager unanswered to 17:17:38; 9 frames delivered in
+  71 min. One write of 0x0884 = 0x000004D5 at 17:27:50 was followed by
+  authentication at 17:27:53 and "device activated" at 17:27:55, with 0x0E08
+  (0x00BF2800) and RF 0x18 (0x00401) left as they were. No reload. Then, as
+  review 1 asked, the control on the healthy stick (18:03-18:09, four
+  cycles): the word by hand is sufficient to stop the reception, and so is
+  each of its two upper bytes together with 0x00004400 (n=1 per value);
+  0x00004400 by itself did nothing in 30 s; the write-back brought the link
+  back each time. So a third register whose wrong write-back by the driver
+  ends the link, after RF 0x18 and 0x0824.
+- **What I did, in order:** linkcheck 17:10:04 (not connected, pings failed,
+  smartlights 200, 0x0884 = 0x83BF4400, RF 0x18 = 0x00401 twice); the ring
+  and the logs fetched 17:13-17:15; the read-only interrogation 17:15:36-17:17:24
+  (RF 0x18 only at first; RCR three times; the driver idle, so the whole RF
+  range in three passes: no slip this time); `readbacks.py` over the nine
+  files; the journal since Dec 18 08:30; the watcher's and the MODE_AG
+  logger's lines since the repair of Dec 18; the repair by hand 17:27:46 to
+  17:28:19 (the prediction in the script's header, written 17:27:26); a
+  second fetch 17:29; `regcmp.py` of the wedged dumps; a planned disconnect
+  17:37:57 to 17:39:28 with two control dumps of the unassociated healthy
+  stick; a probe that NetworkManager still auto-connects (17:42:38-17:44:00);
+  the guard in `tools/rfread.py` with 5 tests, both copies on the Pi synced
+  17:49-17:51; review 1 (17:54-17:58); the provocation 18:03-18:09; review 2
+  (18:12-18:16); `bulkcount2.py` and the recounts of this run and of Dec 18;
+  the write-ups.
+- **The stock window since the repair of Dec 18 (observed):** Dec 18 08:35:47
+  to Dec 19 16:03:50 (31 h 28 min): 0 disconnects, beacon-loss counter 0 in
+  3,776 samples, 0 tx failures, no reload; the AP to channel 11 at Dec 18
+  22:50:36 by a channel switch announcement. Median 9.6 beacons/s on channel
+  1 (1,708 samples, none below 8.0), 8.9 on channel 11 (2,064 samples, 18
+  below 8.0, 17 with a scan in the window), no episode by rule L or A.
+  - Two wrong reads of Dec 18 in no capture (inferred; review 1: cannot
+    tell): 11:18:39, 0x0E08 0x0390282A -> 0x00BF2800 in the watcher's line
+    inside a scan (the value the driver writes from a wrong read of form (b)
+    with byte 3 = 0x00; later captures show its read-write pair of
+    0x00BF2800 at every channel change); 11:28:51, bits 12-19 of RF 0x18
+    0x07 -> 0x00 with the bandwidth bit clear for one write in the MODE_AG
+    logger (a wrong read of 0x0820 of the harmless form would leave exactly
+    this; so would a wrong read of the readback 0x08B8).
+  - Captured 11.2 h (Dec 19 06:00 to 17:13, nine files): 2 wrong reads in
+    3,351 channel changes with the stick associated (reads of 0x0800; 5,429
+    config() calls by readbacks.py's grouping): the harmless one of about
+    15:28 (0x0820 = 0x80BF4000, readback from 0x08A0, the bandwidth bit set
+    again 3 ms after the write) and the wedge's own. Without it: 1.
+- **The wedged stick:** 0x0824, 0x0820, 0x086C, 0x0838, 0x0800, 0x0900 as
+  before; heartbeat 0x50C6/0x50C7; RCR 700060CE between the bursts of
+  NetworkManager; netdev counters unchanged over 30 s except tx_dropped
+  366 -> 369; NetworkManager "connecting (configuring)". Whole RF range in
+  three passes (17:15:49-53): all agree except RF 0x06.
+- **The dumps:** wedged (2) against an unassociated control (2, 52 and 84 s
+  after `nmcli device disconnect`, same session) and 11 associated healthy
+  dumps: 56 bytes differ from the control, the four of the wrong word among
+  them. My sorting of the rest (regsets.py: 13 state-dependent, 12 moving
+  with time, 6 rest) has flaws (review 1, Q4): no result taken from it.
+  `REG_CAM_CMD` (0x0670) = 10 in the ten wedged dumps of Nov 28, Dec 1,
+  Dec 18, Dec 19 and 08 in five unassociated controls (Nov 26 x3, Dec 19 x2),
+  but 0x08 in 77 and 0x10 in 78 of 155 healthy dumps: the hardware key
+  index of the last key written (rtl8xxxu_core.c:4470, 4492). No byte is
+  common to the 14 wedged dumps of six events and absent from every
+  control. Byte 0x08F4 (unnamed): 09 in both dumps of Dec 19, 0E-1B in the
+  healthy dumps: a candidate for nothing until seen again.
+- **Review 1** (review-brief-1.txt -> review-1.md). Verdicts: C1 (the wrong
+  read and write), C4 (the repair), C8 (the list of five wrong reads), C10
+  (the stock window) hold; C2: order holds, numbers wrong (two time bases
+  mixed in the bracket: 0.90 s and 0.10 s are right; the health sample of
+  1.7 beacons/s belongs to a reset station entry); C3 holds in substance
+  (983 dwells is a whole-file figure; Dec 18 is not a comparable control);
+  C5 and C6: cannot tell (inferences); C7: counts hold, the span does not
+  (11.2 h, not ten from 07:00); C9: figures hold, the method flawed; C11:
+  cannot tell (the checksum files were saved before the change; 5 new
+  tests, not 6); C12: the check of 16:07 logged link_bad=0 with the stick
+  already disconnected. Answers: Q1 "partly justified, as a hypothesis: one
+  onset and one repair" and the deciding control (the word written into the
+  healthy stick, then subsets) - done in this run; Q2 reception failed,
+  transmission cannot be told; Q3 count captured hours only, by reads of
+  0x0800 on both sides, leave C5 and C6 out; Q5 record the false negative
+  of the hourly check, re-check checksums and the test count.
+- **Review 2** (review-brief-2.txt -> review-2.md), after the provocation.
+  Verdicts: C13-C16 (the four cycles) and C18 hold; C17 numbered wrong (35
+  writes by the driver, not 32); S1's timing holds; S2, S4, S5 hold; S3 not
+  recounted. Found: **`bulkcount.py` counts every device of the USB bus,
+  the Pi's USB Ethernet adapter included**: every "frames from the stick"
+  figure of mine was wrong (stick alone: 0 frames from the stick in each
+  cycle that failed; 0 at the natural onset after the write). Q6: say
+  "sufficient to stop reception (n=1 per value), with 0x0E08 at 0x00BF2800";
+  "each upper byte alone" means together with 0x00004400; the low byte 0xD5
+  was never tried with the upper bytes; one 30 s window for the harmless
+  value; fixed order. Q7: the three unanswered attempts after the write-back
+  of cycle 1 came while the stick received again: not a reception problem.
+  Q9: the playbook's order is a step, not a claim.
+- **Found and corrected:** (a) the frame counts (above), here and in the
+  record of Dec 18 (ERRATA 25: 17-25 frames a second from the stick in the
+  40 s after the wrong read, then bursts; the substance stands); recounted
+  with `scripts/bulkcount2.py` and checked against the lines with
+  `scripts/stickpersec.py`. The reviewer's "43 frames in the 2 s before" the
+  natural read: two recounts give 56 (all with data). (b) "6 new tests":
+  5. (c) "captured ten hours from 07:00": 11.2 h from 06:00. (d) The claim
+  of the Dec 18 README and of STATE that no control dump of an unassociated
+  healthy stick existed: Nov 26 has three (taken while scanning); today's
+  are the first idle ones, and the first of the same session as a wedge.
+- **Published after the reviews:** wedge.md: a new section "Dec 19", an
+  entry at the top of the status block, dated notes in the Dec 18 section
+  (the table row with the wrong figure; "For the A/B test"), in the Dec 2
+  section ("Harmless by themselves"), in "Current monitoring" and in "Open
+  items" (the playbook's order); ERRATA 25; README (a dated bullet); the
+  Dec 18 README (a dated correction); BACKLOG items 1 (1e rewritten: 0x0884
+  comes next; the rfread guard installed), 3 (the bits of 0x0884), 14 (the
+  schedule slipped; counts; decisions), 16 b and 17 (channel 11 again);
+  STATE rewritten. The notification (one push, after review 2): a second
+  wedge in 31.5 h on the unmodified driver, a third register, repaired with
+  one write; provoked on the healthy stick afterwards (two reviews).
+- **Decisions taken for the A/B test** (BACKLOG 14, STATE): the unmodified
+  module stays through the night of Dec 19-20 (stock night 2, same
+  session); the daily run of Dec 20 counts it and loads the control build;
+  the control build stays for the nights of Dec 20-21 and Dec 21-22; the
+  daily run of Dec 22 ends the test with a review.
+- **Not done, with the reason:** the waiter trace (playbook 1f): the driver
+  was idle between NetworkManager's bursts and the mailbox code does not run
+  while unassociated, so the condition of the wrong reads cannot recur while
+  wedged (as on Dec 18: 0 wrong reads in 4,676). The single bits of bytes 2
+  and 3 of the wrong word, the low byte with the upper bytes, the
+  provocation with 0x0E08 at its init value: left for a planned run
+  (BACKLOG 3; each cycle costs about a minute of link down). The one-clock
+  trace (BACKLOG 2 iii): needs the unmodified module under load; the stock
+  window ends with the daily run of Dec 20. The recount of the control
+  build's thirteen nights by reads of 0x0800 (104 files): not done; it
+  belongs to the end of the test.
+- **Slips:** (1) `bulkcount.py` without a device filter: my first frame
+  figures, in the capture README and both briefs, were wrong (review 2) -
+  and those of Dec 18 in the published record. (2) Two time bases in one
+  bracket. (3) A health sample of a reset station entry read as "51
+  beacons". (4) The first command for `/usr/local/sbin/rfread.py` lacked the
+  `<` and left the file empty for about a minute (17:50-17:51); rewritten
+  before the three-hourly dump of 18:27, which ran with the guard (64 RF
+  rows). (5) Three helpers failed on their first runs over variable mix-ups
+  (nmsummary.py twice, stickpersec.py twice: written too fast). (6)
+  Refused: `cd ... && for ...; do ...; done`, `X=...;`, `sh -n script`,
+  `git -C` (known). (7) Raw lines with the Pi's IPv6 addresses (avahi)
+  reached my context through a mask that covered MACs and IPv4 only; a
+  regread without sudo in a quick check printed an error; none of it
+  reached a file of the repo.
+- Evidence: ~/wedge-captures/20261219-1707-wedge/ (README.txt is the index;
+  review-1.md, review-2.md).
+- End-of-run check 18:27:54 (from the Pi): associated to the AP itself on
+  channel 11 since 18:08:43, 8.4-9.2 beacons/s at -40 dBm, pings through
+  wlan0 4 of 4, smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 =
+  0x00BF2800, 0x0824 = 0x80390004, 0x0800 = 0x0900 = 0x83040000, RF 0x18 =
+  0x0040B (two passes), 0x001D = 0x21 (changed 0x31 -> 0x21 at
+  (re)associations of this afternoon: an observation for the open thread);
+  Pi 18:27:54: up 36 days 3:52, system running, the five services active
+  and none restarted, no failed unit, no wedge-* unit, three timers waiting,
+  tracefs untouched, driver file 4d043f27... (the unmodified module; in
+  memory: `whichmodule.py` 114 of 114 at 18:28). Since 18:09: no
+  disconnect, no beacon loss. 0x001D aside, the registers are those of the
+  healthy session; 0x0E08 stays at the driver's value of Dec 18 11:18:39
+  until the reload of the daily run of Dec 20.
+- Next: STATE "Next run" (the daily run of Dec 20: fetch, count stock night
+  2, then the control build). About 300 tool calls. GLM quota at the end:
+  5h window about 28 % (it was 0.1 % at 17:07).

@@ -264,3 +264,17 @@ for transparency; each entry cites the final correct state.
     of 0x0800 (open: BACKLOG item 14). The A/B plan's expected counts
     (BACKLOG item 14) carried the same mix. Found by the review of Dec 18.
     Dec 18 section.
+
+25. **"20-60 frames/s at first" from the stick after the wrong write of
+    Dec 18 (Dec 18 section, the chain's table).** The helper of that run
+    (`bulkcount.py`) counts every device of USB bus 1, the Pi's USB Ethernet
+    adapter included, whose frames flowed while the agent worked over the
+    cable. Counted for the stick alone: 17-25 frames a second in the 40 s
+    after the wrong read, then 2-20 a second in bursts while it scanned for
+    the reconnect attempts. The sentence keeps its substance (the stick went
+    on receiving after the wrong write of RF 0x18; `tools/scanstats.py`
+    reads the stick's transfers only and is unaffected). The same helper
+    gave the first figures of the wedge of Dec 19 before they were
+    recounted (`scripts/bulkcount2.py`,
+    `~/wedge-captures/20261219-1707-wedge/`). Found by the second review of
+    Dec 19. Dec 19 section.

@@ -6,6 +6,26 @@ redirect_from:
 
 # The wedge investigation
 
+> **Dec 19 — a second wedge in the same driver session, by a wrong write into
+> 0x0884; repaired with one write, and provoked on the healthy stick (see
+> the section "Dec 19"; two reviews).** On the unmodified module, 31 h 28 min
+> after the repair of Dec 18 and without any load, the driver's read of
+> `REG_FPGA0_ANALOG2` (0x0884) inside a five-minute scan returned
+> 0x83BF4000 — the mailbox word again — and it wrote 0x83BF4400 back. From
+> that second the stick delivered no frame; the supplicant disconnected 9 s
+> later and nothing answered for 83 min. One write of the healthy value
+> brought the link back in 3 s. **Observed on the healthy stick (provoked,
+> n=1 per value):** the word written into 0x0884 by hand is sufficient to
+> stop reception, and so is each of its two upper bytes together with
+> 0x00004400; that value by itself did nothing for 30 s; the write-back
+> brought the link back each time. So 0x0884 is a third register whose wrong
+> write-back by the driver ends the link, after `RF6052_REG_MODE_AG` and
+> `REG_FPGA0_XA_HSSI_PARM2`. The captured 11.2 hours of the day hold 2 wrong
+> reads in 3,351 channel changes. The daily runs of Dec 18 and Dec 19 did not
+> take place: the unmodified module has run since Dec 17 08:40 in one
+> session, with five wrong reads known (two inferred from logs) and two
+> wedges. Evidence in `~/wedge-captures/20261219-1707-wedge/`.
+>
 > **Dec 18 — a wedge on the first unmodified night of the A/B test,
 > repaired without a reload (see the section "Dec 18"; one review).** With
 > the unmodified module, 22 h 54 min after it was loaded and without any
@@ -1405,7 +1425,10 @@ back matter; a third is harmless:
   12, 14 for 0x0E08; a further change of 0x0E08 that the watcher logged
   on Dec 1 17:13:46 is not in a capture). Event 14 changed 0x0E08 from
   the value written at initialisation (0x0390282A) to 0x01802806 and
-  the link went on.
+  the link went on. *[Dec 19: this holds for the values named. A wrong
+  word with its upper bytes in 0x0884 (0x83BF4400) did end the link, as
+  a natural wedge and provoked on the healthy stick: `REG_FPGA0_ANALOG2`
+  is a third register of the kind above. Dec 19 section.]*
 
 The dumps of the two earlier wedges with clean RF 0x18 hold 0x0824
 values of exactly the two wrong-word forms:
@@ -1656,7 +1679,7 @@ Dec 18, event at 2962.089464 s):
 | 07:34:31.6 to 32.05 (*inferred from two logs, ±30 ms*) | in the return from channel 10 (the tenth dwell) the driver's read of 0x08B8 returns **0x01BF4000** where 0x0010740A is expected: form (b) of the Dec 2 table, the word of events 5 and 16. The mailbox code's read of 0x01CC ended 113 µs before it; its write of 0x01D4 came about 0.6 ms after it: bracketed |
 | +0.274 ms, +7.9 ms | the driver writes RF 0x18 = 0xF4001, then 0xF4401 (`rtl8xxxu_gen1_config_channel`, rtl8xxxu_core.c:1303-1327): bits 14 and 16-19 set instead of 12-14 |
 | 07:34:57 | the kernel: deauthenticated from the AP, reason 4 (inactivity), about 26 s after the wrong write |
-| 07:34:58 to 08:35:41 | 813 authentication attempts (the AP, a repeater, a third BSSID of the SSID): none answered, in 271 rounds; the scans list the AP. On the USB wire frames keep going to the stick and it keeps receiving (20-60 frames/s at first) |
+| 07:34:58 to 08:35:41 | 813 authentication attempts (the AP, a repeater, a third BSSID of the SSID): none answered, in 271 rounds; the scans list the AP. On the USB wire frames keep going to the stick and it keeps receiving (20-60 frames/s at first) *[Dec 19: the figure is wrong, ERRATA 25; for the stick alone 17-25 frames a second in the 40 s after the wrong read, then 2-20 a second in bursts while it scanned]* |
 | 08:09-08:12 | the wedged stick: 0x0824 = 0x80390004, 0x0884, 0x0E08, 0x086C, 0x0838 as before the wedge; the firmware's heartbeat 0x50C6/0x50C7; RF 0x18 = 0xF4407 at 08:09:21 (a scan slot), 0xF4401 in the first pass of the interrogation; probe requests sent, broadcast received, no unicast |
 | 08:35:44 | RF 0x18 written 0x07401 (`tools/rfwrite.py`: two reads 0xF7401 before, two 0x07401 after) |
 | 08:35:47 | the next authentication is answered; associated and connected in the same second |
@@ -1706,6 +1729,122 @@ drops the stick seconds later (its inactivity timeout is not known).
 **For the A/B test.** The first unmodified window gave 1 wrong read and 1
 wedge in 22.9 hours. The stop rule of item 14 is not reached; the plan goes
 on (control build with the daily run of Dec 18, unmodified again Dec 19-20).
+*[Dec 19: the daily run of Dec 18 did not take place, so the unmodified
+module ran on in the same driver session and wedged again at 16:03 (next
+section); the schedule is in `agent/STATE.md`.]*
+
+## Dec 19: a wedge by a wrong write into 0x0884, repaired, and provoked on the healthy stick
+
+Observed unless marked. Evidence: `~/wedge-captures/20261219-1707-wedge/`
+(README.txt is the index; `review-1.md` and `review-2.md` the reviews of that
+day). Driver: the unmodified module, the session loaded Dec 17 08:40:17 for
+the A/B nights (the wedge of Dec 18 was in the same session, repaired by a
+register write); **not reloaded during or after this event**. The daily runs
+of Dec 18 and Dec 19 did not take place, so the unmodified module ran on.
+
+**The 31 h 28 min before (Dec 18 08:35:47 to Dec 19 16:03:50).** No
+disconnect, no beacon loss (the logger's counter 0 in 3,776 samples), no
+reload. The AP moved to channel 11 at Dec 18 22:50:36 by a channel switch
+announcement. Beacon rate as with the control build on channel 11: median
+8.9, no episode by the fixed rules, 18 single samples below 8.0/s, 17 of them
+in windows that hold a scan (Dec 16 section). Two wrong reads of Dec 18 are
+in no capture; from the logs they are *inferred*, and "cannot tell" by the
+review: at 11:18:39 `REG_TX_AGC_A_CCK1_MCS32` (0x0E08, rtl8xxxu_regs.h:1138)
+took a value of the form the driver writes from a wrong read of word form
+(b) (0x0390282A → 0x00BF2800; the link worked with it for 28 h 45 min), and
+at 11:28:51 bits 12–19 of RF 0x18 went from 0x07 to 0x00 with the bandwidth
+bit clear for one write (the trace of a wrong read of 0x0820; a wrong read of
+the readback 0x08B8 would look the same).
+
+**Wrong reads in the captured 11.2 hours (Dec 19 06:00 to 17:13; nine
+files).** 3,351 channel changes with the stick associated (reads of 0x0800):
+**2 wrong reads**, one harmless (0x0820 at about 15:28: the readback taken
+from 0x08A0, the bandwidth bit set again 3 ms after that write) and the
+wedge's own; without it 1 (the archives' rate of the unmodified driver, Dec
+16 section: 1.7 expected in that time).
+
+**The chain, as the capture shows it** (`tools/readbacks.py`, the live
+capture of 16:00):
+
+| time | what |
+|---|---|
+| about 16:03:53.1 | a five-minute scan begins (the driver's write of RCR 7000600E) |
+| 16:03:53.9 to 54.9 (*inferred from two brackets of the register watcher*) | in the sixth channel change of the scan, the one to channel 3, the driver's read of **0x0884** (`REG_FPGA0_ANALOG2`, rtl8xxxu_regs.h:975) returns **0x83BF4000** where 0x000004D5 is expected: word form (b) of the Dec 2 table (the mailbox byte, its two checksum bytes, the old byte 3). The mailbox code's read of 0x01CC ended 109 µs before; its write of 0x01D8 came 572 µs after: bracketed |
+| +0.28 ms | the driver writes 0x0884 = **0x83BF4400** (read, OR bit 10, write: rtl8xxxu_core.c:1237–1239) and the same word at every channel change after it |
+| from that second | frames from the stick on the USB wire stop: 56 in the two seconds before the write, 0 in the four seconds after, 2 in the next 40 s (before: 11–35 a second) |
+| 16:04:00, 16:04:03 | beacon loss; the supplicant disconnects (reason 4, locally generated) |
+| 16:04:03 to 17:17:38 | 48 authentication attempts to three BSSIDs and 9 activations of NetworkManager, none answered; in 71 min the stick sent 982 probe requests and delivered 9 frames |
+| 17:15–17:17 | the wedged stick: 0x0824, 0x086C, 0x0838, 0x0800, 0x0900 and RF 0x18 (0x00401) as before the wedge; the firmware's heartbeat alive; 0x0884 = 0x83BF4400 |
+| 17:27:50 | 0x0884 written 0x000004D5 (`tools/regwrite.py`, logged; the register read 83BF4400 at 17:27:46 and in the tool's own reading) |
+| 17:27:53 | authenticated, associated, connected; 17:27:55 the device activated. 0x0E08 and RF 0x18 were not written |
+
+**The control on the healthy stick** (18:03–18:09, after the first review
+asked for it; the predictions written down first). The link up since 17:27:55,
+the same driver session, 0x0E08 at 0x00BF2800. One value written into 0x0884
+per cycle with the logged tool, 22 s watched, 0x000004D5 written back,
+NetworkManager asked to connect:
+
+| value written | what differs from 0x000004D5 | frames from the stick per second, before / after the write | link |
+|---|---|---|---|
+| 0x83BF4400 (the word of the wedge) | bytes 2 and 3, bit 14, bits 0, 2, 4, 6, 7 cleared | 4–12 / 0 for the 33 s to the write-back | beacon loss 1 s after the write, disconnected after 4 s; back 9 s after the write-back |
+| 0x00004400 | bit 14, the five bits cleared | 9–27 / 10–35, no gap | stays up (30 s) |
+| 0x00BF4400 (the word of the Nov 6 event) | byte 2, bit 14, the five bits cleared | 12–32 / 5 frames in 33 s | beacon loss after 1 s, disconnected after 4 s; back 9 s after the write-back |
+| 0x83004400 | byte 3, bit 14, the five bits cleared | 9–28 / 2 frames in the 32 s to the write-back | beacon loss after 1 s, disconnected after 4 s; frames again 61 ms after the write-back |
+
+n=1 per value, one stick, one session, a fixed order. The three values that
+failed all carry 0x4400 with the low byte cleared, so "byte 2 alone" and
+"byte 3 alone" mean: together with 0x00004400, which by itself did nothing in
+one 30 s window. The low byte 0xD5 was not tried with the upper bytes.
+
+**What this adds.**
+
+- A third register whose wrong write-back by the driver ends the link, with
+  the read in a capture: `REG_FPGA0_ANALOG2`, after `RF6052_REG_MODE_AG`
+  (three events) and `REG_FPGA0_XA_HSSI_PARM2` (one). The word is the same
+  form (b) as in the wedge of Dec 18, read earlier in the same call. The
+  repair of this kind by one register write: n=1.
+- **Sufficient to stop reception (n=1 per value), with 0x0E08 at
+  0x00BF2800:** the word of the wedge written into 0x0884 by hand, and each
+  of its upper bytes together with 0x00004400; the write of 0x000004D5 back,
+  with NetworkManager asked to connect, brought the link back each time.
+  Bit 14 with the low byte cleared did nothing in 30 s. What the bits do is
+  not known: the kernel sources name the register and bit 10 only.
+- This wedge and the one of the RF kind differ on the USB wire: on Dec 18 the
+  stick went on receiving after the wrong write (17–25 frames a second for
+  40 s; ERRATA 25), here it delivered nothing. One event of each kind, on
+  different channels with different scan patterns.
+- In the provoked cycles frames kept going to the stick while it received
+  nothing (bursts of 1–22 a second: the authentication attempts and probe
+  requests). Whether they left the antenna is not known. In one cycle three
+  authentication attempts after the write-back went unanswered while the
+  stick received again: not a reception problem; transmission, or the AP
+  after repeated failed attempts, both open.
+- The hourly check of 16:07:39 logged `link_bad=0` three and a half minutes
+  after the onset: its rule needs 20 bad samples. The run began with the
+  next check, an hour later.
+
+**For the A/B test** (BACKLOG item 14). The unmodified module ran from
+Dec 17 08:40:27 to this wedge in one session, 55 h 23 min, with two repairs
+by register write: five wrong reads known (three captured, two inferred from
+the logs), two wedges. In the captured and counted hours of that window (the
+night of Dec 17-18 and Dec 19 06:00 to 16:03): 3 wrong reads in 6,397 channel
+changes with the stick associated, two of them wedges.
+
+**The dumps.** With a control of the healthy stick deliberately unassociated
+for 75 s (two dumps, the same session, after the repair), the wedged dumps
+differ from it in 56 bytes, the four of the wrong word among them. The rest
+were sorted by state and time with a rule that the review found flawed: no
+result is taken from that. `REG_CAM_CMD` (0x0670), equal in the ten wedged
+dumps of Nov 28, Dec 1, Dec 18 and Dec 19 and different in the five
+unassociated controls, reads 0x08 or 0x10 in healthy dumps as well (77 and 78
+of 155): the hardware key index of the last key written, moving with the
+group key. Over the 14 wedged dumps of six events and the five controls no
+byte is common to every wedge and absent from every control.
+
+**Not shown.** Which single bits of the two upper bytes matter; whether the
+stick transmits in this state (a second receiver is needed); how the natural
+wrong read arises (unchanged: BACKLOG item 2); whether the provocation gives
+the same result with 0x0E08 at its init value.
 
 ## Dec 5-6: dips of the beacon rate without a wedge
 
@@ -1820,7 +1959,14 @@ of the time.
   against the hypothesis. The two builds share one `srcversion`, so
   `tools/whichmodule.py` tells which is in memory (the kernel's symbol
   table against the two files: the control build's code is 16 bytes
-  longer). The loaded module of each day is in `agent/STATE.md`.]*
+  longer). The loaded module of each day is in `agent/STATE.md`.]* *[Dec
+  19: the daily runs of Dec 18 and Dec 19 did not take place; the
+  unmodified module is still loaded, in one session since Dec 17 08:40:17,
+  with two repairs by register write (Dec 18 and Dec 19 sections). The AP
+  is on channel 11 since Dec 18 22:50:36 (channel switch, no disconnect);
+  a healthy RF 0x18 reads 0x0040B there, with bits 12-19 at 0x00 since a
+  wrong read of Dec 18 11:28:51 (inferred), and 0x0E08 reads 0x00BF2800
+  since a wrong read of Dec 18 11:18:39 (inferred).]*
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel
@@ -2040,7 +2186,10 @@ of the time.
   watcher saw 0x0884 change in the healthy session at 23:53:21, twenty
   minutes before the wedge, because one read of the register returned
   zero and the driver wrote the result back; the link worked in between.
-  0x0E08 did not change. Neither is a marker (ERRATA #14).
+  0x0E08 did not change. Neither is a marker (ERRATA #14). *[Dec 19: still
+  no marker — but a wrong word with its upper bytes in 0x0884 does end the
+  link (Dec 19 section), and a wrong read of 0x0E08 left 0x00BF2800 in it for
+  28 h 45 min with the link working.]*
 - **RF6052_REG_MODE_AG bits 12–19** (Dec 1 section): what produces the
   wrong readback; which of bits 14, 16, 17 matter; whether a provoked
   state persists; other sticks and uptimes; why the healthy value of
@@ -2057,7 +2206,13 @@ of the time.
   write that value back (`tools/regwrite.py`, n=1) and ask NetworkManager
   to connect; else read RF 0x18 — if its bits 12–19 hold anything but
   the healthy values, write the register back with bits 12–19 cleared
-  (`tools/rfwrite.py`, n=2) and watch 90 s. The tests with 0x0884/0x0E08
+  (`tools/rfwrite.py`, n=2) and watch 90 s. *[Dec 19: a third register
+  comes next in that order: 0x0884 not 0x000004D5 → write that value back
+  (`tools/regwrite.py`, n=1); 0x0E08 needs no write. `tools/rfread.py` reads
+  more than one RF register only when RCR shows bits 6-7 in two readings a
+  second apart (the slip of Dec 18). Judge recovery by the frames of the
+  stick alone (`scripts/bulkcount2.py` of the capture directory of Dec 19):
+  ERRATA 25.]* The tests with 0x0884/0x0E08
   and `RCR_ACCEPT_AP` (`tools/rcrwatch.py`) come after that; reload
   last. The driver on the Pi is the control build since Dec 2 17:14
   (`tools/rtl8xxxu-fix/`); `restore_stock.sh` puts the unmodified module

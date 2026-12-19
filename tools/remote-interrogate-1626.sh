@@ -13,6 +13,9 @@
 # to 08:10:52 of that day; ~/wedge-captures/20261218-0808-wedge/README.txt, "Slip"). While the
 # driver may be scanning, read RF 0x18 only (rfread.py --regs 18:19); a pass over the whole range
 # only when the driver is idle (RCR 700060CE over several seconds, or no channel writes).
+# 2026-12-19: rfread.py now refuses more than one register unless REG_RCR shows bits 6-7 in two
+# readings a second apart (tools/test_rfread.py); the step below can stay: on a scanning driver it
+# writes its refusal into 17-rf-wedged.txt instead of a pass.
 # Prints a gzipped tar of /tmp/wedge-int on stdout.
 s(){ sudo -n "$@"; }
 R=/tmp/wedge-int; rm -rf $R; mkdir -p $R

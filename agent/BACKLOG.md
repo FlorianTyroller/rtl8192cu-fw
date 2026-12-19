@@ -80,6 +80,38 @@ without the agent's load, all while the stick was associated.
       runs: `eras4.py` in `~/wedge-captures/20261217-0830-daily/scripts/`
       (E6: channel 1, unmodified, from Dec 17 08:40:27; a line per further
       window is to be added at each reload).
+    - **Dec 19 (wedge run): the schedule slipped; the second stock night
+      ran in the same session.** The daily run of Dec 18 was queued behind
+      the wedge run of that day and did not start; the daily run of Dec 19
+      did not take place (the hourly check logged nothing between 05:07 and
+      15:02). The unmodified module ran on in one driver session, Dec 17
+      08:40:27 to the wedge of Dec 19 16:03:54 (55 h 23 min): two wedges
+      (Dec 18 07:34: RF 0x18; Dec 19 16:03: 0x0884), both repaired by one
+      register write, no reload. Five wrong reads known: three captured
+      (Dec 18 07:34:31; Dec 19 about 15:28, harmless; Dec 19 16:03:54) and
+      two inferred from the logs (Dec 18 11:18:39, 0x0E08; Dec 18 11:28:51,
+      RF 0x18 bits 12-19: review 1 of Dec 19, cannot tell). Captured and
+      counted: the night of Dec 17-18 (1 wrong read in 3,046 channel
+      changes) and Dec 19 06:00 to 16:03 (2 in 3,351; without the wedge's
+      own read: 1): 3 in 6,397 with the stick associated. The capture of
+      Dec 18 08:45 to Dec 19 06:00 was never fetched and is gone. Review 1
+      (Q3): for the rate count captured hours only, by reads of 0x0800 on
+      both sides, and leave the inferred reads out. Decisions taken in the
+      run (STATE "Next run"): the unmodified module stays through the night
+      of Dec 19-20 (the stock night 2 of the plan, in the same session,
+      0x0E08 at 0x00BF2800 and RF 0x18 at 0x0040B); the daily run of Dec 20
+      fetches and counts that night and then loads the control build
+      (`install_patched.sh`); the control build stays for the nights of
+      Dec 20-21 and Dec 21-22 (the daily run of Dec 21 does not switch);
+      the daily run of Dec 22 counts both sides and ends the test with a
+      review. The stop rule and "Wrong if" stand. The clause "the
+      unmodified module gives no wrong read in two nights" did not come
+      true (three captured in 6,397 channel changes, at the archives'
+      rate); a wedge on the control build would still be evidence against
+      the hypothesis. The hourly check found the wedge of Dec 19 with its
+      second look: its rule (20 bad samples = 10 min) makes the run start
+      10 to 70 min after an onset (16:04 onset; the check of 16:07:39 saw
+      too few bad samples; the run began at 17:07).
     - A wedge in a stock window: the wedge run follows playbook 1 and does
       not load the control build; the onset, the registers and what
       `readbacks.py` finds before it go into the journal and STATE.
@@ -143,12 +175,26 @@ without the agent's load, all while the stick was associated.
     driver's write to 0x0840 right after it and the next readback of
     0x08B8: in which did bits 12-19 change? Decides what the full-time
     monitors cover in the hours without a capture.
+    *[Dec 19: one more, captured (Dec 19 about 15:28: 0x0820 = 0x80BF4000,
+    the write to 0x0840 right after it with bits 10-19 clear, the next
+    readback 3.6 ms later with the bandwidth bit set; bits 12-19 were
+    already 0, so nothing changed), and one inferred (Dec 18 11:28:51:
+    0x07 -> 0x00 in the MODE_AG logger). The list is still to be made.]*
 17. **Channel 1 (era E5 since Dec 16 03:46:46).** 9.6-9.7 beacons/s against
     8.9 on channel 11; 0 samples below 8.0/s in 4.8 h. Observe for a week:
     medians, dips by the fixed rules (eras3.py), the baseline loss in a
     night's capture (rxint.py), the other beacons of the channel
     (rxforeign.py). The sniffer's fixed channel (11) would have to follow.
     No action before a week of data.
+    *[Dec 19: the AP is back on channel 11 since Dec 18 22:50:36 (a channel
+    switch announcement, no disconnect). On channel 1 with the unmodified
+    module (Dec 18 08:36 to 22:50): median 9.6, no sample below 8.0 in
+    1,708. On channel 11 again, unmodified (Dec 18 22:51 to Dec 19 16:03):
+    median 8.9, 18 samples below 8.0, 17 with a scan in the window, no
+    episode by rule L: as with the control build. Eras in
+    ~/wedge-captures/20261219-1707-wedge/scripts/eras4.py (E6: channel 1,
+    unmodified; E7: channel 11, unmodified, same session). The sniffer
+    would be on its channel again.]*
 
 Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open in them):
 - **An unconfirmed differing read** of 0x0820 on the control build (Dec 4,
@@ -314,15 +360,35 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
       (it would have kept bits 16-19) and the corrected script has not
       run on a wedged stick: check the value it prints before it writes,
       or do the steps by hand.
-   e. **Else both are healthy:** another lost read. Before anything else
-      run `python3 -I tools/readbacks.py --carry --context 16 <rotated
+   e. **Else, or before any reload:** read 0x0884 too (`regread.py 0884:4`,
+      twice). **0x0884 not 0x000004D5 → `sudo python3 -I
+      /home/florian/wedge-tools/regwrite.py --write 0884:4=000004D5
+      --expect <value read> --log /var/log/wifi-regwrite.log`, then
+      `nmcli connection up` as in 1c, and watch 90 s.** Observed Dec 19:
+      this repaired the wedge of 16:03 in 3 s (n=1); on the healthy stick
+      the upper bytes of the wrong word stop the reception by themselves
+      (wedge.md "Dec 19"). The register watcher logs 0x0884 at every
+      change, so its line `0884=` with another value marks this kind.
+      0x0E08 needs no write (0x00BF2800 in it for 28 h 45 min with the
+      link working; the provocation ran with it in place). Before anything
+      else run `python3 -I tools/readbacks.py --carry --context 16 <rotated
       capture files in order>` here (fetch them first) and read its
       events: which register was read wrong in the last channel changes.
-      Candidates to restore with the tools (each once, watching 90 s):
-      0x0884 to 0x000004D5 (tested once: no effect on a wedge), 0x0E08
-      to 0x0390282A, 0x086C to 0x00282800 and 0x0838 to 0 (never
-      tested). Then `rcrwatch.py --seconds 60` (RCR bit 0), then reload
-      as before.
+      Other candidates (never tested): 0x086C to 0x00282800 and 0x0838 to
+      0. Then `rcrwatch.py --seconds 60` (RCR bit 0), then reload as
+      before.
+      *[Dec 19: "0x0884 ... (tested once: no effect on a wedge)" was the
+      Dec 1 wedge, where 0x0884 was not the fault: corrected. The order
+      of the playbook: 0x0824 (1c), RF 0x18 (1d), 0x0884 (1e); a
+      reviewer's remark of Dec 19: read RF 0x18 only after the two RCR
+      readings that rfread.py now makes by itself (the guard is
+      installed, 5 tests, both copies on the Pi synced). Judge recovery
+      by the frames of the stick alone (scripts/bulkcount2.py in
+      ~/wedge-captures/20261219-1707-wedge/: bulkcount.py of Dec 18
+      counted the Ethernet adapter too, ERRATA 25). Not done in that run:
+      the waiter trace (the driver was idle between NetworkManager's
+      bursts and the mailbox code does not run while unassociated, so
+      the condition of the wrong reads cannot recur while wedged).]*
    f. If the capture is running when the wedge is found, arm the waiter
       trace before repairing (`sudo -n sh
       /home/florian/wedge-tools/waitertrace.sh start`), take a clock
@@ -435,6 +501,18 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    Scripts: `exp_modeag.py --bad-mask`, `exp_roundd.py` in the Dec 1 capture
    directory (copied to `~florian/wedge-tools/`). The same for 0x0824: which
    of the bits of 0x800004D5 / 0x80BF4000 break the serial interface?
+   *[Dec 19: the same for 0x0884 (wedge.md "Dec 19"). Written by hand into
+   the healthy, associated stick, one value per cycle with the write-back
+   and `nmcli connection up` after 22 s: 0x83BF4400, 0x00BF4400 (byte 2
+   together with 0x4400) and 0x83004400 (byte 3 together with 0x4400)
+   stopped the reception each (0 to 5 frames from the stick in 33 s;
+   n=1 each), 0x00004400 did not (30 s); the link came back each time.
+   Open: which single bits of bytes 2 and 3 (8, 9, 11, 12, 13, 15 and 24,
+   25, 31 are candidates); the low byte 0xD5 with the upper bytes; the
+   same with 0x0E08 at 0x0390282A (it was 0x00BF2800 throughout);
+   several uptimes and a randomized order. Script:
+   ~/wedge-captures/20261219-1707-wedge/scripts/provoke-0884.sh (about
+   one minute of link down per cycle; a wedge run may do it).]*
 4. **Automatic repair?** `wifi-modeag-log` has run log-only since Dec 1
    02:30. With the control build a wedge should not occur, so leave it:
    an unattended write is justified only by wedges that happen with the

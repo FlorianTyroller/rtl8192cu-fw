@@ -189,6 +189,25 @@ Published are only analysis, annotations, and code (see
   brought the link back in 3 s; the stick stayed on the unmodified module.
   The A/B test goes on; the control build returns with the daily run of
   Dec 18. Evidence in `~/wedge-captures/20261218-0808-wedge/`.
+- **Dec 19 — a second wedge in the same driver session, by a wrong write
+  into 0x0884; repaired with one write and provoked on the healthy stick
+  ([wedge.md, Dec 19 section](analysis/wedge.md); two reviews).** The daily
+  runs of Dec 18 and Dec 19 did not take place, so the unmodified module ran
+  on. 31 h 28 min after the repair, inside a five-minute scan, the driver's
+  read of `REG_FPGA0_ANALOG2` (0x0884) returned the mailbox word
+  0x83BF4000 and it wrote 0x83BF4400 back. From that second the stick
+  delivered no frame; nothing answered for 83 min. One write of the healthy
+  value brought the link back in 3 s. **Observed on the healthy stick
+  (provoked, n=1 per value, one stick):** the word written into 0x0884 by
+  hand is sufficient to stop reception, and so is each of its two upper
+  bytes together with 0x00004400; that value by itself did nothing for 30 s;
+  the write-back brought the link back each time. 0x0884 is the third
+  register whose wrong write-back by the driver ends the link, after
+  `RF6052_REG_MODE_AG` and `REG_FPGA0_XA_HSSI_PARM2`. The day's captured
+  11.2 hours hold 2 wrong reads in 3,351 channel changes. The unmodified
+  module has run since Dec 17 08:40 in one session: five wrong reads known
+  (two inferred from logs), two wedges, both repaired by one write. Evidence
+  in `~/wedge-captures/20261219-1707-wedge/`.
 
 ## Quick start
 
