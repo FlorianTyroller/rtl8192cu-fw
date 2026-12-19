@@ -2609,7 +2609,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   reads of 0x0800 for the thirteen nights of BACKLOG 14). About 175 tool
   calls. GLM quota at the end: 5h window 37 % (it was 0.1 % at 08:08).
 
-## 2026-12-19, wedge run (17:07 to about 18:50; stock window of the A/B test: a wedge by a wrong write into 0x0884, repaired with one write; provoked on the healthy stick; two reviews)
+## 2026-12-19, wedge run (17:07 to about 18:40; stock window of the A/B test: a wedge by a wrong write into 0x0884, repaired with one write; provoked on the healthy stick; two reviews)
 - Reason wedge: the hourly check of 17:07:37 found the link bad in its last
   20 samples. The onset was at 16:04; the check of 16:07:39 had come too
   early for its rule (20 bad samples) and logged link_bad=0 (review 1: I had
@@ -2786,4 +2786,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   until the reload of the daily run of Dec 20.
 - Next: STATE "Next run" (the daily run of Dec 20: fetch, count stock night
   2, then the control build). About 300 tool calls. GLM quota at the end:
-  5h window about 28 % (it was 0.1 % at 17:07).
+  5h window 27 % at 18:30 (it was 0.1 % at 17:07). The commit 73c8777 went
+  out at 18:33:36, the push to the user at about 18:34; a last look at the
+  Pi at 18:34 (wlan0 up, the five services active, smartlights 200, 8.7-8.9
+  beacons/s, pings through wlan0 ok, 0x0884 = 0x000004D5).

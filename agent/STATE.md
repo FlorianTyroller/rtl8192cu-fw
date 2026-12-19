@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-19, about 18:30 (wedge run of 17:07; link check 18:27:54)
+Updated: 2026-12-19, about 18:40 (wedge run of 17:07 to about 18:40; link checks 18:27:54 and 18:34)
 
 ## A/B nights (BACKLOG item 14): the schedule slipped - read this first
 - **Two daily runs were missed** (Dec 18: queued behind the wedge run of that
@@ -31,7 +31,7 @@ Updated: 2026-12-19, about 18:30 (wedge run of 17:07; link check 18:27:54)
   reads of 0x0800 (`configcount.py` / `assocsplit.py`) on both sides; leave
   the inferred reads out.
 
-## Latest: the wedge run of Dec 19 (17:07 to about 18:45)
+## Latest: the wedge run of Dec 19 (17:07 to about 18:40)
 - **The wedge (stock window; observed):** at 16:03:53.9 to 54.9 (*inferred
   from two brackets of the register watcher*) inside a five-minute scan the
   driver's read of 0x0884 (`REG_FPGA0_ANALOG2`) returned 0x83BF4000 (word
