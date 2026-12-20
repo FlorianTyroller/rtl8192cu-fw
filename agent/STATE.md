@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-20, about 09:40 (daily run of 08:30 to about 09:45; link check 08:58:47)
+Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks 08:58:47 and 09:15:27)
 
 ## A/B nights (BACKLOG item 14): both unmodified nights are counted; the Pi is on the control build again
 - **Loaded: the control build since Dec 20 08:39:48** (the reload of the daily run; link

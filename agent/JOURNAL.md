@@ -2791,7 +2791,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   Pi at 18:34 (wlan0 up, the five services active, smartlights 200, 8.7-8.9
   beacons/s, pings through wlan0 ok, 0x0884 = 0x000004D5).
 
-## 2026-12-20, daily run (08:30 to about 09:45; stock night 2 of the A/B test: 0 wrong reads, no wedge; the control build loaded again; one review)
+## 2026-12-20, daily run (08:30 to about 09:20; stock night 2 of the A/B test: 0 wrong reads, no wedge; the control build loaded again; one review)
 - Reason daily. Nothing in the inbox folders for this project: doorpi-inbox
   empty; photodrop holds 23 photos of Dec 18 19:12-22:12 (four viewed: the
   circuit board of a set-top box with a serial wire: another project) and six
@@ -2939,5 +2939,8 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - Next: STATE "Next run" (Dec 21: stay on the control build, fetch and count;
   Dec 22: the end of the test with a review; then BACKLOG 3). About 225 tool
   calls. GLM quota at the end: 5h window 12 % at 09:14 (it was 0.0 % at 08:30
-  and 1.2 % at 08:45).
+  and 1.2 % at 08:45). The commit 0dc5385 went out at 09:15:09; a last look
+  at the Pi at 09:15:27 (wlan0 up, the five services active, smartlights 200,
+  8.7-8.9 beacons/s, pings through wlan0 ok, 0x0884 = 0x000004D5, 0x0E08 =
+  0x0390282A, RF 0x18 = 0x0740B). No push to the user.
 
