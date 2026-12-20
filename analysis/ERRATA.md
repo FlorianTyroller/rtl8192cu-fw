@@ -261,7 +261,9 @@ for transparency; each entry cites the final correct state.
     that one night. No conclusion changes (0 counted against at least 21,
     the figure the Dec 16 README gives from the files not kept because a
     wedge followed). The thirteen nights have not been recounted by reads
-    of 0x0800 (open: BACKLOG item 14). The A/B plan's expected counts
+    of 0x0800 (open: BACKLOG item 14). *[Dec 20: recounted - fourteen
+    captured nights, 44,679 reads of 0x0800 with the stick associated
+    (BACKLOG item 14).]* The A/B plan's expected counts
     (BACKLOG item 14) carried the same mix. Found by the review of Dec 18.
     Dec 18 section.
 
@@ -278,3 +280,16 @@ for transparency; each entry cites the final correct state.
     recounted (`scripts/bulkcount2.py`,
     `~/wedge-captures/20261219-1707-wedge/`). Found by the second review of
     Dec 19. Dec 19 section.
+
+26. **"bits 8, 9, 11, 12, 13, 15 and 24, 25, 31 are candidates" for the
+    single-bit test of 0x0884 (BACKLOG item 3, `agent/STATE.md` and the
+    capture README of Dec 19).** The word the driver wrote back on Dec 19 was
+    0x83BF4400, the healthy value 0x000004D5: they differ in bits 0, 2, 4, 6,
+    7 (the low byte), 14, 16 to 21 and 23 (byte 2 is 0xBF), and 24, 25, 31
+    (byte 3 is 0x83). The list numbered byte 2 as 8 to 15 and left one bit
+    out; its bits 8, 9, 11, 12, 13 and 15 do not differ at all. Right: bits
+    16, 17, 18, 19, 20, 21, 23, 24, 25 and 31 (ten); bit 14 differs too and
+    did nothing together with bit 10 (0x00004400, n=1). Nothing was tested on
+    the wrong list, and this record names no bits ("which single bits of the
+    two upper bytes matter"). Found by arithmetic in the daily run of Dec 20;
+    held by its review. Dec 19 section.

@@ -208,6 +208,21 @@ Published are only analysis, annotations, and code (see
   module has run since Dec 17 08:40 in one session: five wrong reads known
   (two inferred from logs), two wedges, both repaired by one write. Evidence
   in `~/wedge-captures/20261219-1707-wedge/`.
+- **Dec 20 — the second unmodified night of the A/B test: no wrong read,
+  no wedge; the control build is loaded again ([wedge.md, Dec 19 section](analysis/wedge.md),
+  dated note of Dec 20; one review, as counts).** In the captured ten hours
+  of the night of Dec 19-20 (channel 11, in the same driver session as the
+  two wedges): **0 wrong reads in 3,182 channel changes** with the stick
+  associated, and no 4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820, 0x0800 or
+  0x0900 differed from the session's value; no disconnect, no beacon loss.
+  The unmodified module ran Dec 17 08:40 to Dec 20 08:39 (71 h 59 min): two
+  wedges, both repaired with one write. Its three captured blocks hold 3
+  wrong reads in 9,579 channel changes, each block for itself: they differ
+  in channel and in the session's register state, and the first ends at its
+  wedge read (the review's remark), so the sum is not a rate. The control
+  build's fourteen earlier nights hold 44,679 channel changes (recounted).
+  Two nights on the control build follow; the test ends with the run of
+  Dec 22. Evidence in `~/wedge-captures/20261220-0830-daily/`.
 
 ## Quick start
 

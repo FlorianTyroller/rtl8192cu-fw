@@ -112,6 +112,36 @@ without the agent's load, all while the stick was associated.
       second look: its rule (20 bad samples = 10 min) makes the run start
       10 to 70 min after an onset (16:04 onset; the check of 16:07:39 saw
       too few bad samples; the run began at 17:07).
+    - **Dec 20 (daily run): stock night 2 counted, the stock window ended,
+      the control build loaded again.** Night Dec 19 22:00:12 to Dec 20
+      08:00:11 (the same session, channel 11; 0x0E08 at 0x00BF2800 and RF
+      0x18 at 0x0040B, so not the state of a fresh load): 0 wrong reads in
+      4,323 config() calls (`readbacks.py`); 3,182 reads of 0x0800 with the
+      stick associated; no 4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820,
+      0x0800 or 0x0900 differed from the session's value (one review, as
+      counts); no wedge, no disconnect, no beacon loss. The unmodified build
+      ran Dec 17 08:40:27 to Dec 20 08:39:48 (71 h 59 min). Its captured
+      blocks, each for itself (review of Dec 20, Q3: not a rate): night
+      Dec 17-18 (channel 1) 1 in 3,046, the wedge's own read; Dec 19
+      06:00-17:13 (channel 11) 2 in 3,351; stock night 2 0 in 3,182; the
+      39.6 min before the reload 0. Sum 3 in 9,579 (arithmetic): the blocks
+      differ in channel, register state and time of day, the first ends at
+      its wedge read, and about 21 uncaptured hours with the two inferred
+      reads are left out. The control build's fourteen captured nights
+      (Dec 3-4 to Dec 16-17), recounted by reads of 0x0800 with the stick
+      associated: 44,679 (41,496 + 3,183); its wrong-read count (0) is
+      still the long test's. Nights Dec 20-21 and Dec 21-22 run on the
+      control build; the run of Dec 21 does not switch; the run of Dec 22
+      counts both sides and ends the test with a review. *[Dec 20:
+      `tools/readbacks.py` on a file that holds a reload counts the first
+      config() reads as events when the capture lost lines of the init -
+      Dec 20: the first readback of RF 0x18 and one read of 0x0800, the
+      latter the IQ calibration's saved value, whose write-back
+      (rtl8xxxu_core.c:3372) is missing from the capture (inferred, review 1:
+      likely; the capture of Dec 17 shows that write on the wire). Count
+      files that start after a reload, or set those events
+      aside with the reason.]* Evidence:
+      `~/wedge-captures/20261220-0830-daily/`.
     - A wedge in a stock window: the wedge run follows playbook 1 and does
       not load the control build; the onset, the registers and what
       `readbacks.py` finds before it go into the journal and STATE.
@@ -507,12 +537,23 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    together with 0x4400) and 0x83004400 (byte 3 together with 0x4400)
    stopped the reception each (0 to 5 frames from the stick in 33 s;
    n=1 each), 0x00004400 did not (30 s); the link came back each time.
-   Open: which single bits of bytes 2 and 3 (8, 9, 11, 12, 13, 15 and 24,
-   25, 31 are candidates); the low byte 0xD5 with the upper bytes; the
-   same with 0x0E08 at 0x0390282A (it was 0x00BF2800 throughout);
-   several uptimes and a randomized order. Script:
+   Open: which single bits of bytes 2 and 3; the low byte 0xD5 with the
+   upper bytes; the same with 0x0E08 at 0x0390282A (it was 0x00BF2800
+   throughout); several uptimes and a randomized order. Script:
    ~/wedge-captures/20261219-1707-wedge/scripts/provoke-0884.sh (about
    one minute of link down per cycle; a wedge run may do it).]*
+   *[Dec 20: the candidate bits listed here until today (8, 9, 11, 12, 13,
+   15 and 24, 25, 31) were wrong (ERRATA 26). 0x83BF4400 and 0x000004D5
+   differ in bits 16, 17, 18, 19, 20, 21 and 23 (byte 2 = 0xBF) and 24, 25
+   and 31 (byte 3 = 0x83): ten bits to try alone on the healthy value, as
+   0x000004D5 | bit. Bit 14 differs too and did nothing with bit 10. Plan
+   for the run that does it (after the A/B test, so that the nights of the
+   control build run in a session without hand writes): on the control
+   build after a reload, with 0x0E08 at its init value; the healthy value
+   and 0x00004400 as controls in the same session; the order of the ten
+   bits drawn at random with a noted seed; one value per cycle with the
+   write-back and `nmcli connection up` as in the script; frames of the
+   stick alone (`bulkcount2.py`) as the measure.]*
 4. **Automatic repair?** `wifi-modeag-log` has run log-only since Dec 1
    02:30. With the control build a wedge should not occur, so leave it:
    an unattended write is justified only by wedges that happen with the
@@ -574,6 +615,16 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    the capture matter, say so with the numbers; a faster reader (binary
    usbmon `1b`, or reading through the binary API) would need a tool on
    the Pi — propose it under "Setup requests" before building it.
+   *[Dec 20, observed: the three-hourly register dump (`regread.py --dump
+   0000:1000`) reads 8 bytes a transfer, so a count of the reads of one
+   register must filter by length (three such reads of 0x0800 a night sit
+   in `assocsplit.py`'s 3,182: 3,179 reads of 4 bytes). A raw usbmon stamp
+   has two places in a file longer than 4096 s: I read three of them as
+   23:18, 03:46 and 05:52 before seeing that they were the dumps of 00:27,
+   03:27 and 06:27. Around a reload the text capture loses lines in bursts
+   (Dec 20: 22 callbacks and 200 submits in a file of 45 min; Dec 17: 0 and
+   12): the driver's init is where `readbacks.py` then counts events that
+   are not wrong reads (item 14).]*
 13. **Beacon rate.** 9.1/s before the AP's channel switch of Dec 1
    19:50:52 (11 to 6), 6.1–6.5/s on every session until Dec 2 17:14
    (with pings fine), 6–8.6/s since the reload of 17:14; 9.0/s on channel

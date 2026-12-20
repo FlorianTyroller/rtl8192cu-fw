@@ -1829,6 +1829,22 @@ by register write: five wrong reads known (three captured, two inferred from
 the logs), two wedges. In the captured and counted hours of that window (the
 night of Dec 17-18 and Dec 19 06:00 to 16:03): 3 wrong reads in 6,397 channel
 changes with the stick associated, two of them wedges.
+*[Dec 20, daily run: the stock window ended with a planned reload at Dec 20
+08:39:48, after 71 h 59 min in one session. Stock night 2 (Dec 19 22:00:12 to
+Dec 20 08:00:11, channel 11; observed; one review, as counts): 0 wrong reads in
+4,323 config() calls and 3,182 reads of 0x0800 with the stick associated; no
+4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820, 0x0800 or 0x0900 differed from
+the session's value; no wedge, no disconnect, no beacon loss. That session was
+not in the state of a fresh load (0x0E08 at 0x00BF2800 and RF 0x18 at 0x0040B
+since Dec 18). The window's captured blocks, each for itself: night Dec 17-18
+(channel 1) 1 in 3,046, the wedge's own read; Dec 19 06:00-17:13 (channel 11)
+2 in 3,351; stock night 2 0 in 3,182. Their sum, 3 in 9,579, is arithmetic,
+not a rate: the blocks differ in channel, register state and time of day, the
+first ends at its wedge read, and about 21 uncaptured hours with two inferred
+reads are left out (review of Dec 20). The control build has been loaded
+since 08:40; its fourteen earlier nights hold 44,679 reads of 0x0800 with the
+stick associated. The test goes on over the nights of Dec 20-21 and Dec 21-22
+(BACKLOG item 14).]*
 
 **The dumps.** With a control of the healthy stick deliberately unassociated
 for 75 s (two dumps, the same session, after the repair), the wedged dumps
@@ -1966,7 +1982,13 @@ of the time.
   is on channel 11 since Dec 18 22:50:36 (channel switch, no disconnect);
   a healthy RF 0x18 reads 0x0040B there, with bits 12-19 at 0x00 since a
   wrong read of Dec 18 11:28:51 (inferred), and 0x0E08 reads 0x00BF2800
-  since a wrong read of Dec 18 11:18:39 (inferred).]*
+  since a wrong read of Dec 18 11:18:39 (inferred).]* *[Dec 20: since
+  08:39:48 the **control build** is loaded again (the reload of the daily
+  run; in memory: `whichmodule.py` 114 of 114), and 0x0E08 reads 0x0390282A
+  and RF 0x18 0x0740B again. The test goes on over the nights of Dec 20-21
+  and Dec 21-22 on this build: a change of 0x0E08 or of bits 12-19 of RF
+  0x18, or a line of the register watcher with another 0x0884, is a wrong
+  read on it, and news.]*
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel

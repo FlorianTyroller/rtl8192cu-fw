@@ -2790,3 +2790,154 @@ The run continues after this entry (experiments after 16:00, see part 2).
   out at 18:33:36, the push to the user at about 18:34; a last look at the
   Pi at 18:34 (wlan0 up, the five services active, smartlights 200, 8.7-8.9
   beacons/s, pings through wlan0 ok, 0x0884 = 0x000004D5).
+
+## 2026-12-20, daily run (08:30 to about 09:45; stock night 2 of the A/B test: 0 wrong reads, no wedge; the control build loaded again; one review)
+- Reason daily. Nothing in the inbox folders for this project: doorpi-inbox
+  empty; photodrop holds 23 photos of Dec 18 19:12-22:12 (four viewed: the
+  circuit board of a set-top box with a serial wire: another project) and six
+  audio clips of Dec 19 15:09 (not opened); Claude web assets: nothing since
+  Dec 17 02:56. No wedge run since the last entry: the hourly check logged
+  link_bad=0 at every check from Dec 19 19:07 to Dec 20 08:07.
+- **Summary:** the unmodified module ran Dec 17 08:40:27 to Dec 20 08:39:48
+  in one session (71 h 59 min). Its last captured night (stock night 2, Dec 19
+  22:00:12 to Dec 20 08:00:11, channel 11) holds 0 wrong reads in 4,323
+  config() calls and 3,182 reads of 0x0800 with the stick associated; no
+  4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820, 0x0800 or 0x0900 differed
+  from the session's value; no wedge, no disconnect, no beacon loss. Then the
+  control build was installed and loaded (08:39:16-08:40:05), as planned; it is
+  in memory (whichmodule 114 of 114). The A/B test goes on over the nights of
+  Dec 20-21 and Dec 21-22; the run of Dec 22 ends it with a review.
+- **What I did, in order:** the ring and the logs fetched 08:31-08:35 (102 MB:
+  the fetch held events/); `readbacks.py --carry` over the eight rotated
+  files; file times; `assocsplit.py`; health, watcher, MODE_AG logger, journal
+  (Dec 19 18:09 to Dec 20 08:38); the dumps of the night; a plain recount of
+  the reads of single registers (`reads0824.py`, written in this run);
+  `linkcheck` 08:38:57; checksums of the module files and tools on the Pi;
+  `install_patched.sh` 08:39:16-08:40:05; `postswap-day.sh` 08:42:15;
+  `whichmodule.py` 08:41; the capture of the reload (08:00:12 to 08:45:17)
+  fetched and read; the control build's fourteen nights recounted by reads of
+  0x0800 (104 + 8 files); review 1 (08:58-09:00); the end-of-run fetch,
+  linkcheck and state 08:58; after the review the source read again for the
+  0x0800 event, the capture of the reload of Dec 17 as its control, and the
+  reads of 0x0011, 0x0878, 0x0C04, 0x0C50 and 0x0900 counted; the write-ups.
+- **Stock night 2 (observed; review 1: the counts hold):** files .8 to .1,
+  74.8-75.1 min each. `readbacks.py`: 428,385 control transactions; 0 wrong
+  reads; 8 RF readbacks differing in the channel only (lost lines), 1 read of
+  0x0824 after a cut HSPI sequence, 1,407 transfers longer than 2 ms (not
+  judged), 11 callbacks and 5 submits lost. 3,182 reads of 0x0800, all with
+  the stick associated (3,179 of 4 bytes: the three-hourly register dump's
+  8-byte reads at 00:27, 03:27 and 06:27 are the others). 4-byte reads
+  against the session's value: 0x0824 0 of 7,257; 0x0884 0 of 41,176; 0x0E08
+  0 of 41,178 (0x00BF2800); 0x0820 0 of 7,256; 0x0800 0 of 3,341; 0x0900 all
+  3,341 = 0x83040000 (eight files and the live file to 08:31). 0x0011,
+  0x0878, 0x0C04, 0x0C50: not read in the steady state. 118 scans, every
+  305-307 s. Health: 1,200 samples in 22:00-08:00, none missing, beacon-loss
+  counter 4 throughout, no tx failure; median 8.8, p10 8.5, min 7.0; 14
+  samples below 8.0/s = 9 with a scan in the window + 5 without; 6 below 7.5;
+  no episode by rule L or A (E7: 1.35 days). Journal: 0 disconnect, 0 beacon
+  loss, 0 state change, 0 kernel line. Watcher: 332 lines, 0x0884 = 000004D5,
+  0x0E08 = 00BF2800, 0x001D = 21 in all; only RCR changed. MODE_AG logger: 79
+  lines, all 0x0040B, bw=1. Dumps 21:27, 00:27, 03:27, 06:27 alike (0x001D =
+  0x21, 0x1E = 0x3E); byte 0x08F4 = 1A, 1B, 14, 1A. The session was not in
+  the state of a fresh load (0x0E08 and RF 0x18 altered since Dec 18).
+- **The stock window's captured blocks, each for itself (review 1, Q3: not a
+  rate):** night Dec 17-18 (channel 1) 1 in 3,046; Dec 19 06:00-17:13 (channel
+  11) 2 in 3,351; stock night 2 0 in 3,182; the 39.6 min before the reload 0.
+  Sum 3 in 9,579. Two wedges; two more wrong reads inferred from logs in about
+  21 uncaptured hours.
+- **The control build's exposure, recounted:** fourteen captured nights
+  (Dec 3-4 to Dec 16-17, 112 files): 44,679 reads of 0x0800 with the stick
+  associated (41,496 + 3,183); reads of 0x0820: 90,409 + 6,937. Its
+  wrong-read count (0) is still the long test's.
+- **The swap (observed):** before it associated on channel 11, 8.5-9.1
+  beacons/s, 0x0884 = D5 04 00 00, 0x0E08 = 00 28 BF 00, RF 0x18 = 0x0040B.
+  Module files and tools on the Pi equal to the repo (sha256). Installed
+  08:39:16; reload 08:39:48; USB reset; firmware 08:39:52; authenticated
+  08:39:58; associated 08:39:59; activated 08:40:03; the five services active
+  and none restarted; no failed unit; the same five warning lines of the
+  journal as on Dec 17. Registers: 0x0884 = D5 04 00 00, 0x0E08 = 2A 28 90 03,
+  0x0800 = 0x83040000, 0x0900 = 0, 0x0824 = 0x80390004, RF 0x18 = 0x0740B;
+  0x001D 0x41 x2, 0x21, 0x31. MODE_AG 0x0F401 then 0x07401 at init. The first
+  13.3 min of the control build after the 08:45 rotation: 0 wrong reads.
+- **Two events of `readbacks.py` in the file that holds the reload (set
+  aside; inferred; review 1):** the first readback of RF 0x18 after a reload
+  (0x07401 against 0x0F401; as recorded for Nov 10, Nov 29 and Dec 17), and
+  the first read of 0x0800 = 0x83040000 against 0x82040000 as last written.
+  0x0800 is one of the IQ calibration's saved baseband registers
+  (rtl8xxxu_core.c:3206-3210): saved at :3222, cleared of
+  FPGA_RF_MODE_CCK inside the pass (:3240-3242), written back by
+  rtl8xxxu_restore_regs (:3372). The capture holds the save read (0x83040000)
+  and the write of 0x82040000, not the write-back; it lost 22 callbacks and
+  200 submits in that file, 173 of the submits between raw stamps 1088.50 and
+  1089.89 s, where the calibration's transfers lie. After the last init
+  transfer seen (1089833808) only the watcher's transfers are in the capture
+  until the first config() call, 642 ms later; where the write-back fell is
+  not determined (review 1 places the later passes there). The capture of the
+  reload of Dec 17 (the other build) shows that write on the wire (raw stamp
+  4058205308). My
+  brief named the wrong step (the enable of CCK and OFDM at :4280-4282, which
+  runs before the calibration) and a wrong file time; the review found both.
+  Not a wrong read of the driver on the control build, as far as the files
+  show. No push for it.
+- **Review 1** (review-brief-1.txt -> review-1.md). Verdicts: C1 holds as
+  counts (3,182 includes three reads of the register dump; not a fresh-load
+  state); C2 holds (the health summary covers 22:00-08:00 only; the journal
+  ends at 08:38:09); C3 holds; C4: arithmetic holds, the pooled rate cannot
+  tell; C5 holds; C6: conclusion likely, the stated mechanism does not hold;
+  C7 holds as exposure only; C8 holds. Q1: no - the read equals the saved
+  value; a reload with a trace on rtl8xxxu_write32 or a capture without lost
+  lines would settle it. Q2: the read-modify-writes of 0x0900, 0x0011,
+  0x0878, 0x0C04, 0x0C50; the long transfers; the channel-only readbacks;
+  reads outside config(); the watcher's six registers. Q3: pooling is not
+  legitimate as a rate; the deciding control would be stock nights from fresh
+  reloads on the control nights' channel, every night counted whether or not a
+  wedge happened.
+- **Found and corrected:** the candidate bits for the single-bit test of
+  0x0884 were listed wrong on Dec 19 (ERRATA 26): 0x83BF4400 and 0x000004D5
+  differ in bits 16-21, 23 and 24, 25, 31, and in bit 14 (harmless with bit
+  10). BACKLOG item 3, STATE and the capture README of Dec 19 carry the
+  corrected list (dated).
+- **Published after the review:** wedge.md: a dated paragraph in the Dec 19
+  section ("For the A/B test") and a dated note in "Current monitoring";
+  ERRATA 24 (the recount is done) and ERRATA 26; README (a dated bullet);
+  BACKLOG items 3 (corrected list, plan for the test after the A/B test), 12
+  (8-byte reads of the dump, the stamp wrap, lost lines around a reload) and
+  14 (dated note); STATE rewritten. No push: nothing happened that the rules
+  want pushed (the test is not at its end).
+- **Not done, with the reason:** BACKLOG 3 (the single bits of 0x0884): it
+  costs about a minute of link down per cycle, and I kept the control build's
+  session free of hand writes for the two nights of the test; planned for
+  after the test (BACKLOG 3 has the plan). The reviewer's controls: a reload
+  under a trace of rtl8xxxu_write32 (another reload of a session that has just
+  begun); stock nights from fresh reloads (would end the control nights'
+  schedule): both left open, written into STATE and BACKLOG 14. The 1,407
+  long transfers and the 8 channel-only readbacks of the night stay not
+  judged. BACKLOG 16 b and the rest of 15: not touched.
+- **Slips:** (1) the bit list of Dec 19 (above). (2) Wall-clock times read
+  from raw usbmon stamps put the three-hourly dumps at 23:18, 03:46 and
+  05:52, and I looked for a cause in the journal before seeing the stamp wrap.
+  (3) The brief's code path and file time for the 0x0800 event. (4) Four
+  helpers failed on their first run (a stray argument, an argument order
+  twice, a comment line in an event file), and the first `reads0824.py`
+  counted the dump's 8-byte reads as differing reads. (5) Two raw listings far
+  longer than needed. (6) Refused: a chain of mkdir with a cp of a glob, a
+  command with a for loop, `sh script.sh` (known). (7) Raw journal lines with
+  the AP's and the stick's addresses reached my context three times (a group
+  rekeying line, the swap's output, the dmesg lines of `swap-patched.txt`);
+  none reached a file of the repo.
+- Evidence: ~/wedge-captures/20261220-0830-daily/ (README.txt is the index;
+  review-1.md).
+- End-of-run check 08:58:47 (from the Pi): associated on channel 11 since
+  08:40:03, 8.7-9.2 beacons/s at -36..-40 dBm, pings through wlan0 4 of 4,
+  smartlights HTTP 200, 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0824 =
+  0x80390004, 0x0800 = 0x83040000, 0x0900 = 0, 0x086C = 0x00282800, 0x0838 = 0,
+  RF 0x18 = 0x0740B (two passes agree); Pi 08:58:55: up 36 days 18:23, system
+  running, the five services active and none restarted, no failed unit, no
+  wedge-* unit, three timers waiting; driver file 08be3112... (the control
+  build; in memory: `whichmodule.py` 114 of 114 at 08:41). Since the reload:
+  no disconnect, no beacon loss (37 health samples, none below 8.0/s).
+- Next: STATE "Next run" (Dec 21: stay on the control build, fetch and count;
+  Dec 22: the end of the test with a review; then BACKLOG 3). About 225 tool
+  calls. GLM quota at the end: 5h window 12 % at 09:14 (it was 0.0 % at 08:30
+  and 1.2 % at 08:45).
+
