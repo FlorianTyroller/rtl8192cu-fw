@@ -5,6 +5,7 @@ import contextlib
 import errno
 import io
 import os
+from pathlib import Path
 import sys
 import unittest
 from unittest import mock
@@ -39,7 +40,7 @@ class Refusal(unittest.TestCase):
         self.assertEqual(seen, [(regread.REQ_NEW, 0x40, 0x05, 0x0824, 4)])
 
     def test_the_tool_only_ever_writes_hssi_parm2(self):
-        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rfread.py')).read()
+        src = Path(__file__).with_name('rfread.py').read_text()
         for line in src.splitlines():
             if line.strip().startswith('write32(') and not line.strip().startswith('def '):
                 self.assertIn('HSSI_PARM2', line, line)

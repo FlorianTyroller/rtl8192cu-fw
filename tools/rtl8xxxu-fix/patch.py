@@ -3,8 +3,8 @@
 
 In rtl8xxxu.h the driver's 4-byte register buffer usb_buf follows usb_buf_mutex at a distance of
 12 bytes, so that (structure on a 32-byte boundary: mutex +392, buffer +404) both lie in the cache
-line +384..+415. The change puts the buffer on the next cache-line boundary, its own line. Nothing
-else changes.
+line +384..+415. The experiment moves the buffer to +416, away from the mutex.
+The following union may share its new line. Later offsets and the structure size change.
 
 Usage: python3 -I patch.py BUILDDIR
   BUILDDIR/stock/rtl8xxxu_*          the fetched files (get.sh)
@@ -25,11 +25,11 @@ OLD = """	struct mutex usb_buf_mutex;
 """
 NEW = """	struct mutex usb_buf_mutex;
 	/*
-	 * rtl8192cu-fw control build (2026-12-02): on a host without coherent DMA (ARMv6 here)
-	 * a thread waiting for usb_buf_mutex writes into the cache line of usb_buf, and the
-	 * kernel's DMA unmap cleans that line before it invalidates it, so a register read
-	 * that is in flight while another thread waits returns the buffer's old content.
-	 * Give the buffer a cache line of its own.
+	 * rtl8192cu-fw alignment experiment (2026-12-02).
+	 * Move usb_buf off the mutex cache line on the test Pi.
+	 * A waiting thread might dirty the line during a DMA read.
+	 * The next union may still share the new line.
+	 * Upstream f7c98e720cad allocates the buffer separately.
 	 */
 	union {
 		__le32 val32;

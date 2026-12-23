@@ -2,6 +2,7 @@
 """Offline tests for rfwrite.py: no root, no USB, no files. Run: python3 -I tools/test_rfwrite.py"""
 import io
 import os
+from pathlib import Path
 import sys
 import unittest
 from unittest import mock
@@ -135,7 +136,7 @@ class Write(unittest.TestCase):
         self.assertIn('readback=0x0740B, 0x0740B', self.log.lines[1])
 
     def test_the_tool_only_ever_writes_the_lssi_parm_register(self):
-        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rfwrite.py')).read()
+        src = Path(__file__).with_name('rfwrite.py').read_text()
         calls = [l for l in src.splitlines() if '.write(' in l and 'def ' not in l and '#' not in l.split('.write(')[0]]
         self.assertEqual(len(calls), 1, calls)
         self.assertIn('LSSI_PARM', calls[0])

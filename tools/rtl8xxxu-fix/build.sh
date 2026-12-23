@@ -1,5 +1,5 @@
 #!/bin/sh
-# build.sh BUILDDIR - build the control module (patched/ = usb_buf on its own cache line) with the
+# build.sh BUILDDIR - build the control module (patched/ = usb_buf aligned away from mutex) with the
 # kernel headers, exactly as the installed build script does, but WITHOUT installing it.
 # Results: BUILDDIR/build-patched/rtl8xxxu.ko. Prints the layout probe for the patched header and
 # the offsets the compiled module uses (mutex, buffer) in rtl8xxxu_read32.

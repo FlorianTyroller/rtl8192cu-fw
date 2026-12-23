@@ -1,5 +1,5 @@
 #!/bin/sh
-# install_patched.sh - put the control build (usb_buf on its own cache line) in place of the running
+# install_patched.sh - put the control build (usb_buf aligned away from mutex) in place of the running
 # module and reload the driver. The module that was running is kept next to the build as
 # rtl8xxxu-stock.ko; restore_stock.sh puts it back.
 set -e
