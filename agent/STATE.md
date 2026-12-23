@@ -1,29 +1,38 @@
 # Current state (overwrite, keep short)
 
-Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks 08:58:47 and 09:15:27)
+Updated Dec 23, 2026 from local archives and the published report.
+The last full device run was Dec 20. The Dec 23 02:08 CET hourly log
+reported `link_bad=0 services_down=none`. It did not verify the module
+or recover missing captures.
 
-## A/B nights (BACKLOG item 14): both unmodified nights are counted; the Pi is on the control build again
-- **Loaded: the control build since Dec 20 08:39:48** (the reload of the daily run; link
-  08:40:04; in memory: `tools/whichmodule.py` 114 of 114 at 08:41).
-- **The unmodified build ran Dec 17 08:40:27 to Dec 20 08:39:48** (71 h 59 min, one
-  session): two wedges, each repaired with one register write (Dec 18 07:34, RF 0x18;
-  Dec 19 16:03, 0x0884); five wrong reads known (three captured, two inferred from logs).
-  Its captured blocks, each for itself (review of Dec 20: not a rate):
-  - night Dec 17-18, channel 1: 1 wrong read in 3,046 reads of 0x0800 with the stick
-    associated (the wedge's own read);
-  - Dec 19 06:00-17:13, channel 11: 2 in 3,351 (one harmless, one the wedge's own);
-  - **stock night 2, Dec 19 22:00:12 to Dec 20 08:00:11, channel 11: 0 in 3,182; no
-    wedge, no disconnect, no beacon loss**;
-  - the 39.6 min before the reload: 0.
-  Sum 3 in 9,579 is arithmetic only: the blocks differ in channel, register state and
-  time of day, the first ends at its wedge read, about 21 uncaptured hours with the two
-  inferred reads are left out (review of Dec 20, Q3).
-- Exposure of the control build: fourteen captured nights Dec 3-4 to Dec 16-17 hold
-  44,679 reads of 0x0800 with the stick associated (recounted Dec 20); 0 wrong reads by
-  the long test's count of Dec 16 (not recounted).
-- **What is left:** the nights Dec 20-21 and Dec 21-22 on the control build. The run of
-  Dec 21 stays on it. The run of Dec 22 counts both sides and ends the test with a review
-  before anything about the test's result is published. The Pi stays on the control build.
+**Watchdog deployment pending.** The hourly check used Dec 20's
+transcript and stopped the Dec 21 and 22 jobs at startup. Both installed
+scripts still matched `e6a48fb` on Dec 23. See [setup](README.md) for
+the paired update and verification. The repository fix is tested offline.
+
+## Linux wireless report
+
+Florian [sent the report](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
+on Dec 23 at 01:37 UTC. Four deliveries were recorded. No resend or
+new submission is needed. The [report record](../analysis/upstream.md)
+tracks replies, the open 6.18.y question and a proposed hardware test.
+Mainline `f7c98e720cad` applied to a temporary source copy. Only local
+alignment has been tested as a mitigation on this Pi.
+
+## A/B nights (BACKLOG 14) • incomplete
+
+- Last verified module was the local alignment build, reloaded Dec 20
+  08:39:48 (114/114 symbols at 08:41). Verify the loaded module again.
+- Stock Dec 17 08:40:27 to Dec 20 08:39:48. Two outages, both repaired
+  by one register write. Three wrong reads captured. Two additional
+  events proposed from logs remain hypotheses (review inconclusive).
+- [Dec 23 recount](../analysis/wedge.md#dec-23-recount) in associated
+  bins, four-byte reads of 0x0800 only. Stock Dec 17–18 through onset
+  1 in 3,043, Dec 19 through onset 2 in 3,186, Dec 19–20 0 in 3,179.
+  Dumps show 0x0900 at 0x83040000 in all three windows. Do not pool.
+  Fourteen earlier control nights had 44,637 four-byte requests.
+- Record replacement nights separately, with actual times and gaps.
+  Stay on the control build. No new stock run is scheduled.
 - A wrong read or a wedge in a night of the control build is evidence against the
   hypothesis (BACKLOG 1 i): keep the evidence, review, push at once. A wedge run on
   it follows playbook BACKLOG 1 as revised there (0x0824, RF 0x18, 0x0884; 0x0E08
@@ -40,7 +49,7 @@ Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks
   fresh reloads on the control nights' channel, every night counted whether or not a
   wedge happened.
 
-## Latest: the daily run of Dec 20
+## Last completed device run, Dec 20 (original units before recount)
 - Stock night 2 counted (above): `readbacks.py --carry` 0 wrong reads in 4,323 config()
   calls; no 4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820, 0x0800, 0x0900 differed from
   the session's value; 118 scans; 14 samples below 8.0/s (9 with a scan in the window,
@@ -52,12 +61,10 @@ Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks
   three stock blocks is not a rate; my explanation of the 0x0800 event named the wrong
   code step (corrected from the source); the candidate bits for the 0x0884 single-bit test
   were listed wrong on Dec 19 (ERRATA 26; BACKLOG 3 corrected).
-- The control build's fourteen nights recounted by reads of 0x0800 (44,679).
+- The original fourteen-night count included 42 eight-byte dumps (44,679 total).
 - Evidence: `~/wedge-captures/20261220-0830-daily/` (README.txt is the index). Helpers
   in its `scripts/`: `longlist.py`, `reads0824.py` (reads of one register of 4 bytes
   against a value), `ctlwindow.py`, `eras4.py` (with E8), `postswap-day.sh`.
-- Nothing new in the inboxes for this project (photodrop holds photos of a set-top box's
-  circuit board and audio clips of Dec 18-19: other projects).
 
 ## Kept from Dec 17-20 (swap and setup notes)
 - `restore_stock.sh` (Dec 17) and `install_patched.sh` (Dec 20): reload, USB reset,
@@ -80,10 +87,9 @@ Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks
 ## Run policy
 - Daily runs are capped at 250 turns; experiments may run again. Wedge runs stay
   unlimited.
-- The module of the Pi follows the schedule above until the A/B test ends; then the
-  control build stays.
+- Keep the control build in place during follow-up monitoring.
 
-## Stick
+## Stick at the Dec 20 check
 - Loaded: **control build since Dec 20 08:39:48** (sha256 08be3112... in
   `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`); in memory, checked 08:41. The
   unmodified build (sha256 4d043f27...) is
@@ -100,7 +106,7 @@ Updated: 2026-12-20, about 09:20 (daily run of 08:30 to about 09:20; link checks
 - Era E4 as it ended (channel 11, control build, Dec 3 20:23:18 to Dec 16 03:45:43;
   12.31 days): 9 episodes by rule L, 11 by rule A. E5, E6, E7: none.
 
-## Running on the Pi
+## Running on the Pi at the Dec 20 check
 Reads are fine. Register writes only with the tools (log to
 `/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19, nothing
 since).
@@ -109,8 +115,8 @@ since).
 - `wifi-regwatch.service` (transient, read-only, since Nov 30 09:16): six registers
   (0x0884, 0x0E08, 0x001D, 0x06B8, 0x0522, 0x0608) once a second, a line per change ->
   `markers.log`. Its 0x0884 line with another value than 000004D5 marks the wedge of
-  the 0x0884 kind; a 0x0E08 line with another value than 0390282A is a wrong read on
-  the control build.
+  the 0x0884 kind; a 0x0E08 line with another value than 0390282A needs investigation
+  against the USB capture.
 - `wifi-regdump.timer` (transient, read-only): dump + RF every 3 h at :27 ->
   `/var/log/wifi-calmond/controls/dump-*.txt` (with the guarded `rfread.py`: no RF
   table if a scan is on at that moment).
@@ -128,20 +134,20 @@ since).
   17:42).
 
 ## Next run
-1. **Daily run of Dec 21 (cap 250 turns): stay on the control build.** Fetch first of
+1. **Next daily run (cap 250 turns). Verify the module and preserve the ring.** Fetch first of
    all with a copy of `~/wedge-captures/20261220-0830-daily/scripts/fetch-night.sh`
    (drop `wifi-calmond/events` from its list unless a wedge is suspected: it made the
    archive 102 MB): `ssh doorpi 'sudo -n sh -s' < script > <capture>/fetch.tgz`; tar
    warns about the live file, the archive is fine.
-   - The night Dec 20 22:00 to Dec 21 08:00: `tools/readbacks.py --carry` over the ring
-     (files oldest first); `assocsplit.py` (reads of 0x0800 by association);
+   - The latest available complete window: `tools/readbacks.py --carry` over the ring
+     (files oldest first); `tools/assocsplit.py --device BUS:DEV` (four-byte reads in associated bins);
      `reads0824.py` through `runlist.py` for 0x0884 (000004D5), 0x0E08 (0390282A),
-     0x0824 (80390004), 0x0820 (01000100), 0x0800 (83040000); health.log (`eras4.py`:
+     0x0824 (80390004), 0x0820 (01000100), 0x0800 (83040000), 0x0900 (00000000, also check dumps); health.log (`eras4.py`:
      E8 goes on; dips by rule L; `scanwindows.py` before quoting counts below 8.0/s);
      the watcher (every line: 0x0884 and 0x0E08 must keep those values); the dumps.
    - Helpers: `~/wedge-captures/20261220-0830-daily/scripts/` has the newest copies
      (healthsum.py, healthperiods2.py, ratewindows2.py, eras4.py, scanwindows.py,
-     lowruns.py, configcount.py, assocsplit.py, filetime.py, nmsummary.py,
+     lowruns.py, configcount.py, filetime.py, nmsummary.py,
      journalcount.py, journalmask.py, bulkcount2.py, postswap.sh, pihealth.sh,
      runlist.py, longlist.py, reads0824.py, ctlwindow.py, fetch-controls.sh). A file
      longer than 4096 s holds every raw stamp twice: use the tools' file time, never
@@ -151,16 +157,15 @@ since).
      dumps, watcher lines, journal), ask-opus, push at once; do not reload before the
      evidence is copied.
    - Otherwise no push.
-2. **Daily run of Dec 22: the end of the test.** Fetch and count the night Dec 21-22 as
-   above; then both sides by reads of 0x0800 with the stick associated (unmodified: the
-   four blocks of Dec 17-20; control: the fourteen nights + the nights of Dec 20-21 and
-   Dec 21-22) and the wedges against the exposure; the stock blocks each for itself; one
-   review before anything about the result goes into wedge.md or the README; the Pi
-   stays on the control build. Then, in that run if turns are left or in the next:
-   BACKLOG item 3 (the single bits of 0x0884: the plan is written there).
+2. Check any surviving Dec 20–22 dumps and logs, including 0x0900.
+   The rolling ring covers about ten hours. Missing windows remain missing.
+   Review the recount and get an independent review of the 0x0900 change
+   before attributing it to a read. See [upstream plan](../analysis/upstream.md).
 3. Other items: 2 iii (the one-clock trace: needs the unmodified module under load, in a
    run that can repair a wedge); 15 (the reviewer's controls); 16 and 17.
-4. The router's event log for Dec 16 (WAITING.md): read it when it arrives.
+4. Review the Dec 16 router log if provided (WAITING.md). Record any
+   new public reply or confirmed backport in `analysis/upstream.md`.
+   Leave outgoing correspondence to Florian.
 
 ## Setup status
 - The permission mode (dontAsk + allowlist) refuses, each time tested:
@@ -223,16 +228,17 @@ since).
   kprobes on kernel functions and the ftrace function tracer work.
   `/proc/kcore` is not compiled in.
 - ask-opus saves its answer under `~/.local/share/doorpi-agent/reviews/`;
-  `cp` it into the capture directory. The sign-in it uses ends between
-  Dec 16 and Dec 19 (audit of Dec 13): it worked on Dec 19 at 17:54 and
-  18:12 and on Dec 20 at 08:58; the weekly audit will fail once it has
-  expired unless `claude auth login` or `claude setup-token` is run.
+  copy it into the capture directory. Reviews succeeded on Dec 19 and
+  Dec 20 despite the earlier expiry estimate. Check actual authentication
+  errors before diagnosing a failed review.
 - Brief a review with claims and raw paths only. Take a code path from the
   source's order, not from grep hits: the review of Dec 20 found the wrong
   step in my brief (the write that restores the IQ calibration's saved
   register, not the one that enables CCK and OFDM).
 
 ## Setup requests
+- Operator action pending for the paired watchdog deployment. See
+  [instructions](README.md#watchdog-deployment-pending--dec-23-2026).
 - *(Applied 2026-12-11: the two unit name classes `wifi-*` / `wedge-*`; the
   inbox trigger of `doorpi-check`.)*
 - **ESP32 sniffer: built and flashed 2026-12-11 by the user's Claude
@@ -240,36 +246,35 @@ since).
   with the stick's and the AP's addresses of that day. Open: how it logs
   at the Pi (UDP over WiFi with credentials and its own charger was
   recommended, to keep the Pi's USB bus unchanged; not decided), and the
-  PlatformIO permission below (still not granted). The AP is on channel 11
-  since Dec 18 22:50:36: the sniffer's fixed channel (11) fits.
-- **Build and flash the ESP32 sniffer**: allow the agent to run PlatformIO
+  PlatformIO permission below (still pending). The AP was on channel
+  11 on Dec 20. Verify the channel again before a field test.
+- **Permission for future ESP32 builds and flashes.** PlatformIO
   (`"Bash(/home/florian/.venvs/pio/bin/pio:*)"` in
-  `agent/bin/glm-settings.json`). Why it matters: in the wedge of Dec 19
-  (wrong 0x0884) the stick received nothing while the host kept handing it
-  frames; whether those frames reach the air can only be told by a second
-  receiver (BACKLOG items 7 and 13).
+  `agent/bin/glm-settings.json`) was requested for the agent.
+  On Dec 19 the host received nine frames from the adapter over USB in
+  71 minutes while continuing to send frames to it. A second receiver
+  could show which transmissions reached the air (BACKLOG 7 and 13).
 - **The hourly check's rule delays wedge runs by 10 to 70 minutes** (it
   needs 20 bad samples = 10 min, then the next full hour: the onset of
   Dec 19 at 16:04 was found at 17:07; Dec 18 at 07:34 was found at 08:08).
   If that is to change, a second look inside the hour (at :37) would halve
   the mean delay; the reviewer of any such change comes first (it is a
   change of `agent/bin/`, which the agent must not make).
-- For the user to know: the Pi runs a self-built rtl8xxxu that is not from
-  the Raspberry Pi kernel package (the control build, which is loaded now).
-  If the kernel is upgraded, the `updates/` module stays and is used with
-  the new kernel only if it rebuilds against it; check after any kernel
-  update, or run `restore_stock.sh` first. The long test of Dec 16 is the
-  reason to keep it.
+- The last verified driver was the self-built alignment module in
+  `updates/`. Verify the kernel release and the loaded module after any
+  upgrade. A local build may override a packaged backport. The Dec 20
+  symbol check above covers the two original builds only.
 
 ## Open threads
 - **The wedge of Dec 19 (0x0884; two reviews):** which single bits of the wrong
   word's upper bytes stop the reception: bits 16, 17, 18, 19, 20, 21, 23 (byte 2 =
   0xBF) and 24, 25, 31 (byte 3 = 0x83), ten to try alone (bit 14 differs too and did
   nothing with bit 10; ERRATA 26 corrects the list of Dec 19); the low byte 0xD5 with
-  the upper bytes; the same with 0x0E08 at its init value (it is, since the reload of
-  Dec 20); whether the stick still transmits (a second receiver: BACKLOG 7); why three
+  the upper bytes; the same with 0x0E08 at its init value (observed after the Dec 20
+  reload); whether the stick still transmits (a second receiver: BACKLOG 7); why three
   authentication attempts after the write-back went unanswered in two provoked cycles.
-  What the bits of 0x0884 do is not known (unnamed in the kernel sources).
+  0x0884 is REG_FPGA0_ANALOG2. Only bit 10 is named (FPGA0_ANALOG2_20MHZ,
+  rtl8xxxu_regs.h:975–976). The Dec 19 test also had 0x0900 at 0x83040000.
 - **The wedge of Dec 18 (RF 0x18; one review):** the read was not traced (BACKLOG 2
   iii); why the AP drops the stick 16-40 s after the wrong write; the stick went on
   receiving after it (ERRATA 25 for the figures).
@@ -279,9 +284,9 @@ since).
   0x0824 kind by their dumps (hypothesis). The mechanism of the wrong read itself is
   unchanged (BACKLOG item 2: hypothesis, strongly supported; its last step is
   inferred).
-- **0x0900 after a reload** reads 0 for at least the first 19 minutes (Dec 17 and Dec
-  20) and 0x83040000 in the stock session's last night (3,341 reads): when and by what
-  it changes is not looked into.
+- **0x0900** was zero Dec 17 09:29:54 and 0x83040000 in all 23 dumps
+  Dec 17 12:27 to Dec 20 06:27. No capture of the change. A stale
+  read is a hypothesis, excluded from the three captured errors.
 - **Not judged in a night's count** (review of Dec 20, Q2): transfers longer than 2 ms
   in the capture (1,407 in ten hours), RF readbacks that differ in the channel only,
   reads outside config().

@@ -1,6 +1,11 @@
 # ESP32 sniffer for the wedge investigation
 
-**Status (2026-12-11): built, flashed and run on a classic ESP32
+**Dec 23, 2026.** The [linux-wireless report](../../analysis/upstream.md)
+uses host USB captures. We still need an over-the-air baseline next to
+the adapter and a capture during an outage. Confirm the AP channel and
+configured addresses before using the board in the field.
+
+**Last bench test (2026-12-11): built, flashed and run on a classic ESP32
 (ESP32-D0WD-V3, 4 MB) on homesever's rear USB port, without WiFi
 credentials (fixed channel 11, serial output only).** The first hardware
 run found three bugs, fixed in the same commit series: two compile errors,
@@ -15,9 +20,10 @@ baseline next to the stick, a test of the UDP path.
 ## The question
 
 While the stick is wedged, do its frames reach the air, and do the access
-points answer? The USB capture on the Pi cannot tell (`analysis/wedge.md`):
-it has no frame types, and for this chip the driver reports every frame as
-acknowledged. A second receiver on the AP's channel can.
+points answer? The [Dec 19 USB trace](../../analysis/wedge.md#dec-23-recount)
+shows what the host handed to the adapter and what came back over USB.
+It cannot establish which frames went out over the air or which got an
+ACK. A second receiver on the AP's channel can look for both.
 
 ## What it does
 
@@ -46,7 +52,11 @@ While the stick is associated and healthy, expect `from_stick` and `to_stick`
 in the same order of magnitude and `ack_to_stick` close to `from_stick`
 (unicast frames only). Collect a healthy baseline first.
 
-## Build, test, deploy
+## Proposed UDP setup
+
+This procedure adds WiFi credentials and a collector. The Dec 11 bench
+test used serial output only. Run these commands from `tools/esp32-sniffer/`
+if the UDP option is selected.
 
 ```
 cp include/secrets.example.h include/secrets.h      # home WiFi credentials; gitignored
@@ -67,9 +77,10 @@ Then start the collector on the Pi as a unit named `wifi-snifferd` (not
 sudo python3 -I /home/florian/wedge-tools/snifferd.py &   # try it by hand first
 ```
 
-and ask the user to plug the board into a USB charger within a metre or two
-of the router (not into the Pi: its USB power is shared with the stick under
-test) — through `agent/WAITING.md`, once the board works.
+and ask the user to plug the board into a USB charger near the adapter
+for a healthy baseline. Leave the Pi's shared USB supply unchanged.
+Confirm the board can see both the stick and the AP before interpreting
+an outage capture.
 
 Limits: one channel (the AP's), 2.4 GHz, frames up to 28 bytes of header, no
 retransmission flags. It cannot see a frame that neither the stick nor the AP

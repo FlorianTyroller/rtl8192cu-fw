@@ -13,3 +13,7 @@ __pycache__/
 # ESP32 sniffer: WiFi credentials and the PlatformIO build directory
 tools/esp32-sniffer/include/secrets.h
 .pio/
+
+# Superseded reply drafts contain mail headers
+/analysis/rtl8xxxu-followup.txt
+/analysis/rtl8xxxu-followup.eml

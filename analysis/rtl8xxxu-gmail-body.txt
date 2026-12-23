@@ -1,0 +1,54 @@
+Hi Kim and all,
+
+I'm following up on the rtl8xxxu USB buffer fix [1]. I saw a
+similar failure on an RTL8188CUS (USB 7392:7811) on a Raspberry
+Pi 1 Model B. A background scan could leave WiFi unable
+to reconnect for over an hour. Is a 6.18.y backport of f7c98e720cad
+already in progress?
+
+The Pi runs Linux 6.18.50+rpt-rpi-v6 with rtl8xxxu and firmware
+rtl8192cufw_TMSC.bin 88.2. On this ARMv6 system the mutex at priv+392
+and usb_buf at priv+404 shared a 32-byte cache line.
+
+I tested a local change using ____cacheline_aligned on usb_buf. This
+moved the buffer to priv+416 and shifted later fields. I haven't run
+the upstream separate-allocation fix on this Pi yet.
+
+I requested repeated NetworkManager scans at a target interval of
+five seconds and compared register reads during channel changes with
+the last written values. Here are the four test windows in run order
+on the same adapter and host.
+
+- Unmodified, 30 min 57 s: 5 bad reads, 1 persistent outage
+- Local alignment, 180 min 03 s: 0 bad reads, 0 outages
+- Unmodified, 60 min 17 s: 3 bad reads, 1 persistent outage
+- Local alignment, 45 min 07 s: 0 bad reads, 0 outages
+
+The captures have gaps and the windows include disconnected time.
+I excluded the initial RF readback after reload and ambiguous partial
+sequences.
+
+In a separate incident on the unmodified driver, usbmon showed the
+following sequence during a background scan. Times are in microseconds
+relative to the 0x0884 read completion. Bytes are in USB order.
+
+  -109  IN  01cc complete  status 0  len 1  00
+     0  IN  0884 complete  status 0  len 4  00 40 bf 83
+   +78  OUT 0884 submit             len 4  00 44 bf 83
+  +284  OUT 0884 complete  status 0  len 4
+  +399  OUT 01d8 submit             len 4  05 00 00 3e
+
+The previous value of 0x0884 was 0x000004d5. The driver read
+0x83bf4000, set bit 10 and wrote 0x83bf4400. Only nine frames arrived
+from the adapter over USB in the next 71 minutes. Restoring 0x000004d5
+brought association back in three seconds without a reload.
+
+Writing 0x83bf4400 again reproduced the failure once in the same
+session, with 0x0e08 at 0x00bf2800 and 0x0900 at 0x83040000. The
+usbmon completions show host-visible data after DMA unmapping, so
+they can't establish exactly when the stale bytes appeared.
+
+Thanks,
+Florian
+
+[1] https://lore.kernel.org/linux-wireless/20261010-rtl8xxxu-usb-dma-v1-1-e670d9c08fdf@khu.ac.kr/

@@ -210,7 +210,7 @@ for transparency; each entry cites the final correct state.
    (b) The wrong word is the host's buffer content from before the
    read: six of the seventeen words carry the two CRC16 bytes of the
    preceding 1-byte packet, which no register holds; and with the
-   buffer moved to a cache line of its own the wrong reads stopped
+   buffer moved off the mutex’s cache line the wrong reads stopped
    (0 in 38,508 channel changes against 8 in 21,380 with the unmodified
    module, same load, driver sessions 2 min to 68 h old). Dec 2
    section; still a hypothesis by the third review's verdict.
@@ -254,18 +254,14 @@ for transparency; each entry cites the final correct state.
     4,217 (the night before the A/B test) are what `tools/readbacks.py`
     calls config() calls: transfers closer than 5 ms, so a scan's hop to a
     channel and its return count as one. 13,649 (the archives' wholly
-    associated files) and 45,125 are reads of 0x0800: one a channel change
-    (`rtl8xxxu_gen1_config_channel`). In the night of Dec 17-18 the two
-    stand 4,010 to 3,046. The expected count for the control build's nights
-    at the archives' rate is therefore below 28: about 22 on the ratio of
-    that one night. No conclusion changes (0 counted against at least 21,
-    the figure the Dec 16 README gives from the files not kept because a
-    wedge followed). The thirteen nights have not been recounted by reads
-    of 0x0800 (open: BACKLOG item 14). *[Dec 20: recounted - fourteen
-    captured nights, 44,679 reads of 0x0800 with the stick associated
-    (BACKLOG item 14).]* The A/B plan's expected counts
-    (BACKLOG item 14) carried the same mix. Found by the review of Dec 18.
-    Dec 18 section.
+    associated files) and 45,125 count reads of 0x0800.
+    **Dec 23 correction.** The Dec 20 recount for thirteen nights
+    yielded 41,496 associated reads of 0x0800 across all lengths.
+    Multiplying by 7/13,649 gives about 21, superseding 28 and the
+    preliminary estimate of 22. Multiplying by 3/7,857 gives about 16
+    for the subset kept independently of outages. Both extrapolations
+    are descriptive because the faults cluster and exposure varies.
+    See entry 27 for the count restricted to four-byte requests.
 
 25. **"20-60 frames/s at first" from the stick after the wrong write of
     Dec 18 (Dec 18 section, the chain's table).** The helper of that run
@@ -293,3 +289,34 @@ for transparency; each entry cites the final correct state.
     the wrong list, and this record names no bits ("which single bits of the
     two upper bytes matter"). Found by arithmetic in the daily run of Dec 20;
     held by its review. Dec 19 section.
+
+27. **Dec 23. Exposure and state in the December A/B test.** The old
+    0x0800 counts included eight-byte dumps. The Dec 19 association bin
+    also contained 161 four-byte requests after the fault. The original
+    stock totals 3,046, 3,351 and 3,182 become 3,043, 3,186 and 3,179
+    through the respective cutoffs. Retire the pooled 9,579 figure.
+    The control's 44,679 over fourteen nights included 42 dumps, leaving
+    44,637 four-byte requests in associated bins. See [the recount and
+    commands](wedge.md#dec-23-recount).
+
+    Three wrong reads were captured. The two additional events proposed
+    from logs were inconclusive. The 0x0900 change occurred before the
+    first stock night and its cause is unknown. The Dec 19 0x0884 test
+    took place with both 0x0900 and 0x0E08 altered. The natural failure
+    occurred once on Dec 19. Nine frames arrived over 71 minutes.
+    See the [Dec 20 audit](https://github.com/FlorianTyroller/rtl8192cu-fw/blob/e6a48fb01206d4306aaa9cebb04bc49ebf54ce62/agent/audits/2026-12-20.md).
+
+28. **Dec 23. Scope of the alignment experiment.** Aligning the start of
+    the four-byte buffer separates it from the preceding mutex on this
+    host. The next union can still occupy the same cache line. The
+    original patch comment overstated both the isolation and the
+    certainty of the timing mechanism. See [the upstream comparison](upstream.md).
+
+29. **Dec 23. Duration of the Dec 2 comparison.** The stock windows in
+    `20261202-0830-daily/out/callcounts.txt` span 1,857 and 3,617 s,
+    totaling 91 min 14 s. This replaces the earlier 92 min summary.
+    The two control windows span 10,803 and 2,707 s (225 min 10 s).
+    These intervals specify analysis cutoffs. The request logs include
+    additional short runs, and individual scan requests often took
+    longer than the configured five-second interval. The event counts
+    for the four windows are unchanged.

@@ -6,26 +6,68 @@ redirect_from:
 
 # The wedge investigation
 
-> **Dec 19 — a second wedge in the same driver session, by a wrong write into
-> 0x0884; repaired with one write, and provoked on the healthy stick (see
-> the section "Dec 19"; two reviews).** On the unmodified module, 31 h 28 min
-> after the repair of Dec 18 and without any load, the driver's read of
-> `REG_FPGA0_ANALOG2` (0x0884) inside a five-minute scan returned
-> 0x83BF4000 — the mailbox word again — and it wrote 0x83BF4400 back. From
-> that second the stick delivered no frame; the supplicant disconnected 9 s
-> later and nothing answered for 83 min. One write of the healthy value
-> brought the link back in 3 s. **Observed on the healthy stick (provoked,
-> n=1 per value):** the word written into 0x0884 by hand is sufficient to
-> stop reception, and so is each of its two upper bytes together with
-> 0x00004400; that value by itself did nothing for 30 s; the write-back
-> brought the link back each time. So 0x0884 is a third register whose wrong
-> write-back by the driver ends the link, after `RF6052_REG_MODE_AG` and
-> `REG_FPGA0_XA_HSSI_PARM2`. The captured 11.2 hours of the day hold 2 wrong
-> reads in 3,351 channel changes. The daily runs of Dec 18 and Dec 19 did not
-> take place: the unmodified module has run since Dec 17 08:40 in one
-> session, with five wrong reads known (two inferred from logs) and two
-> wedges. Evidence in `~/wedge-captures/20261219-1707-wedge/`.
->
+## Dec 23 recount
+
+The Dec 21 and 22 jobs stopped before collecting the planned follow-up
+nights. The A/B comparison is incomplete. The last verified build was the
+alignment control on Dec 20. Florian [reported the scan failures](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
+on linux-wireless on Dec 23. The [report and validation plan](upstream.md)
+track the open 6.18.y question. The upstream separate allocation has
+only been checked against source here.
+
+The table counts four-byte USB read requests for 0x0800, excluding the
+eight-byte register dumps. These are exposure counts. The errors in the
+next column include reads of other registers. For each outage the window
+ends at the bad read's callback, even in the middle of a five-minute bin.
+The Dec 19 control experiment after recovery is outside the window.
+
+| Window | Four-byte requests | Dumps excluded | Wrong reads captured | Outages |
+|---|---:|---:|---:|---:|
+| Stock Dec 17–18 through RF readback fault | 3,043 | 3 | 1 | 1 |
+| Stock Dec 19 from 06:00 through 0x0884 fault | 3,186 | 4 | 2 | 1 |
+| Stock Dec 19–20 overnight | 3,179 | 3 | 0 | 0 |
+| Alignment build Dec 3–16, thirteen nights | 41,457 | 39 | 0 counted | 0 |
+| Alignment build Dec 16–17 | 3,180 | 3 | 0 counted | 0 |
+
+Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
+association. The long test had zero counted errors. The differing Dec 4
+read remains undecided. The windows differ in channel, duration and
+state. Pooling them would give a misleading rate.
+
+**State across all three stock windows.** 0x0900 was zero on Dec 17 at
+09:29:54. All 23 dumps from Dec 17 12:27 through Dec 20 06:27 show
+0x83040000 there. The other 137 archived dumps show zero. No capture
+covers the transition. A stale read is one hypothesis (one change,
+excluded from the counts). Comparing against the session's value misses
+a persistent change. The two additional reads proposed from Dec 18 logs
+are also hypotheses (review could not tell). Three reads were captured.
+
+**Dec 19, one natural 0x0884 outage.** Zero frames arrived in the first
+four seconds after the write and nine in 71 minutes. Restoring 0x000004D5
+brought the link back in three seconds. Writing 0x83BF4400 again reproduced
+the failure once with 0x0E08 at 0x00BF2800 and 0x0900 at 0x83040000.
+See the Dec 19 section for the other values tested.
+
+### Reproducing the recount
+
+Run from the repo in Bash with the original private archives. The device
+number and cutoff stamps are specific to these files. The error counts
+come from the separate readback analysis documented below.
+
+```bash
+base=~/wedge-captures
+count_reads() { python3 -I tools/assocsplit.py --device 1:013 "$@"; }
+count_reads --stop-at 496081292 "$base"/20261218-0808-wedge/pi/usbmon-wifi.log.{8..1}.gz
+count_reads --stop-at 2770883170 "$base"/20261219-1707-wedge/pi/usbmon-wifi.log{.8.gz,.7.gz,.6.gz,.5.gz,.4.gz,.3.gz,.2.gz,.1.gz,}
+count_reads "$base"/20261220-0830-daily/pi/usbmon-wifi.log.{8..1}.gz
+mapfile -t nights < "$base"/20261220-0830-daily/out/longlist.txt
+count_reads "${nights[@]}"
+count_reads "$base"/20261217-0830-daily/pi/var/log/usbmon-wifi.log.{8..1}.gz
+grep -h '^0900:' "$base"/20261220-0830-daily/pi-controls/dump-* | cut -c1-17 | sort | uniq -c
+```
+
+## Earlier reports
+
 > **Dec 18 — a wedge on the first unmodified night of the A/B test,
 > repaired without a reload (see the section "Dec 18"; one review).** With
 > the unmodified module, 22 h 54 min after it was loaded and without any
@@ -34,20 +76,20 @@ redirect_from:
 > five-minute scan; it wrote 0xF4401 into `RF6052_REG_MODE_AG` and the AP
 > dropped the stick about 26 s later. **Observed (n=3, one stick):** the
 > same sequence of steps as on Dec 1 and Dec 2. The captured ten hours hold
-> 1 wrong read in 3,046 channel changes with the stick associated (the
-> archives' rate: 1.6 expected); one write of the register brought the link
-> back in 3 s. The test goes on. Evidence in
+> one wrong RF read and 3,043 four-byte requests for 0x0800 through onset.
+> One write of the register brought the link
+> back in 3 s. Evidence in
 > `~/wedge-captures/20261218-0808-wedge/`.
 >
 > **Dec 16 — the long test of the control build (see the section
 > "Dec 16: the long test of the control build").** In 13 days 15 hours in
-> one driver session the build with the register buffer on a cache line
-> of its own gave no counted wrong read in 55,458 channel changes (ten
+> one driver session the build with the register buffer aligned
+> away from the mutex gave no counted wrong read in 55,458 config() groups (ten
 > captured hours of each of thirteen nights), no wedge and no reload.
 > The archives of the unmodified driver hold ten wrong reads without a
-> load, seven of them in 13,649 channel changes of files that lie wholly
-> inside an association (one per 1,950): at that rate 28 were expected
-> in the control build's nights. The old reads cluster and partly come
+> load, seven of them in 13,649 reads of 0x0800 in files that lie wholly
+> inside an association (one per 1,950): about 21 expected in 41,496 reads
+> across all lengths (Dec 23 correction, ERRATA 24). The old reads cluster and partly come
 > from windows kept because a wedge followed, and the wedge rate of the
 > unmodified driver without a load is not known, so the controlled
 > comparison of Dec 2 remains the decisive one. Three reviews; several
@@ -55,8 +97,8 @@ redirect_from:
 > found three wrong reads the list of seventeen did not hold; that the
 > Nov 25 wedge began with one of them is a hypothesis (review: cannot
 > tell). In the last night of the test the router probably restarted
-> (*inferred*, n=1) and the AP is on channel 1 since; the stick
-> reconnected by itself. Evidence in
+> (*inferred*, n=1). The AP switched to channel 1 and the stick
+> reconnected by itself. The AP returned to channel 11 on Dec 18. Evidence in
 > `~/wedge-captures/20261216-0830-daily/`.
 >
 > **Dec 5-6 — dips of the beacon rate without a wedge (see the section
@@ -81,9 +123,9 @@ redirect_from:
 > register buffer held before the read: the payload of the last
 > transfer, or — when a 1-byte mailbox read came just before — that byte
 > with the two checksum bytes of that packet. Under a scan every 5 s the
-> unmodified driver gave 8 wrong reads and 2 wedges in 92 load-minutes,
+> unmodified driver gave 8 wrong reads and 2 wedges in 91 min 14 s of scan windows,
 > each wedge repaired with one register write (RF 0x18, n=2 with Dec 1;
-> 0x0824, n=1); a build with the buffer on a cache line of its own gave
+> 0x0824, n=1); a build with the buffer aligned away from the mutex gave
 > none in 225 load-minutes (the first 180 reviewed), with threads
 > queuing on the mutex as often as on the unmodified one. The Nov 10 and
 > Nov 25 wedges hold 0x0824
@@ -91,8 +133,8 @@ redirect_from:
 > (third review), not the cause:** a write into the shared line during
 > the DMA read makes the driver read the old content; that the writing
 > thread is one queuing on the mutex is inferred. Not resolved: when a
-> queuing thread does harm; one wedge was traced. The control build is
-> the driver running on the Pi since Dec 2 17:14. Three reviews;
+> queuing thread does harm; one wedge was traced. The control build was
+> loaded on Dec 2 at 17:14. Three reviews;
 > evidence in `~/wedge-captures/20261202-0830-daily/`.
 >
 > **Dec 1, daily run — the wedge's trigger is one of several wrong
@@ -167,11 +209,11 @@ redirect_from:
 > marked, in the [appendix](#appendix-retracted-material-nov-1012);
 > see also [ERRATA](ERRATA.md) #11.
 
-The RTL8188CU/8192CU family has a long-standing field problem: the
-stick silently stops passing traffic and only a driver reload (firmware
-re-download) recovers it. This document records the investigation:
-the capture setup, the captured events, the emulator evidence, and the
-standing discriminators. Factual firmware documentation lives in
+On the RTL8188CUS studied here, the adapter sometimes stopped passing
+traffic. Early recoveries used a driver reload. From Dec 1 onward we
+also recovered specific outages by restoring one register. This log
+preserves the evidence available at each stage. See the [Dec 23 recount](#dec-23-recount)
+for corrected totals and the remaining uncertainties. Firmware details are in
 [firmware.md](firmware.md).
 
 ## What the retraction changes
@@ -219,11 +261,12 @@ below — those were read from registers whose meaning is established.
   driven by rtl8xxxu with firmware
   `rtl8192cufw_TMSC.bin` 88.2 — the exact image this repo documents.
 - **The capture Pi**: a Raspberry Pi 1 Model B serving as the field
-  box. It runs the stick as its only network link, a watchdog service
+  box. In the original setup it ran the stick as its only network link, a watchdog service
   (gateway ping every ~90 s; 3 consecutive failures → driver reload,
   10 → reboot), and a usbmon capture service writing all USB traffic
   to `/var/log/usbmon-wifi.log` (rotated; ~15 min granularity after
-  the rotation fix, roughly 2 h of history).
+  the rotation fix, roughly 2 h of history). By Dec 20 the Pi also had
+  Ethernet access and the capture ring covered about ten hours.
 - **Radio environment**: one primary AP (an ISP router,
   the gateway, with the Pi 10 cm beside it) and two same-SSID mesh
   repeaters. BSSIDs used below are pseudonyms; the real values are
@@ -1047,8 +1090,8 @@ again. Event 5 put 0xF400B into RF 0x18 (Dec 1 section). Event 1 made
   wedge.
 
 *[Dec 2: the control of (b) was run (section "Dec 2, daily run"): the
-build with the buffer on a cache line of its own read wrong 0 times in
-38,508 channel changes under a scan load, against 8 in 21,380 on the
+build with the buffer aligned away from the mutex read wrong 0 times in
+38,508 config() groups under a scan load, against 8 in 21,380 on the
 unmodified driver, with threads queuing on the mutex as often. The
 offsets 424 and 436 above are those of another kernel header (running
 module: 404 and 392; ERRATA #19); the bytes `40 bf` have a source, the
@@ -1115,7 +1158,7 @@ read goes wrong (below). Seen with a trace once: the wedge of 16:25.
 Driver rtl8xxxu as loaded 2026-11-29 15:24:33 until 2026-12-02
 11:49:01; then a build with one change (below) from 11:49:01, the
 unmodified module again from 15:46:23, and the control build again from
-17:14:40 (it is the one running now).
+17:14:40 until the Dec 17 stock session.
 
 ### Seventeen wrong reads, their order and their word
 
@@ -1280,8 +1323,9 @@ To raise the number of channel changes, NetworkManager was asked for a
 scan every 5 s (transient units `wedge-scanload*`): about 14,000
 channel changes per hour against 300-740 naturally. The control build
 is the kernel.org v6.18.50 rtl8xxxu with one change in rtl8xxxu.h:
-`} usb_buf ____cacheline_aligned;`, which moves the buffer to +416, its
-own line (the members after it move by 12 bytes and the structure grows
+`} usb_buf ____cacheline_aligned;`, which moves the buffer to +416, a
+different line from the mutex. The following union can still share the
+buffer’s line (the members after it move by 12 bytes and the structure grows
 from 1660 to 1696 bytes, so the change is not single-variable; the
 second review noted it). That the running code is the one file or the
 other was read from the running system (item 1).
@@ -1303,8 +1347,8 @@ Event 17 fell at 17:05, in a 5-minute load of the unmodified module
 after its hour.
 
 Pooled, the two loads of the unmodified module hold 8 wrong reads and 2
-wedges in 92 load-minutes; the control build 0 wrong reads in 180
-load-minutes. At the pooled rate 14.4 (21.4 by the second counter)
+wedges across 91 min 14 s of scan windows (Dec 23 correction, ERRATA 29).
+The first control window had zero counted wrong reads in 180 min 3 s. At the pooled rate 14.4 (21.4 by the second counter)
 wrong reads were expected in the control build's load: Poisson, chance
 of 0 = 5.6e-7 (5e-10). The driver session was 68 h old at the first
 wrong read of phase A and 17 min old at that of phase A2: the age of the
@@ -1493,7 +1537,7 @@ selector of a statistics register (0x0664) on Dec 6.
 
 **Wrong reads.** `tools/readbacks.py` over the captured ten hours of each
 of thirteen nights (Dec 3 to Dec 16: 130 h of 327; the stick associated
-throughout): 55,458 channel changes, 0 counted wrong reads. Under the
+throughout): 55,458 config() groups, 0 counted wrong reads. Under the
 scan load of Dec 2: 0 in 52,488. One differing read of Dec 4 (0x0820) is
 undecided: the rest of its channel change is missing from the capture.
 
@@ -1502,20 +1546,18 @@ counted with the same tool on Dec 16 (61,047 channel changes without the
 agent's load, 21,380 with it; `out/readbacks-stock-*.txt`,
 `out/configcount-stock.txt` there):
 
-| | channel changes | wrong reads |
+| | exposure (units below) | wrong reads |
 |---|---|---|
 | no load, files that lie wholly inside an association | 13,649 | 7 |
 | no load, files only partly associated | — | 3 |
 | the scan load of Dec 2, associated | 21,380 | 8 (2 wedges) |
 | not associated (mostly while wedged: reconnect scans) | about 40,000 | 0 |
 
-- Seven in 13,649 is one per 1,950. At that rate the control build's
-  nights should hold 28 wrong reads; from the associated files that were
-  not kept because a wedge followed (3 in 7,857), 21. *[Dec 18: the 55,458
-  and the 13,649 are counted by different counters (config() calls against
-  reads of 0x0800), so 28 is too high: on the ratio of the one night
-  measured since (3,046 reads of 0x0800 for 4,010 config() calls) about 22.
-  The thirteen nights by reads of 0x0800 are not recounted yet. ERRATA 24.]*
+- **Dec 23 correction (ERRATA 24).** The first row counts reads of 0x0800
+  of all lengths. The 21,380 under load counts config() groups. Comparing
+  7 in 13,649 with the control's 41,496 all-length reads in associated
+  bins gives about 21 expected. The subset of files kept independently
+  of a wedge (3 in 7,857) gives about 16. These replace 28 and 21.
 - Limits (the reviews): the old reads cluster (three within 70 min on
   Dec 1); "associated" was decided by the presence of the mailbox reads,
   which is the traffic the mechanism needs, so the empty unassociated pool
@@ -1536,7 +1578,7 @@ Not covered: reads of 0x086C (2, seen under the load only).
 
 **Wedges.** None in 13.6 days; the only disconnect came 13.4 days after
 the load (below). The unmodified driver wedged without a load on Nov 10,
-Nov 25, Nov 28 and Dec 1 and twice in 92 load-minutes on Dec 2. Its rate
+Nov 25, Nov 28 and Dec 1 and twice in 91 min 14 s of scan windows on Dec 2. Its rate
 without a load is uncertain (review: cannot tell; the first weeks had
 automatic reloads).
 
@@ -1649,7 +1691,7 @@ the Pi's periodic jobs; the router's event log for Dec 16.
 Observed unless marked. Evidence: `~/wedge-captures/20261218-0808-wedge/`
 (README.txt is the index; `review-1.md` the review of that day). Driver: the
 unmodified module, loaded Dec 17 08:40:17 for the A/B nights
-([BACKLOG](../agent/BACKLOG.md) item 14); channel 1; **not reloaded during or
+([BACKLOG](https://github.com/FlorianTyroller/rtl8192cu-fw/blob/e6a48fb01206d4306aaa9cebb04bc49ebf54ce62/agent/BACKLOG.md) item 14); channel 1; **not reloaded during or
 after this event**.
 
 **The day and night before (22 h 54 min).** No disconnect, no beacon loss
@@ -1663,12 +1705,9 @@ logger's count, Dec 16 section). Nothing in the logs points ahead to the
 wedge.
 
 **Wrong reads in the captured ten hours (Dec 17 22:00 to Dec 18 08:00;
-eight files).** 3,046 channel changes with the stick associated (reads of
-0x0800: 2,782 in the seven files before the last, 264 in the last before the
-wrong read): **1 wrong read**, the wedge's own. In the archives' rate of the
-unmodified driver, one per 1,950 channel changes (Dec 16 section), 1.6 were
-expected. *[Two counters are called channel changes in this record; by
-`tools/readbacks.py`'s grouping this night has 4,010: ERRATA 24.]*
+eight files).** One wrong read through the outage onset, with 3,043
+four-byte reads of 0x0800. Dumps show 0x0900 at 0x83040000. The
+[Dec 23 recount](#dec-23-recount) excludes three eight-byte reads.
 
 **The chain, as the capture shows it** (`tools/readbacks.py`, file .1 of
 Dec 18, event at 2962.089464 s):
@@ -1747,9 +1786,8 @@ disconnect, no beacon loss (the logger's counter 0 in 3,776 samples), no
 reload. The AP moved to channel 11 at Dec 18 22:50:36 by a channel switch
 announcement. Beacon rate as with the control build on channel 11: median
 8.9, no episode by the fixed rules, 18 single samples below 8.0/s, 17 of them
-in windows that hold a scan (Dec 16 section). Two wrong reads of Dec 18 are
-in no capture; from the logs they are *inferred*, and "cannot tell" by the
-review: at 11:18:39 `REG_TX_AGC_A_CCK1_MCS32` (0x0E08, rtl8xxxu_regs.h:1138)
+in windows that hold a scan (Dec 16 section). Two further wrong reads on Dec 18 are hypotheses from logs
+(review inconclusive). At 11:18:39 `REG_TX_AGC_A_CCK1_MCS32` (0x0E08, rtl8xxxu_regs.h:1138)
 took a value of the form the driver writes from a wrong read of word form
 (b) (0x0390282A → 0x00BF2800; the link worked with it for 28 h 45 min), and
 at 11:28:51 bits 12–19 of RF 0x18 went from 0x07 to 0x00 with the bandwidth
@@ -1757,11 +1795,10 @@ bit clear for one write (the trace of a wrong read of 0x0820; a wrong read of
 the readback 0x08B8 would look the same).
 
 **Wrong reads in the captured 11.2 hours (Dec 19 06:00 to 17:13; nine
-files).** 3,351 channel changes with the stick associated (reads of 0x0800):
-**2 wrong reads**, one harmless (0x0820 at about 15:28: the readback taken
+files).** Through the fault, 3,186 four-byte reads of 0x0800. Dumps
+show 0x0900 at 0x83040000. There were **2 wrong reads**, one harmless (0x0820 at about 15:28: the readback taken
 from 0x08A0, the bandwidth bit set again 3 ms after that write) and the
-wedge's own; without it 1 (the archives' rate of the unmodified driver, Dec
-16 section: 1.7 expected in that time).
+wedge's own.
 
 **The chain, as the capture shows it** (`tools/readbacks.py`, the live
 capture of 16:00):
@@ -1771,7 +1808,7 @@ capture of 16:00):
 | about 16:03:53.1 | a five-minute scan begins (the driver's write of RCR 7000600E) |
 | 16:03:53.9 to 54.9 (*inferred from two brackets of the register watcher*) | in the sixth channel change of the scan, the one to channel 3, the driver's read of **0x0884** (`REG_FPGA0_ANALOG2`, rtl8xxxu_regs.h:975) returns **0x83BF4000** where 0x000004D5 is expected: word form (b) of the Dec 2 table (the mailbox byte, its two checksum bytes, the old byte 3). The mailbox code's read of 0x01CC ended 109 µs before; its write of 0x01D8 came 572 µs after: bracketed |
 | +0.28 ms | the driver writes 0x0884 = **0x83BF4400** (read, OR bit 10, write: rtl8xxxu_core.c:1237–1239) and the same word at every channel change after it |
-| from that second | frames from the stick on the USB wire stop: 56 in the two seconds before the write, 0 in the four seconds after, 2 in the next 40 s (before: 11–35 a second) |
+| from that second | frames from the stick on USB fell sharply, with 56 in the two seconds before the write, 0 in the four seconds after, 2 in the next 40 s (before: 11–35 a second) |
 | 16:04:00, 16:04:03 | beacon loss; the supplicant disconnects (reason 4, locally generated) |
 | 16:04:03 to 17:17:38 | 48 authentication attempts to three BSSIDs and 9 activations of NetworkManager, none answered; in 71 min the stick sent 982 probe requests and delivered 9 frames |
 | 17:15–17:17 | the wedged stick: 0x0824, 0x086C, 0x0838, 0x0800, 0x0900 and RF 0x18 (0x00401) as before the wedge; the firmware's heartbeat alive; 0x0884 = 0x83BF4400 |
@@ -1780,7 +1817,8 @@ capture of 16:00):
 
 **The control on the healthy stick** (18:03–18:09, after the first review
 asked for it; the predictions written down first). The link up since 17:27:55,
-the same driver session, 0x0E08 at 0x00BF2800. One value written into 0x0884
+the same driver session, 0x0E08 at 0x00BF2800 and
+0x0900 at 0x83040000. One value written into 0x0884
 per cycle with the logged tool, 22 s watched, 0x000004D5 written back,
 NetworkManager asked to connect:
 
@@ -1825,26 +1863,15 @@ one 30 s window. The low byte 0xD5 was not tried with the upper bytes.
 
 **For the A/B test** (BACKLOG item 14). The unmodified module ran from
 Dec 17 08:40:27 to this wedge in one session, 55 h 23 min, with two repairs
-by register write: five wrong reads known (three captured, two inferred from
-the logs), two wedges. In the captured and counted hours of that window (the
-night of Dec 17-18 and Dec 19 06:00 to 16:03): 3 wrong reads in 6,397 channel
-changes with the stick associated, two of them wedges.
-*[Dec 20, daily run: the stock window ended with a planned reload at Dec 20
-08:39:48, after 71 h 59 min in one session. Stock night 2 (Dec 19 22:00:12 to
-Dec 20 08:00:11, channel 11; observed; one review, as counts): 0 wrong reads in
-4,323 config() calls and 3,182 reads of 0x0800 with the stick associated; no
-4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820, 0x0800 or 0x0900 differed from
-the session's value; no wedge, no disconnect, no beacon loss. That session was
-not in the state of a fresh load (0x0E08 at 0x00BF2800 and RF 0x18 at 0x0040B
-since Dec 18). The window's captured blocks, each for itself: night Dec 17-18
-(channel 1) 1 in 3,046, the wedge's own read; Dec 19 06:00-17:13 (channel 11)
-2 in 3,351; stock night 2 0 in 3,182. Their sum, 3 in 9,579, is arithmetic,
-not a rate: the blocks differ in channel, register state and time of day, the
-first ends at its wedge read, and about 21 uncaptured hours with two inferred
-reads are left out (review of Dec 20). The control build has been loaded
-since 08:40; its fourteen earlier nights hold 44,679 reads of 0x0800 with the
-stick associated. The test goes on over the nights of Dec 20-21 and Dec 21-22
-(BACKLOG item 14).]*
+by register write. Three wrong reads were captured. Two further reads
+proposed from logs remain hypotheses (review inconclusive).
+
+The stock session ended with the planned reload on Dec 20 at 08:39:48,
+after 71 h 59 min. The second stock night (Dec 19 22:00:12 to Dec 20
+08:00:11, channel 11) had 4,323 config() groups and 3,179 four-byte reads
+of 0x0800. No wrong read, outage, disconnect or beacon loss was detected.
+0x0E08 was 0x00BF2800, RF 0x18 was 0x0040B and 0x0900 was 0x83040000.
+See the [Dec 23 recount](#dec-23-recount) for all three windows.
 
 **The dumps.** With a control of the healthy stick deliberately unassociated
 for 75 s (two dumps, the same session, after the repair), the wedged dumps
@@ -1951,44 +1978,21 @@ of the time.
 
 ## Current monitoring
 
-- **Driver on the Pi: the control build since 2026-12-02 17:14**
-  (`tools/rtl8xxxu-fix/`: the kernel.org v6.18.50 rtl8xxxu with `usb_buf
-  ____cacheline_aligned`, built on the Pi; installed as
-  `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, sha256 08be3112…;
-  the unmodified module is kept next to the build as
-  `rtl8xxxu-stock.ko`, sha256 4d043f27…, and `restore_stock.sh` puts it
-  back). It survives a reboot like any installed module; the build
-  script of the doorcam project (`~/doorcam/pi/rtl8xxxu-build.sh` on
-  homesever) would overwrite it with the unmodified one. Under it,
-  0x0E08 keeps the value written at initialisation and RF 0x18 bits
-  12–19 stay 0x00 or 0x07: a change of either is a wrong read and news.
-  No wedge is expected with it; see the previous section for what a
-  wedge on it would mean. *[Dec 16: it stayed 13 days 15 hours without
-  one (Dec 16 section). Since Dec 16 03:46 the AP sends on channel 1
-  (before: channel 11 since Dec 3); a healthy RF 0x18 reads 0x07401
-  there.]* *[Dec 17: since 08:40 the **unmodified** module is loaded on
-  purpose, for the A/B nights (the reviewers' control; `agent/BACKLOG.md`
-  item 14): two nights on it, the control build on the nights between, and
-  the control build again for good after the daily run of Dec 20. Under
-  the unmodified module wrong reads and wedges are the measurement, not
-  news; a wedge in a night of the control build would still be evidence
-  against the hypothesis. The two builds share one `srcversion`, so
-  `tools/whichmodule.py` tells which is in memory (the kernel's symbol
-  table against the two files: the control build's code is 16 bytes
-  longer). The loaded module of each day is in `agent/STATE.md`.]* *[Dec
-  19: the daily runs of Dec 18 and Dec 19 did not take place; the
-  unmodified module is still loaded, in one session since Dec 17 08:40:17,
-  with two repairs by register write (Dec 18 and Dec 19 sections). The AP
-  is on channel 11 since Dec 18 22:50:36 (channel switch, no disconnect);
-  a healthy RF 0x18 reads 0x0040B there, with bits 12-19 at 0x00 since a
-  wrong read of Dec 18 11:28:51 (inferred), and 0x0E08 reads 0x00BF2800
-  since a wrong read of Dec 18 11:18:39 (inferred).]* *[Dec 20: since
-  08:39:48 the **control build** is loaded again (the reload of the daily
-  run; in memory: `whichmodule.py` 114 of 114), and 0x0E08 reads 0x0390282A
-  and RF 0x18 0x0740B again. The test goes on over the nights of Dec 20-21
-  and Dec 21-22 on this build: a change of 0x0E08 or of bits 12-19 of RF
-  0x18, or a line of the register watcher with another 0x0884, is a wrong
-  read on it, and news.]*
+- **Driver last verified Dec 20.** The alignment build first ran on
+  Dec 2 at 17:14. The unmodified driver then ran in one session from
+  Dec 17 08:40:27 to Dec 20 08:39:48, with repairs on Dec 18 and 19.
+  The Dec 20 reload restored local alignment. `tools/whichmodule.py`
+  matched all 114 symbols. Both builds share a `srcversion`, so check
+  the loaded symbols before attributing new observations to either.
+  At that check the AP was on channel 11, 0x0E08 read 0x0390282A and RF
+  0x18 read 0x0740B. Compare changes with captures before counting errors.
+- **Module files on that kernel.** `tools/rtl8xxxu-fix/` built the
+  v6.18.50 driver with `usb_buf ____cacheline_aligned` on the Pi.
+  The local module at `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`
+  (SHA-256 prefix `08be3112`) can override a packaged driver.
+  `restore_stock.sh` restores `rtl8xxxu-stock.ko` (prefix `4d043f27`).
+  The doorcam project’s `~/doorcam/pi/rtl8xxxu-build.sh` on homesever
+  can also overwrite the local module. Recheck after upgrades.
 - **`wifi-modeag-log`** (transient unit on the Pi since 2026-12-01
   02:30, log-only, `tools/modeaglog.py`): follows the usbmon capture and
   logs every change of bits 12–19 of RF 0x18 as the driver's channel
@@ -2064,11 +2068,11 @@ of the time.
 
 - **Dec 16, the long test (observed; three reviews):** in 13 days 15
   hours in one session the control build gave no counted wrong read in
-  55,458 channel changes of thirteen captured nights and none in 52,488
+  55,458 config() groups of thirteen captured nights and none in 52,488
   under the load of Dec 2; no wedge, no reload. The archives of the
   unmodified driver hold ten wrong reads without a load, seven of them in
-  13,649 channel changes of files that lie wholly inside an association
-  (28 expected at that rate in the control build's nights). The old reads
+  13,649 reads of 0x0800 in files that lie wholly inside an association
+  (about 21 expected in 41,496 all-length reads, Dec 23 correction, ERRATA 24). The old reads
   cluster and partly come from windows kept because a wedge followed, and
   the unmodified driver's wedge rate without a load is not known: the
   controlled comparison of Dec 2 (8 wrong reads and 2 wedges against 0)
@@ -2080,8 +2084,8 @@ of the time.
   content of the driver's register buffer from before the read, and
   that buffer shares a cache line with the driver's register mutex.
   Under a scan load the unmodified driver gave 8 wrong reads and 2
-  wedges in 92 load-minutes; the build with the buffer on a cache line
-  of its own gave 0 wrong reads in 225 load-minutes (the first 180
+  wedges in 91 min 14 s of scan windows; the build with the buffer aligned away
+  from the mutex gave 0 wrong reads in 225 load-minutes (the first 180
   reviewed), with threads queuing on the mutex as often. Two wedges
   were undone with one
   register write each (RF 0x18, n=2 with Dec 1; 0x0824, n=1). Open:
@@ -2159,17 +2163,18 @@ of the time.
 
 ## Open items
 
-- **After the long test (Dec 16 section; the reviews' controls):** the
-  unmodified module again on alternate nights in today's state against
-  the control build, with the expected counts and a stop rule written
-  down first (the only fair baseline for the rate without a load; it
-  means wedges on the nights of the unmodified module); the logger's
-  timing against the Pi's periodic jobs before anything is said about the
-  single low samples; the router's event log for Dec 16 (why it
-  restarted); the AP is on channel 1 since Dec 16 03:46, so the dips of
-  the two channels are not one series.
-- **The beacon-rate dips** (Dec 5-6 section): four since Dec 4, cause not
-  known. In the third, the only one in a capture, the AP's beacons were
+- **Dec 23 follow-up.** The [reported scan failures](upstream.md)
+  leave two questions open. Has the separate allocation reached 6.18.y,
+  and does it prevent stale reads on this Pi? The interrupted Dec 17–22
+  comparison cannot establish a background failure rate. The [recount](#dec-23-recount)
+  lists the surviving windows. No further stock run is scheduled.
+- **Monitoring.** Compare isolated low samples with the timing of the
+  logger and periodic Pi jobs. The AP changed to channel 1 on Dec 16
+  and back to 11 on Dec 18. Keep the two channels separate. The Dec 16
+  router log could help explain the suspected restart.
+- **The beacon-rate dips** (Dec 5–6 section). The first four had no
+  established cause. Of those four, only the third was in a capture.
+  In that event, the AP's beacons were
   sent and not received (inferred, n=1) while the frames 3.5 ms later
   arrived. Next: the sniffer of BACKLOG 7 (the deciding control that is
   still open); the MAC's receive counters of BACKLOG 13 (calibrated Dec 6,
@@ -2187,8 +2192,8 @@ of the time.
   *[Dec 2: the control was run — "Dec 2, daily run" section. What
   remains: when a queuing thread does harm (all times on one clock,
   BACKLOG item 2), and the wedge of 11:31, which was not traced. With
-  the control build on the Pi a wedge should not occur; if one does,
-  that is evidence against the hypothesis.]*
+  the control build on the Pi, a wedge would count against the
+  hypothesis.]*
 - **The seventh case** (Dec 1 07:13) cannot be told from lost capture
   lines (review 3) and is not counted; the 34 "other channel" readbacks
   of the wedged hours were not checked one by one — some may be wrong
@@ -2236,9 +2241,8 @@ of the time.
   stick alone (`scripts/bulkcount2.py` of the capture directory of Dec 19):
   ERRATA 25.]* The tests with 0x0884/0x0E08
   and `RCR_ACCEPT_AP` (`tools/rcrwatch.py`) come after that; reload
-  last. The driver on the Pi is the control build since Dec 2 17:14
-  (`tools/rtl8xxxu-fix/`); `restore_stock.sh` puts the unmodified module
-  back.
+  last. Check the [last verified module](#current-monitoring) and the
+  driver actually loaded before interpreting the results.
 - **A second receiver** on the AP's channel during a wedge (an ESP32 in
   promiscuous mode, or another adapter in monitor mode): do the stick's
   probe and authentication frames go out, and do the APs answer? The

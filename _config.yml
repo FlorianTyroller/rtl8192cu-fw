@@ -1,5 +1,8 @@
 plugins:
   - jekyll-redirect-from
 exclude:
+  - AGENTS.md
   - CLAUDE.md
+  - analysis/rtl8xxxu-followup.txt
+  - analysis/rtl8xxxu-followup.eml
   - agent/

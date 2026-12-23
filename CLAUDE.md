@@ -1,27 +1,33 @@
 # Working rules for this repository
 
-This project is run by agents. The user does not follow the details;
-they get at most one phone push a day, and only when something
-happened. Nobody will catch a wrong conclusion for you, so the rules
-on claims below matter more than speed or a tidy story. They exist
-because of specific mistakes made here (`analysis/ERRATA.md`,
-especially #11).
+Use [AGENTS.md](AGENTS.md) for shared repository guidance. The run
+procedure below applies to investigations launched by `doorpi-agent`
+on homesever. Interactive work follows the user's requested scope.
 
-The goal is an accurate record. "Root cause still open, here is what
-was ruled out" is a good outcome. A confident wrong answer is the
-worst one.
+Keep claims tied to evidence. See [ERRATA](analysis/ERRATA.md), especially
+#11, for why an unresolved cause is worth recording.
+
+## Linux wireless report
+
+Florian sent the [report](analysis/upstream.md) on Dec 23, 2026 as a
+new linux-wireless thread. All four deliveries were recorded. Leave
+outgoing mail to Florian. Use the existing thread for any requested
+reply draft. Check for new evidence before changing the backport status.
+The Pi experiment used local alignment. The upstream separate allocation
+has only passed an offline source check here. Do not claim a `Tested-by`
+on that basis.
 
 ## How a run works
 
-You are started by `doorpi-agent` on homesever (see `agent/README.md`)
-with a reason: `daily`, `wedge` (the hourly check saw the stick
-wedged right now), `inbox` (the user answered), or `manual`. There is
-no time limit: an investigation takes as long as it needs.
+The [runner](agent/README.md) supplies a reason of `daily`, `wedge`,
+`inbox` or `manual`. Daily runs have a 250-turn cap. Allow time for
+the end-of-run checks. The hourly guard can stop a run after two hours
+of silence. Check deployment status in `agent/STATE.md`.
 
-1. **Start:** read `agent/STATE.md` (current state, open threads),
-   `agent/BACKLOG.md` (experiments queue), the last entries of
-   `agent/JOURNAL.md`, `agent/WAITING.md`, and the inbox (below).
-   Then the parts of `analysis/wedge.md` you need.
+1. **Start:** read `agent/STATE.md`, `agent/BACKLOG.md`, the latest
+   entries of `agent/JOURNAL.md`, `agent/WAITING.md` and the inbox
+   (below). Check the [corrected counts](analysis/wedge.md#dec-23-recount)
+   and [upstream status](analysis/upstream.md) before using older notes.
 2. **Work:** if the stick is wedged, interrogate it *before* any
    recovery (the templates are in `~/wedge-captures/*/remote-*.sh`).
    Otherwise run the next useful experiment from the backlog, or
@@ -92,7 +98,9 @@ stick, buying parts). Then:
 
 1. Push it: `notify "<what you need, how to send it>" "doorpi agent: request" 3`.
 2. Write it into `agent/WAITING.md` with the date and what you will
-   do with the answer. Then end the run; do not wait inside a run.
+   do with the answer. The hourly inbox trigger looks for a line
+   starting with a literal `- `. Numbered entries remain passive.
+   End the run without waiting for a reply.
 3. Answers arrive in the inbox: `/home/florian/doorpi-inbox/`,
    photodrop uploads (`/home/florian/photodrop/uploads/` for images,
    `.../uploads/files/` for any other file such as logs), and files the user attached in a Claude web chat

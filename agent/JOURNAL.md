@@ -2944,3 +2944,37 @@ The run continues after this entry (experiments after 16:00, see part 2).
   8.7-8.9 beacons/s, pings through wlan0 ok, 0x0884 = 0x000004D5, 0x0E08 =
   0x0390282A, RF 0x18 = 0x0740B). No push to the user.
 
+## 2026-12-23 — repository maintenance and offline recount
+
+- Dec 21 and 22 daily jobs stopped at startup. The user journal shows
+  SIGTERM and check.log names Dec 20's transcript in both cases.
+  The repository guard now checks the systemd invocation and its own
+  transcript. The installed copies remain unchanged pending deployment.
+- Applied corrections from the Dec 20 audit. Three bad reads captured,
+  two more inconclusive. The 0x0900 transition is unobserved. Recount
+  results and commands are in analysis/wedge.md and ERRATA 24, 27–28.
+  The Dec 19 association bin included 161 requests after the bad read.
+  No new independent review or live Pi experiment in this maintenance pass.
+- Mainline f7c98e720cad uses a separate allocation. See analysis/upstream.md
+  for the unsent draft and next test. No report sent and no module changed.
+- Checked Dec 2 load window durations against `out/callcounts.txt`
+  and the scan logs (ERRATA 29). Stock totaled 91 min 14 s. The draft
+  now gives each window separately and includes the USB product ID.
+- The upstream diff applied in an offline check on copies of the Dec 2
+  sources after restoring blank context lines. No ARM build or runtime
+  result. Both 6.18 branch headers still showed embedded usb_buf at last
+  check. Pending stable queue status is unknown.
+
+## 2026-12-23 — report published and documentation updated
+
+- Florian sent the [linux-wireless report](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
+  at 01:37 UTC (02:37 CET). It starts a new thread linking to Kim’s
+  original patch. This supersedes the earlier draft status.
+- The archive copy names only the list. Resend showed separate
+  deliveries to the list and all three individuals. No maintainer
+  response or stable backport is recorded here yet. See the
+  [sent body and next test](../analysis/upstream.md).
+- The local hourly log at 02:08 CET showed `link_bad=0 services_down=none`.
+  Both installed scripts matched `e6a48fb`. The paired watchdog update
+  remains pending. No new Pi measurements, deployment or outgoing mail
+  by the agent during this documentation update.

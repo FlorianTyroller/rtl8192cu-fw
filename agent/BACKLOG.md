@@ -1,13 +1,17 @@
 # Experiment backlog (top = next)
 
-Each item: question, what result would disprove the idea, how.
+**Dec 23, 2026.** Start with [STATE](STATE.md) and item 14 for the
+interrupted comparison. The [linux-wireless report](../analysis/upstream.md)
+has been sent. Item 2(vi) tracks the open backport and validation work.
+The dated notes below describe what was known at each review. Use the
+[recount](../analysis/wedge.md#dec-23-recount) for current counts.
 
 Revised 2026-12-02 (daily run, after its third review of the day). Read
 the "Dec 2, daily run" section of `analysis/wedge.md` first. Seventeen
 wrong register reads by the driver are known (Nov 6 to Dec 2); each word
 is the content of the driver's register buffer from before the read, and
 the buffer shares a cache line with the driver's register mutex. A build
-with the buffer on a line of its own gave no wrong read under a load
+with the buffer off the mutex’s cache line gave no wrong read under a load
 that gave eight on the unmodified driver. By the third review this is a
 strongly supported hypothesis, not the cause: item 2 says what is
 missing. Two wedges were reproduced under the load and repaired with one
@@ -16,138 +20,32 @@ register write each (item 1).
 **After the long test (2026-12-16, daily run). Items 1-13 keep their
 numbers.** The test's result and its three reviews: wedge.md "Dec 16"
 section and `~/wedge-captures/20261216-0830-daily/` (review-1.md to
-review-3.md). Twenty wrong reads of the unmodified driver are known now
+review-3.md). Twenty wrong reads of the unmodified driver were known then
 (three were found in the archives of Nov 25 and Nov 30), ten of them
 without the agent's load, all while the stick was associated.
 
-14. **A/B nights: the unmodified module against the control build in
-    today's state** (the reviewers' control: the only fair test of the
-    rate without a load and of the wedge rate; the old baseline rests on
-    captures of which five of ten wrong reads come from windows kept
-    because a wedge followed, and the reads cluster). Plan, written down
-    before the first night (review 3 asked for that):
-    - **Started Dec 17 08:40:27** (daily run; no "no" had come): the
-      unmodified module loaded with `restore_stock.sh`; the control build's
-      last night before the test was clean (0 wrong reads in 4,217 channel
-      changes). Which code is in memory is checked with
-      `tools/whichmodule.py` (the two builds share a srcversion; the
-      kernel's symbol table matched the stock file at 114 of 114 known
-      symbols, at 08:47 and 08:54).
-    - Unmodified module on the nights Dec 17-18 and Dec 19-20; the control
-      build on Dec 18-19 and Dec 20-21 and after. `restore_stock.sh` at the
-      start of a daily run (a reload), `install_patched.sh` at the start of
-      the next (a reload). STATE "Stick" names the module that is loaded.
-      The daily runs switch after their fetch and checks.
-    - Each night: the captured ten hours counted with
-      `tools/readbacks.py`; the watcher and the RF logger read as usual.
-    - Expected, from the Dec 16 counts: on the unmodified module about 2
-      wrong reads a night (one per 1,950 channel changes of wholly
-      associated files; the bound from files not kept because a wedge
-      followed gives one per 2,600, about 1.6); on the control build 0 in
-      thirteen nights. Wedges: the natural rate of the unmodified module is
-      uncertain (four in 22 days without a load).
-    - Stop rule: after two nights on each module; at the first wedge on the
-      control build (evidence against the hypothesis: item 1); when the
-      user says no. The Pi is on the control build at the end of the test
-      and after any stop; in a stock window it stays on the unmodified module
-      through wedge runs too. Every run ends with WiFi and smartlights up
-      (the end-of-run check), whichever module is loaded. *[Dec 17: this
-      sentence read "at the end of every run", which contradicted the
-      schedule above; corrected on the day the test began.]*
-    - Wrong if: the unmodified module gives no wrong read in two nights of
-      about 4,300 channel changes (then the rate without a load is lower
-      than the archives say and the long test's nights mean less by
-      themselves), or the control build gives one.
-    - **Night 1 (Dec 17-18, unmodified; one review; wedge.md "Dec 18"):**
-      1 wrong read and 1 wedge in 22.9 h. The captured ten hours: 1 wrong
-      read in 3,046 channel changes with the stick associated (reads of
-      0x0800: the unit of the 1,950; 1.6 expected), 0 elsewhere; by
-      `readbacks.py`'s grouping (the unit of the "4,300" and of the 55,458)
-      4,010. The read (0x08B8 = 0x01BF4000, bracketed by the mailbox code)
-      was the wedge of 07:34:31, repaired at 08:35:44 by one write of
-      RF 0x18 (no reload; the window goes on until the daily run of Dec 18).
-      *[Dec 18: the plan's counts mixed the two counters (ERRATA 24): a
-      night has about 3,200 reads of 0x0800, so about 1.7 wrong reads a
-      night were expected, 2.5 to 3.4 in two. The "wrong if" clause stands.
-      To do at the end: recount the control build's thirteen nights by
-      reads of 0x0800 with `configcount.py` (not done: 104 files).]*
-      Evidence: `~/wedge-captures/20261218-0808-wedge/`.
-    - Cost: a wedge on a stock night is possible; it lasts until the
-      hourly check starts the wedge run (at most an hour) and the playbook
-      (item 1) repairs it; smartlights are down meanwhile. Announced to
-      the user on Dec 16 as an opt-out (WAITING.md).
-    - The AP is on channel 1 since Dec 16. The era table while the test
-      runs: `eras4.py` in `~/wedge-captures/20261217-0830-daily/scripts/`
-      (E6: channel 1, unmodified, from Dec 17 08:40:27; a line per further
-      window is to be added at each reload).
-    - **Dec 19 (wedge run): the schedule slipped; the second stock night
-      ran in the same session.** The daily run of Dec 18 was queued behind
-      the wedge run of that day and did not start; the daily run of Dec 19
-      did not take place (the hourly check logged nothing between 05:07 and
-      15:02). The unmodified module ran on in one driver session, Dec 17
-      08:40:27 to the wedge of Dec 19 16:03:54 (55 h 23 min): two wedges
-      (Dec 18 07:34: RF 0x18; Dec 19 16:03: 0x0884), both repaired by one
-      register write, no reload. Five wrong reads known: three captured
-      (Dec 18 07:34:31; Dec 19 about 15:28, harmless; Dec 19 16:03:54) and
-      two inferred from the logs (Dec 18 11:18:39, 0x0E08; Dec 18 11:28:51,
-      RF 0x18 bits 12-19: review 1 of Dec 19, cannot tell). Captured and
-      counted: the night of Dec 17-18 (1 wrong read in 3,046 channel
-      changes) and Dec 19 06:00 to 16:03 (2 in 3,351; without the wedge's
-      own read: 1): 3 in 6,397 with the stick associated. The capture of
-      Dec 18 08:45 to Dec 19 06:00 was never fetched and is gone. Review 1
-      (Q3): for the rate count captured hours only, by reads of 0x0800 on
-      both sides, and leave the inferred reads out. Decisions taken in the
-      run (STATE "Next run"): the unmodified module stays through the night
-      of Dec 19-20 (the stock night 2 of the plan, in the same session,
-      0x0E08 at 0x00BF2800 and RF 0x18 at 0x0040B); the daily run of Dec 20
-      fetches and counts that night and then loads the control build
-      (`install_patched.sh`); the control build stays for the nights of
-      Dec 20-21 and Dec 21-22 (the daily run of Dec 21 does not switch);
-      the daily run of Dec 22 counts both sides and ends the test with a
-      review. The stop rule and "Wrong if" stand. The clause "the
-      unmodified module gives no wrong read in two nights" did not come
-      true (three captured in 6,397 channel changes, at the archives'
-      rate); a wedge on the control build would still be evidence against
-      the hypothesis. The hourly check found the wedge of Dec 19 with its
-      second look: its rule (20 bad samples = 10 min) makes the run start
-      10 to 70 min after an onset (16:04 onset; the check of 16:07:39 saw
-      too few bad samples; the run began at 17:07).
-    - **Dec 20 (daily run): stock night 2 counted, the stock window ended,
-      the control build loaded again.** Night Dec 19 22:00:12 to Dec 20
-      08:00:11 (the same session, channel 11; 0x0E08 at 0x00BF2800 and RF
-      0x18 at 0x0040B, so not the state of a fresh load): 0 wrong reads in
-      4,323 config() calls (`readbacks.py`); 3,182 reads of 0x0800 with the
-      stick associated; no 4-byte read of 0x0824, 0x0884, 0x0E08, 0x0820,
-      0x0800 or 0x0900 differed from the session's value (one review, as
-      counts); no wedge, no disconnect, no beacon loss. The unmodified build
-      ran Dec 17 08:40:27 to Dec 20 08:39:48 (71 h 59 min). Its captured
-      blocks, each for itself (review of Dec 20, Q3: not a rate): night
-      Dec 17-18 (channel 1) 1 in 3,046, the wedge's own read; Dec 19
-      06:00-17:13 (channel 11) 2 in 3,351; stock night 2 0 in 3,182; the
-      39.6 min before the reload 0. Sum 3 in 9,579 (arithmetic): the blocks
-      differ in channel, register state and time of day, the first ends at
-      its wedge read, and about 21 uncaptured hours with the two inferred
-      reads are left out. The control build's fourteen captured nights
-      (Dec 3-4 to Dec 16-17), recounted by reads of 0x0800 with the stick
-      associated: 44,679 (41,496 + 3,183); its wrong-read count (0) is
-      still the long test's. Nights Dec 20-21 and Dec 21-22 run on the
-      control build; the run of Dec 21 does not switch; the run of Dec 22
-      counts both sides and ends the test with a review. *[Dec 20:
-      `tools/readbacks.py` on a file that holds a reload counts the first
-      config() reads as events when the capture lost lines of the init -
-      Dec 20: the first readback of RF 0x18 and one read of 0x0800, the
-      latter the IQ calibration's saved value, whose write-back
-      (rtl8xxxu_core.c:3372) is missing from the capture (inferred, review 1:
-      likely; the capture of Dec 17 shows that write on the wire). Count
-      files that start after a reload, or set those events
-      aside with the reason.]* Evidence:
-      `~/wedge-captures/20261220-0830-daily/`.
-    - A wedge in a stock window: the wedge run follows playbook 1 and does
-      not load the control build; the onset, the registers and what
-      `readbacks.py` finds before it go into the journal and STATE.
-    - To count at the end: the channel changes by association state
-      (`configcount.py`, `assocsplit.py`), because the archives' rate of
-      one per 1,950 holds for wholly associated files only.
+14. **A/B nights, interrupted (updated Dec 23).** Keep the local control
+    build loaded. The original plan and stop rules are preserved in
+    the [Dec 20 revision](https://github.com/FlorianTyroller/rtl8192cu-fw/blob/e6a48fb/agent/BACKLOG.md).
+    A wrong read or outage on the control build would count against the
+    hypothesis. Preserve evidence and follow playbook 1.
+    - The stock session ran Dec 17–20. On Dec 18 RF 0x18 and on Dec 19
+      0x0884 were repaired without a reload. Three wrong reads were
+      captured. The two additional events inferred from logs remain
+      hypotheses (review inconclusive). Dumps put 0x0900 at 0x83040000
+      in all three stock windows and during the 0x0884 experiment.
+    - See [Dec 23 recount](../analysis/wedge.md#dec-23-recount) for
+      exact cutoffs, four-byte exposure counts and the historical totals.
+      Use the repo's `tools/assocsplit.py` in place of archived helpers.
+      Check reload windows for missing initialization transfers (STATE).
+    - The scheduled Dec 21 and 22 fetches never completed. Check surviving
+      dumps and watcher logs, including 0x0900 in the dumps. Count any
+      later control nights separately. Review the result with gaps marked.
+      Do not infer a rate from the three stock blocks.
+    - The upstream fix uses a separate allocation. See the [follow-up
+      plan](../analysis/upstream.md) before considering any module change.
+      No module swap or email is scheduled by this document.
+
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
     142.5 min (56 + 86.5) in the eras of both drivers (367 gaps with the
@@ -210,13 +108,9 @@ without the agent's load, all while the stick was associated.
     readback 3.6 ms later with the bandwidth bit set; bits 12-19 were
     already 0, so nothing changed), and one inferred (Dec 18 11:28:51:
     0x07 -> 0x00 in the MODE_AG logger). The list is still to be made.]*
-17. **Channel 1 (era E5 since Dec 16 03:46:46).** 9.6-9.7 beacons/s against
-    8.9 on channel 11; 0 samples below 8.0/s in 4.8 h. Observe for a week:
-    medians, dips by the fixed rules (eras3.py), the baseline loss in a
-    night's capture (rxint.py), the other beacons of the channel
-    (rxforeign.py). The sniffer's fixed channel (11) would have to follow.
-    No action before a week of data.
-    *[Dec 19: the AP is back on channel 11 since Dec 18 22:50:36 (a channel
+17. **Channel comparison, interrupted.** The AP switched to channel 1
+    on Dec 16 at 03:46:46. The planned week of observations ended early
+    when it returned to channel 11 on Dec 18 at 22:50:36 (a channel
     switch announcement, no disconnect). On channel 1 with the unmodified
     module (Dec 18 08:36 to 22:50): median 9.6, no sample below 8.0 in
     1,708. On channel 11 again, unmodified (Dec 18 22:51 to Dec 19 16:03):
@@ -224,7 +118,7 @@ without the agent's load, all while the stick was associated.
     episode by rule L: as with the control build. Eras in
     ~/wedge-captures/20261219-1707-wedge/scripts/eras4.py (E6: channel 1,
     unmodified; E7: channel 11, unmodified, same session). The sniffer
-    would be on its channel again.]*
+    was set to channel 11 at the last bench test.
 
 Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open in them):
 - **An unconfirmed differing read** of 0x0820 on the control build (Dec 4,
@@ -432,10 +326,9 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    Dec 18): a. The template's `rfread.py --passes 3` is harmful while the
    driver scans: it interleaved with the driver's RF reads and the driver
    wrote three more values into MODE_AG. Read RF 0x18 only
-   (`--regs 18:19`) until the driver is idle. **Next run: make rfread.py
-   refuse more than one register unless RCR (0x0608) has bits 6-7 set over
-   two reads a second apart, with a test** (the reviewer's Q7), and sync
-   the Pi's copy. b. Done (0x0824 healthy twice, RF 0x18 = 0xF7401 twice).
+   (`--regs 18:19`) until the driver is idle. On Dec 19 the `rfread.py` guard was
+   tested and synced to both Pi copies. It checks RCR (0x0608) bits 6–7
+   twice a second apart before allowing multiple registers. b. Done (0x0824 healthy twice, RF 0x18 = 0xF7401 twice).
    d. Done by hand: `--write 18=07401 --expect F7401`; authenticated 3 s
    later, on the first attempt after the write (n=1; the third repair of
    this kind; 0x07401 = the session's value, the earlier two wrote
@@ -447,18 +340,18 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    logger's event snapshot (events/20261218-073517) held the onset's files
    by itself.]*
    i. After a repair without reload the driver session stays; note it in
-      STATE. **With the control build running (since Dec 2 17:14) a wedge
-      should not occur; if one does, that is evidence against the
-      hypothesis of item 2:** keep the capture, the dumps and the trace,
-      and do not reload before they are copied.
+      STATE. **A wedge on the alignment build would count against the
+   hypothesis in item 2.** Copy the capture, dumps and trace before
+   reloading.
 2. **From hypothesis to cause: the list of the third review (Dec 2
    18:37).** Facts: 17 wrong reads; unmodified driver under scan load
-   8 wrong reads and 2 wedges in 92 load-minutes (driver sessions 17
+   8 wrong reads and 2 wedges in 91 min 14 s of scan windows (driver sessions 17
    min and 68 h old at the first wrong read); control build 0 wrong
    reads in 180 load-minutes (38,508 channel changes); a thread queued
    on the register mutex during 14 register reads, 3 of them wrong
-   (against 1 of 112,848 without); on the watchdog's mailbox reads 7 of
-   25 against 2 of 1,023. The verdict: supported, the shared cache line
+   (against 0 of 112,849 without, counting the readback after the
+   corrupted write separately). For mailbox reads by the watchdog
+   the comparison was 7 of 25 against 2 of 1,023. The verdict: supported, the shared cache line
    and a write into it during the DMA read; inferred, that the queuing
    thread is the one that writes; not explained, one differing read of
    0x0800 (16:04:41, its next step not in the capture, no thread queued
@@ -513,15 +406,14 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
        happened on the control build at 18:59:02 (with the read of
        0x0824). `tools/readbacks.py` applies its rule outside config()
        too since then (49 tests). Nothing to do.
-   (vi) **Upstream.** The defect is in rtl8xxxu as such (one buffer for
-       all register transfers, returned without looking at the
-       transfer's result, in the line of its mutex; kernels before and
-       after 6.18 alike). Prepare a patch for linux-wireless once the
-       mechanism has its deciding control: at least
-       `usb_buf ____cacheline_aligned` (the build of Dec 2), better a
-       local DMA-safe buffer per call as `usb_control_msg_recv()`
-       provides, and an error return when the transfer fails. Ask-opus
-       on the text before sending.
+   (vi) **Upstream report sent Dec 23.** Mainline `f7c98e720cad`
+       allocates `usb_buf` separately. Florian reported the ARMv6
+       observations and asked about 6.18.y. Keep replies and verified
+       stable status in the [report record](../analysis/upstream.md).
+       No duplicate patch or report is needed. The source check passed
+       on a temporary copy of 6.18.50. An ARM build and a scan test on
+       the same adapter remain open. A verified stale read on that
+       build would challenge the mitigation. No swap is scheduled.
 3. **Finish the bit tests** (the reviewer's controls of Dec 1). All on the
    healthy stick with pings, restore in a `finally`, never without a way back:
    bits 12 and 13 alone (0x1040B, 0x2040B), bit 14 alone (0x0440B), bit 14 with
@@ -572,8 +464,11 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    Nov 29: 0x07401) — and whether that matters.
 7. **Independent sniffer.** Do the stick's frames reach the air while bits
    14, 16, 17 are set, and do the APs answer? The USB capture cannot tell.
-   Firmware and collector exist (`tools/esp32-sniffer/`, `tools/snifferd.py`)
-   but were never built: blocked on "Setup requests" in STATE.md.
+   The [ESP32](../tools/esp32-sniffer/README.md) was flashed and
+   bench-tested on Dec 11 with serial output on channel 11. Confirm the
+   AP channel, establish a baseline near the adapter and choose a field
+   collector. The UDP path to `tools/snifferd.py` remains unverified.
+   See “Setup requests” in STATE.md for future build permissions.
 8. **Onset statistics:** with the v2.2 snapshots, collect the journal around
    each onset. Known: Nov 25 and Dec 1 began with an AP deauthentication
    (reason 4) and the first authentication attempt unanswered in the same
@@ -582,7 +477,7 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    read, 29 activation attempts unanswered.
 9. **Wedge frequency:** count onsets per week. Natural rate Nov 25 to Dec 1:
    three in six days. Under a scan every 5 s on the unmodified driver: two
-   in 92 load-minutes (Dec 2).
+   in 91 min 14 s of scan windows (Dec 2).
 10. **The :05/:35 ping failures of the reload era** have not recurred in the
    log-only era. Before reading anything into the pattern, check it against
    periodic jobs on the Pi and the router.

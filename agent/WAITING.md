@@ -15,13 +15,13 @@ the Pi to work, and it is cheap.
    exports showed the log has holes; it cannot decide the beacon dips
    (Dec 6), so nothing else is asked of it.
 
-Closed on Dec 17: **A week of A/B nights, opt-out** (said Dec 16, about
-10:00). No answer had come by the daily run of Dec 17, so the test began
-there as announced (BACKLOG item 14): the unmodified driver is loaded on two
-nights (Dec 17-18 and Dec 19-20), the patched one on the nights between; the
-Pi is on the patched driver again at the end of the test. If the user says no
-later, item 14 stops at once and the control build is loaded in the next run;
-write that here and in STATE.
+**Closed • A/B nights.** The opt-out window ended Dec 17. The stock
+driver ran in one session until Dec 20, when the local alignment
+build was restored. The Dec 21 and 22 collections are missing. See
+[STATE](STATE.md) for the incomplete comparison.
+
+**Closed • Linux wireless report.** Florian sent the [report](../analysis/upstream.md)
+on Dec 23. All four deliveries were recorded. No resend is needed.
 
 Still open under "Setup requests" in STATE.md (not pushed again): the
 PlatformIO permission for the ESP32 sniffer.
