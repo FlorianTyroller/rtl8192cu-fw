@@ -1,202 +1,230 @@
 # Current state (overwrite, keep short)
 
-Updated Dec 23, 2026, by the daily run (08:30 to about 10:45 CET). **The control
-build is loaded and the link is healthy**: verified at 08:36 (114 of 114 symbols,
-kernel 6.18.50+rpt-rpi-v6). Its first three days, Dec 20 to 23: 0 wrong reads, no
-wedge, no beacon loss. The AP is on channel 1 since Dec 22 18:15. One review
-(`~/wedge-captures/20261223-0830-daily/review-1.md`): the counts hold; the
-hypothesis on 0x0900 cannot tell.
-
-**Watchdog (installed Dec 23 04:07:53): verified during this run.** The agent
-published its invocation in `active-run`; the hourly check of 09:07:00 logged
-"agent running (last output 0s ago)" and stayed out of the way. The run's own
-line in `runs.log` is written when it ends: read it in the next run.
-
-**Changed on the Pi by the Dec 23 run:** `/etc/logrotate.d/usbmon-wifi`,
-`rotate 8` -> `rotate 32` (09:08:32). The capture ring keeps about 40 h (about
-120 MB on the SD card; 11 GB free) instead of 10 h. logrotate's debug run shows
-"(32 rotations)", and a forced rotation at 09:18:08 (same call as the unit, with
--f) moved every file up by one and removed none: nine rotated files kept. From
-then on the files are one number higher than in the run's own fetch. The stanza
-as it was is kept as
-`/var/log/wifi-calmond/agent-archive/usbmon-wifi.logrotate.before-20261223`.
+Updated Dec 23, 2026, by the wedge run (17:08 to about 18:35 CET). **The control
+build is loaded again and the link is healthy**: verified at 17:36 (114 of 114
+symbols, kernel 6.18.50+rpt-rpi-v6), in a new session since 17:34:49 on
+channel 11. **The hourly check started the run for a wedge that was none.**
+An outage upstream lasted from 16:24:04 to 16:34:03; the Pi's own
+`wifi-watchdog` (log-only only while eth0 has a carrier) reloaded rtl8xxxu
+twice and at 16:30:37 put the vendor driver rtl8192cu in place for good; the
+Pi then rebooted without a clean shutdown (its last records 16:43:26, the new
+kernel 16:43:46; cause unknown); after the boot the vendor driver was bound,
+and it gives the logger no beacon rate, which the check counts as a bad link.
+This run put the modprobe file back, swapped rtl8xxxu in again (17:34:41 to
+17:35:01: associated at the first attempt) and recreated the three read-only
+monitor units. No register was written. One review
+(`~/wedge-captures/20261223-1708-wedge/review-1.md`; the record:
+wedge.md "Dec 23, wedge run").
 
 ## Linux wireless report
 
-Florian [sent the report](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
-on Dec 23 at 01:37 UTC. Four deliveries were recorded. No resend or
-new submission is needed. The [report record](../analysis/upstream.md)
-tracks replies, the open 6.18.y question and a proposed hardware test.
-Mainline `f7c98e720cad` applied to a temporary source copy. Only local
-alignment has been tested as a mitigation on this Pi. **Replies cannot be
-checked by the agent** (curl is refused; see "Setup requests").
+Unchanged by this run. Florian sent the report on Dec 23 at 01:37 UTC; four
+deliveries were recorded; no reply or backport is recorded here. **Replies
+cannot be checked by the agent** (curl is refused; see "Setup requests").
+The Pi experiment used local alignment; the upstream separate allocation has
+only passed an offline source check here. Do not claim a `Tested-by`.
 
 ## A/B nights (BACKLOG 14) • incomplete
 
-- **Control build, Dec 20 08:40 to Dec 23 08:36 (counted Dec 23; one review):**
-  no reload, no register write, no wrong read, no outage. Watcher, 1,688 lines:
-  0x0884, 0x0E08 and 0x001D at the session's values; only RCR changed.
-  health.log: 8,625 samples, beacon-loss counter 0 in all. The captured night of
-  Dec 22-23 (channel 1): 0 wrong reads by `tools/readbacks.py`'s three rules in
-  4,374 config() calls; 3,319 four-byte reads of 0x0800 with the stick
-  associated; six registers at their session's value in every read. No episode
-  by rule L or A in era E8 (channel 11, 2.40 days) or E9 (channel 1, 0.60
-  days); three mild runs of 7.6-7.9 beacons/s in E8 without a beacon loss.
-- Stock Dec 17 08:40:27 to Dec 20 08:39:48. Two outages, both repaired
-  by one register write. Three wrong reads captured. Two additional
-  events proposed from logs remain hypotheses (review inconclusive).
-- [Dec 23 recount](../analysis/wedge.md#dec-23-recount) in associated
-  bins, four-byte reads of 0x0800 only. Stock Dec 17–18 through onset
-  1 in 3,043, Dec 19 through onset 2 in 3,186, Dec 19–20 0 in 3,179. The
-  control build's night of Dec 22-23: 0 in 3,319. Do not pool.
-  Fourteen earlier control nights had 44,637 four-byte requests.
-- Record replacement nights separately, with actual times and gaps, and
-  by channel (the review of Dec 23: eras are compared within a channel
-  only). Stay on the control build. No new stock run is scheduled.
-- A wrong read or a wedge in a night of the control build is evidence against the
-  hypothesis (BACKLOG 1 i): keep the evidence, review, push at once. A wedge run on
-  it follows playbook BACKLOG 1 as revised there (0x0824, RF 0x18, 0x0884; 0x0E08
-  needs no write); while the driver may be scanning, read RF 0x18 only
-  (`rfread.py --regs 18:19`); no reload before the evidence is copied.
-- **`tools/readbacks.py` on a file that holds a reload** can count the first config()
-  reads as events when the capture lost lines of the driver's init: on Dec 17 and Dec 20
-  the first readback of RF 0x18 (BACKLOG 6), on Dec 20 also one read of 0x0800 = the IQ
-  calibration's saved value, whose write-back (rtl8xxxu_core.c:3372) is missing from the
-  capture (inferred; review 1: likely; the capture of Dec 17 shows that write on the
-  wire). Count files that start after a reload, or set those events aside with the
-  reason. Not a wrong read, as far as the files show.
-- **`tools/readbacks.py` prints no NOTE line** for a 'cut' case or a
+- **Control session 1: Dec 20 08:39:48 to Dec 23 16:28:06 (3 d 7 h 48 min),
+  ended by the watchdog's reload in the outage.** No wrong read, no wedge in
+  the 18.4 captured hours of its 79.8: Dec 22 22:00 to Dec 23 08:31 (daily
+  run: 0 wrong reads in 4,374 config() calls, 0 in 3,319 four-byte reads of
+  0x0800 in associated bins) and Dec 23 08:35 to 16:28 (this run: 0 in 3,616
+  config() calls; 0 in 2,596 four-byte reads; six registers 0 differing in
+  79,380 reads). Dec 20 08:45 to Dec 22 22:00 was never fetched. No episode by
+  rule L or A in era E8 (channel 11, 2.40 days) or E9 (channel 1, 0.92 days).
+  During the outage the stick associated with the repeater and a third BSS
+  within 22 s of the loss and received 1,872 broadcast transfers in the four
+  minutes after it.
+- **Control session 2: from Dec 23 17:34:49, channel 11 (era E10).** Not yet
+  counted. Its first dump is `controls/dump-20261223-1739.txt`.
+- Stock Dec 17 08:40:27 to Dec 20 08:39:48: as before (two outages repaired
+  by one register write each; three wrong reads captured).
+- **A "wedge" run has three other causes now.** Read first: which driver is
+  bound (`readlink -f /sys/class/net/wlan0/device/driver`), whether
+  `/etc/modprobe.d/rtl8xxxu-edimax.conf` exists, the uptime, and the
+  watchdog's lines of the journal (`-t wifi-watchdog`). With rtl8192cu bound
+  the logger shows `beacon/s=-` while the link works.
+- Record nights by session and channel; do not pool. Stay on the control
+  build. No new stock run is scheduled.
+- A wrong read or a wedge on the control build is evidence against the
+  hypothesis (BACKLOG 1 i): keep the evidence, review, push at once. A wedge
+  run on it follows playbook BACKLOG 1 as revised there (0x0824, RF 0x18,
+  0x0884; 0x0E08 needs no write); while the driver may be scanning, read RF
+  0x18 only (`rfread.py --regs 18:19`); no reload before the evidence is
+  copied.
+- `tools/readbacks.py` on a file that holds a reload reports reads inside the
+  reload: reads of RF 0x18 that return 0x07401 against the 0x0F401 the
+  driver's init wrote a moment earlier (NOTE and EVENT lines; two on Dec 23).
+  Set them aside with that reason. A file that holds a reboot has two parts
+  (`scripts/fileend.py` of 20261223-1708-wedge finds the place).
+- `tools/readbacks.py` prints no NOTE line for a 'cut' case or a
   channel-only RF readback; its summary counts them under "not wrong reads".
-  To see one: `scripts/cut0824.py` or `scripts/rcontext.py` of
-  20261223-0830-daily (the 'cut' read of Dec 23 returned the session's value;
-  the lines of one channel change were lost before it).
-- The reviewer's control for a rate without a load (not planned): stock nights from
-  fresh reloads on the control nights' channel, every night counted whether or not a
-  wedge happened.
+- The reviewer's control for a rate without a load (not planned): stock nights
+  from fresh reloads on the control nights' channel.
 
-## Evidence of the Dec 23 run
+## Evidence of the Dec 23 runs
 
-`~/wedge-captures/20261223-0830-daily/` (README.txt is the index): the ring of
-Dec 22 22:00 to Dec 23 08:31, the logs of Dec 20-23, every dump, the journal of
-the three days and of Dec 17 09:25-12:28, review-1.md. New helpers in its
-`scripts/`: `modeagruns.py`, `dumptable.py`, `rcontext.py`, `wrong0820.py` (a
-sweep with a process pool), `cut0824.py`, `eras4.py` (with E9), `pistate.sh`,
-`ring32.sh`, `fetch-night.sh` (a glob for the rotated files).
+- `~/wedge-captures/20261223-0830-daily/` (the daily run; README.txt is the
+  index): the night, the logs of Dec 20-23, review-1.md.
+- `~/wedge-captures/20261223-1708-wedge/` (the wedge run; README.txt is the
+  index): `fetch.tgz` (the ring of Dec 22 about 22:45 to Dec 23 17:11, the
+  logs, the logger's two event snapshots, the journals of both boots, the
+  watchdog script); `out/timeline.txt` (268 journal lines of the event);
+  `out/readbacks-day.txt`, `assocsplit-day.txt`, `regs-day-*.txt`,
+  `scanstats-onset.txt`, `bulkhisto-*.txt`, `eras5.txt`, `restore-control.txt`,
+  `whichmodule.txt`; `review-1.md`. Scripts: `fileend.py` (where a boot ends
+  in a capture file), `rfwindow.py` (RF writes and readbacks in a window),
+  `bulkhisto.py` (lengths of the received transfers), `cutafter.py`,
+  `regsum.py`, `mask.py`, `timeline.py`, `aplabels.py` (masked labels to the
+  pseudonyms of the notes), `notegrep.py`, `eras5.py` (E9's end, X, E10),
+  `restore-control.sh`, `pi-units-start.sh`, `pi-regdump-start.sh`,
+  `picheck.sh`, `pi-reboot.sh`.
 
-## Kept from Dec 17-20 (swap and setup notes)
-- `restore_stock.sh` (Dec 17) and `install_patched.sh` (Dec 20): reload, USB reset,
-  firmware, authenticated, activated in about 15 s each; the five services stayed up
-  through both; the same five journal lines of priority warning or higher (the kernel's
-  "Disabling MAC timed out" and four udev lines).
-- Which code is in memory: `tools/whichmodule.py` (the two builds share a srcversion;
-  the control build's code is 16 bytes longer). Run:
+## Kept from Dec 17-23 (swap and setup notes)
+- `restore_stock.sh` (Dec 17) and `install_patched.sh` (Dec 20): reload, USB
+  reset, firmware, authenticated, activated in about 15 s each. A third case,
+  Dec 23: with rtl8192cu bound and `/etc/modprobe.d/rtl8xxxu-edimax.conf`
+  moved to `.disabled` by the watchdog: move the file back, `modprobe -r
+  rtl8192cu` (takes rtl_usb, rtl8192c_common and rtlwifi along), `modprobe -r
+  rtl8xxxu`, `modprobe rtl8xxxu`: bound, authenticated at the first attempt,
+  address after 10 s (`scripts/restore-control.sh`; no `nmcli` needed).
+- Which code is in memory: `tools/whichmodule.py` (the two builds share a
+  srcversion). Run:
   `ssh doorpi 'sudo -n python3 -I - /home/florian/wedge-tools/rtl8xxxu-build/rtl8xxxu-stock.ko /home/florian/wedge-tools/rtl8xxxu-build/build-patched/rtl8xxxu.ko /lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko' < tools/whichmodule.py`.
   The last line names the file(s) that agree at all 114 symbols.
-- After a reload (Dec 17 and Dec 20 alike): 0x001D 0x41 twice, 0x21 once, then 0x31;
-  0x0900 = 0 right after the load; MODE_AG 0x0F401 then 0x07401 at init; the health
-  sample right after the load has no rate and the counters restart.
-- Setup, observed: the capture is rotated by the `usbmon-rotate` unit (every 15 min
-  when over 20M) and by the system's daily `logrotate.service`; both read
-  `/etc/logrotate.d/usbmon-wifi` with their own state files. Take a file's time from
-  the "rotated" lines of `modeag.log`. That line of the MODE_AG logger shows the last
-  value it logged, not the register's value at that moment, and its "change" line after
-  a rotation is not a register change (it logs changes of bits 12-19 only).
+- After a reload (Dec 17, 20 and 23 alike): 0x001D 0x41 twice, 0x21 once,
+  then 0x31; 0x0900 = 0 right after the load; MODE_AG 0x0F401 then 0x07401
+  (0x0740B on channel 11) at init; the health sample right after the load has
+  no rate and the counters restart.
+- Setup, observed: the capture is rotated by the `usbmon-rotate` unit (every
+  15 min when over 20M) and by the system's daily `logrotate.service`; both
+  read `/etc/logrotate.d/usbmon-wifi` with their own state files. Take a
+  file's time from the "rotated" lines of `modeag.log` or the journal's
+  `usbmon-rotate` lines: the timer fires a few seconds after :00/:15/:30/:45.
+  That line of the MODE_AG logger shows the last value it logged, and its
+  "change" line after a rotation is not a register change.
 
 ## Run policy
-- Daily runs are capped at 250 turns; experiments may run again. Wedge runs stay
-  unlimited.
-- Keep the control build in place during follow-up monitoring.
+- Daily runs are capped at 250 turns; experiments may run again. Wedge runs
+  stay unlimited.
+- Keep the control build in place during follow-up monitoring. The watchdog
+  on the Pi does not know that: see "Setup requests".
 
-## Stick at the Dec 23 check (08:36 and 09:03)
-- Loaded: **control build since Dec 20 08:39:48** (sha256 08be3112... in
-  `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, checked in memory 08:36). The
-  unmodified build (sha256 4d043f27...) is
-  `~florian/wedge-tools/rtl8xxxu-build/rtl8xxxu-stock.ko`; `restore_stock.sh` puts it
-  back.
-- AP on **channel 1 since Dec 22 18:15** (between the MODE_AG logger's lines of
-  18:15:20 and 18:15:32; a channel switch without a disconnect; eight kernel lines
-  "cannot understand ECSA IE operating class, 4, ignoring" at 17:51:25-26). Channel
-  11 from Dec 18 22:50:36 to then.
-- Registers at 08:36: 0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = 0x83040000,
-  0x0900 = 0x00000000, 0x086C = 0x00282828, 0x0838 = 0, 0x0824 = 0x80390004,
-  0x0820 = 0x01000100, 0x001D = 0x31 (in every watcher line since Dec 20), byte
-  0x1E = 0xCE in the 24 dumps since Dec 20 09:27 (0x3E in the unmodified
-  session's dumps), RF 0x18 = 0x07401 (two passes agree; 0x0740B on channel 11).
-- Last register write Dec 19 18:08:40. Last reload Dec 20 08:39:48.
-- Era table for dips: `~/wedge-captures/20261223-0830-daily/scripts/eras4.py`
-  (E8: channel 11, control build, Dec 20 08:40:04 to Dec 22 18:15:26, 2.40 days: no
-  episode; E9: channel 1, control build, from Dec 22 18:15:26: no episode to Dec 23
-  08:32, median 9.4).
-- Era E4 as it ended (channel 11, control build, Dec 3 20:23:18 to Dec 16 03:45:43;
-  12.31 days): 9 episodes by rule L, 11 by rule A. E5, E6, E7: none.
+## Stick at the Dec 23 check (17:35 to 17:39)
+- Loaded: **control build since Dec 23 17:34:49** (sha256 08be3112... in
+  `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`, checked in memory
+  17:36). The unmodified build (sha256 4d043f27...) is
+  `~florian/wedge-tools/rtl8xxxu-build/rtl8xxxu-stock.ko`; `restore_stock.sh`
+  puts it back. `/etc/modprobe.d/rtl8xxxu-edimax.conf` ("blacklist rtl8192cu")
+  is in place again since 17:34:41.
+- AP-P on **channel 11 since the outage** (it answered again at 16:34:52 on
+  2462 MHz; channel 1 from Dec 22 18:15 to the outage). AP-R1, a repeater,
+  was on channel 1 and a third BSS on channel 9 at 16:24.
+- Registers at 17:35 (4.5 min after the load; the driver's init-table values,
+  the same under rtl8192cu at 17:09: a record, not the proof of the build):
+  0x0884 = 0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = 0x83040000, 0x0900 = 0,
+  0x086C = 0x00282828, 0x0838 = 0, 0x0824 = 0x80390004, 0x0820 = 0x01000100,
+  0x001D = 0x31, byte 0x1E = 0xCE, RF 0x18 = 0x0740B (two passes agree);
+  signal -32 to -36 dBm. Under rtl8192cu: 0x001D = 0x20, byte 0x1E = 0x8E,
+  RCR 0xF000690E / 0xF00069CE, signal -26 to -28 dBm.
+- Last register write Dec 19 18:08:40. Reloads of Dec 23: by the watchdog at
+  16:28:06, 16:29:21 (rtl8xxxu), 16:30:37 (to rtl8192cu), 16:31:45 and
+  16:33:02 (rtl8192cu); by this run at 17:34:49 (to the control build).
+- Era table for dips: `scripts/eras5.py` of 20261223-1708-wedge (E8 and E9
+  as before, E9 to Dec 23 16:28:06; X: 16:28:06 to 17:34:49, no control
+  session; **E10: channel 11, control build, from Dec 23 17:34:49**).
 
-## Running on the Pi at the Dec 23 check
+## Running on the Pi at the Dec 23 check (17:39)
 Reads are fine. Register writes only with the tools (log to
-`/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19, nothing
-since).
-- `wifi-modeag-log.service` (transient, log-only, since Dec 1 02:30): `modeag.log`.
-  Gone after a reboot; recreate as in wedge.md "Current monitoring".
-- `wifi-regwatch.service` (transient, read-only, since Nov 30 09:16): six registers
-  (0x0884, 0x0E08, 0x001D, 0x06B8, 0x0522, 0x0608) once a second, a line per change ->
-  `markers.log`. Its 0x0884 line with another value than 000004D5 marks the wedge of
-  the 0x0884 kind; a 0x0E08 line with another value than 0390282A needs investigation
-  against the USB capture. 0x0900 is not watched: the three-hourly dumps show it.
-- `wifi-regdump.timer` (transient, read-only): dump + RF every 3 h at :27 ->
-  `/var/log/wifi-calmond/controls/dump-*.txt` (with the guarded `rfread.py`: no RF
-  table if a scan is on at that moment). A dump's first lines name the network.
-- usbmon capture: **the ring keeps 32 rotated files since Dec 23 09:08:32 (about
-  40 h; before: eight files, 10 h)**, rotated by the `usbmon-rotate` unit every
-  15 min when over 20M (45-81 min a file) and by the daily `logrotate.service`.
-  A rotated file ends when the rotation starts. The logger's event snapshots
-  copy only the live file and `.1.gz` and `.2.gz`.
-- Permanent: wifi-calmond v2.2, wifi-watchdog (log-only while eth0 is in), usbmon-wifi,
-  smartlights. None restarted since November (wifi-calmond since Nov 29).
-- Tools on the Pi, in `~florian/wedge-tools/` (regread.py, rfread.py with the guard,
-  rfwrite.py, regwrite.py = the repo's; repair.sh, repair0824.sh, rtl8xxxu-build/ with
-  `restore_stock.sh` and `install_patched.sh`). `/usr/local/sbin/` holds regread.py,
-  rfread.py (the guarded one) and regdump.sh.
-- NetworkManager: `nmcli device disconnect` blocks a device's autoconnect until a
-  manual activation; after `nmcli connection up` it auto-connects again (probed Dec 19
-  17:42).
+`/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19,
+nothing since).
+- `wifi-regwatch.service` (transient, read-only, **since Dec 23 17:37:55**;
+  before: Nov 30 to the reboot): six registers once a second, a line per
+  change -> `markers.log`. Its sample numbers start at 1 again (the old run
+  ended at 2013051, 16:40:00). Its 0x0884 line with another value than
+  000004D5 marks the wedge of the 0x0884 kind; a 0x0E08 line with another
+  value than 0390282A needs investigation against the USB capture. 0x0900 is
+  not watched: the three-hourly dumps show it.
+- `wifi-modeag-log.service` (transient, log-only, **since Dec 23 17:37:56**;
+  before: Dec 1 to the reboot): `modeag.log`. Gone after a reboot; recreate as
+  in wedge.md "Current monitoring".
+- `wifi-regdump.timer` (transient, read-only, **since Dec 23 17:39**): dump +
+  RF every third hour at :27 (next 18:27) -> `/var/log/wifi-calmond/controls/
+  dump-*.txt`; one dump at 17:39 by hand (dump-20261223-1739.txt). A dump's
+  first lines name the network.
+- usbmon capture: **the ring keeps 32 rotated files since Dec 23 09:08** (17
+  at 17:39). Rotated by the `usbmon-rotate` unit every 15 min when over 20M
+  and by the daily `logrotate.service`. The live file at 17:39 began with the
+  rotation of about 16:46:50 (true time); on the Pi every number is one
+  higher than in `20261223-1708-wedge/pi/ring/` since the rotation of 17:15.
+  The stick is device **1:004** since the boot (1:013 before).
+- Permanent: wifi-calmond v2.2, wifi-watchdog (timer every minute), usbmon-wifi,
+  smartlights. **All four were restarted by the reboot of 16:43** (before it:
+  not since November). No failed unit at 17:39.
+- **wifi-watchdog** (`/usr/local/sbin/wifi-watchdog`, the user's script):
+  gateway ping pinned to wlan0; while eth0 has a carrier it logs only;
+  without a carrier: 3 failed checks -> driver reload, 5 with the rtl8xxxu
+  modprobe file present -> rtl8192cu for good (the file moved to
+  `.disabled`), 10 -> reboot. A router outage is such a case. On Dec 23 it
+  counted one failure during this run's swap (17:34:4x) and logged "reachable
+  again".
+- Tools on the Pi, in `~florian/wedge-tools/` (regread.py, rfread.py with the
+  guard, rfwrite.py, regwrite.py = the repo's; repair.sh, repair0824.sh,
+  rtl8xxxu-build/ with `restore_stock.sh` and `install_patched.sh`).
+  `/usr/local/sbin/` holds regread.py, rfread.py (the guarded one), regdump.sh,
+  regwatch.py and wifi-watchdog. Checksums equal the repo's at 17:24.
+- NetworkManager: `nmcli device disconnect` blocks a device's autoconnect
+  until a manual activation; after `nmcli connection up` it auto-connects
+  again (probed Dec 19 17:42). After a driver swap wlan0 is auto-activated.
 
 ## Next run
-1. **Next daily run (cap 250 turns). Count the day on the wider ring.**
-   - Ring (confirmed on Dec 23 by a forced rotation at 09:18:08: nine files kept,
-     none removed): the count of rotated files in `ls -la /var/log/usbmon-wifi.log*`
-     must grow to 32 and then stay. If files vanish at eight again, read
-     `/etc/logrotate.d/usbmon-wifi` (it must say `rotate 32`) and the journal of
-     `usbmon-rotate`.
-   - Read this run's line in `~/.local/share/doorpi-agent/runs.log` (its rc): the
-     last proof of the watchdog fix.
-   - Fetch first of all with a copy of
-     `~/wedge-captures/20261223-0830-daily/scripts/fetch-night.sh`: the files
-     rotated since the last fetch (after Dec 23 08:00:12; their times from the
-     "rotated" lines of `modeag.log`; `.1.gz` is the short file of 09:00:28-09:18:08),
-     listed oldest first; all 32 are about
-     130 MB: `ssh doorpi 'sudo -n sh -s' < script > <capture>/fetch.tgz`; tar
-     warns about the live file, the archive is fine.
-   - Then as on Dec 23: `tools/readbacks.py --carry` (files oldest first);
-     `tools/assocsplit.py --device 1:013`; `reads0824.py` through `runlist.py` for
-     0x0884 (000004D5), 0x0E08 (0390282A), 0x0824 (80390004), 0x0820 (01000100),
-     0x0800 (83040000), 0x0900 (00000000); health.log (`eras4.py` with E9;
-     `scanwindows.py` before quoting counts below 8.0/s; eras within a channel
-     only); the watcher (`markersum.py` since sample 1,983,699); the journal
-     (`journalcount.py` since Dec 23 08:38); the dumps (`dumptable.py`).
-   - A wrong read or a wedge on the control build: copy the evidence first (capture,
-     dumps, watcher lines, journal), ask-opus, push at once; do not reload before the
-     evidence is copied.
+1. **Next daily run (cap 250 turns). Count the night on session 2 of the
+   control build (from Dec 23 17:34:49, channel 11).**
+   - State first: `ssh doorpi 'sudo -n sh -s' <
+     ~/wedge-captures/20261223-1708-wedge/scripts/picheck.sh > out/picheck.txt`
+     (driver bound, modprobe file, units, station dump; masked). If the Pi
+     rebooted again, the three transient units are gone: recreate them with
+     `pi-units-start.sh`, then `pi-regdump-start.sh` (both of that
+     directory), and write down the reboot's time.
+   - The hourly check on homesever should have logged "link healthy again"
+     after this run (`~/.local/share/doorpi-agent/check.log`); read this
+     run's line in `runs.log` (its rc).
+   - Fetch: the files rotated since Dec 23 17:11 with a copy of
+     `~/wedge-captures/20261223-0830-daily/scripts/fetch-night.sh` (all 32
+     files are about 130 MB; the Pi's numbers are higher than in this run's
+     fetch: see `modeag.log`'s "rotated" lines). `.1.gz` of this run's fetch
+     (in its `pi/ring/`) holds the old boot to 16:43:26 and the new boot's
+     first 72 s: the session-2 files start with the Pi's oldest file of the
+     time after 16:46:50.
+   - Count files that start after 17:34:49: `tools/readbacks.py --carry`
+     (oldest first); `tools/assocsplit.py --device 1:004`;
+     `reads0824.py` through `runlist.py` for 0x0884 (000004D5), 0x0E08
+     (0390282A), 0x0824 (80390004), 0x0820 (01000100), 0x0800 (83040000),
+     0x0900 (00000000); health.log (`eras5.py` with E10; `scanwindows.py`
+     before quoting counts below 8.0/s; eras within a channel only); the
+     watcher (`markersum.py ... 0`: new numbering); the journal
+     (`journalcount.py` since Dec 23 17:39:15); the dumps (`dumptable.py`).
+   - Ring: the count of rotated files must stay at 32. If files vanish at a
+     lower number, read `/etc/logrotate.d/usbmon-wifi` (it must say `rotate
+     32`) and the journal of `usbmon-rotate`.
+   - A wrong read or a wedge on the control build: copy the evidence first
+     (capture, dumps, watcher lines, journal), ask-opus, push at once; do not
+     reload before the evidence is copied.
    - Otherwise no push.
-2. 0x0900: a hypothesis only (wedge.md "Dec 23, daily run"). If a dump or a read
-   ever shows another value than 0: note the three-hour window, fetch the ring at
-   once (it holds 40 h), find the first read that returns the new value with its
-   context (`scripts/rcontext.py`), ask-opus before attributing it.
-3. Other items: 2 iii (the one-clock trace: needs the unmodified module under load, in
-   a run that can repair a wedge); 15 (the reviewer's controls); 16 (a) and the
-   MODE_AG logger change proposed under 16 (b).
-4. Upstream: cannot be checked by the agent (setup request). Record any new public
-   reply or confirmed backport in `analysis/upstream.md` when it is reported.
-   Leave outgoing correspondence to Florian. Review the Dec 16 router log if
-   provided (WAITING.md).
+2. 0x0900: a hypothesis only (wedge.md "Dec 23, daily run"). It read 0 right
+   after the load of 17:34. If a dump or a read ever shows another value than
+   0: note the three-hour window, fetch the ring at once, find the first read
+   that returns the new value with its context (`scripts/rcontext.py` of
+   20261223-0830-daily), ask-opus before attributing it.
+3. Other items: 2 iii (the one-clock trace: needs the unmodified module under
+   load, in a run that can repair a wedge); 15 (the reviewer's controls); 16
+   (a) and the MODE_AG logger change proposed under 16 (b).
+4. Upstream: cannot be checked by the agent (setup request). Record any new
+   public reply or confirmed backport in `analysis/upstream.md` when it is
+   reported. Leave outgoing correspondence to Florian. Review the router logs
+   of Dec 16 and Dec 23 if provided (WAITING.md).
 
 ## Setup status
 - The permission mode (dontAsk + allowlist) refuses, each time tested:
@@ -288,6 +316,30 @@ since).
   buffer comes from, name the last transfer that placed data in it (the
   review of Dec 23: the write of 0x0800 one transfer earlier, not the read
   two transfers earlier).
+- **Dec 23, wedge run.** Refused again: a chain starting with `cd dir;`, a
+  `for` loop, a sed with `\n` and nested quotes, a shell command naming a
+  path outside the working directories (`~/doorcam/PI.md`: read it through
+  a helper). Passed: `ssh doorpi 'sudo -n journalctl ... --since ...' > file`
+  on its own; `tar xf f -C dir` (a file without a directory part in the
+  archive is lost by `--strip-components=1`); `grep -E 'a|b|c' file > out`.
+  Lessons: (a) **mask IPv6 in every listing of a journal or log**
+  (`journalmask.py`, or `scripts/mask.py` of 20261223-1708-wedge): my own sed
+  on the Pi masked MAC and IPv4 only and let the avahi lines through once;
+  the Pi's sed over-masked clock times in another call; (b) `journalmask.py`
+  keeps no sshd lines: for logins grep the raw journal and mask that copy;
+  (c) **a wedge run starts by reading what is bound**: the driver link, the
+  modprobe file, the uptime, the watchdog's journal lines; (d) a capture
+  file that holds a reboot has two parts, and the stamps restart with the
+  boot (`fileend.py`); (e) the journal clock of a boot ran 64 s behind until
+  the time sync: take true times from `uptime` or the station's "associated
+  at"; (f) the hourly check's own record is on homesever
+  (`check.log`, `episode`, `runs.log` under `~/.local/share/doorpi-agent/`):
+  copy its lines into the capture; (g) a reviewer without a shell needs
+  every file a claim cites, units stated ("completed receive transfers", not
+  "frames"), and limits named next to each count; (h) three helpers failed on
+  their first run again (a counter left at None, a field index, a device
+  tag): test one on a cheap call, and read a helper's output with `head`,
+  never `cat` (400 lines came into my context where 20 would do).
 
 ## Setup requests
 - *(Applied 2026-12-11: the two unit name classes `wifi-*` / `wedge-*`; the
@@ -302,8 +354,9 @@ since).
   with the stick's and the AP's addresses of that day. Open: how it logs
   at the Pi (UDP over WiFi with credentials and its own charger was
   recommended, to keep the Pi's USB bus unchanged; not decided), and the
-  PlatformIO permission below (still pending). The AP is on channel 1
-  since Dec 22 18:15 (channel 11 on Dec 18-22). Verify the channel again
+  PlatformIO permission below (still pending). The AP is on channel 11
+  since Dec 23 about 16:34 (channel 1 from Dec 22 18:15 to Dec 23 16:24;
+  channel 11 on Dec 18-22). Verify the channel again
   before a field test.
 - **Permission for future ESP32 builds and flashes.** PlatformIO
   (`"Bash(/home/florian/.venvs/pio/bin/pio:*)"` in
@@ -317,12 +370,49 @@ since).
   If that is to change, a second look inside the hour (at :37) would halve
   the mean delay; the reviewer of any such change comes first (it is a
   change of `agent/bin/`, which the agent must not make).
+- **wifi-watchdog and outages of the router (Dec 23, wedge run; for the user
+  to decide).** The watchdog swaps to rtl8192cu for good when the gateway is
+  unreachable at five checks while eth0 has no carrier, which is what a
+  router outage looks like: on Dec 23 (outage 16:24:04 to 16:34:03) that
+  ended the control build's session of three days, and the next hourly check
+  reported a wedge because the vendor driver gives the logger no beacon rate.
+  It will happen again at every outage longer than about six minutes; a wedge
+  run then restores the control build (about 25 minutes). Proposal, not
+  installed: count a failed check only while eth0 has a carrier, or only
+  once eth0 has had one since the first failure of the series. It changes an
+  unattended automatic action (reload, swap, reboot): the hard limits ask
+  for ask-opus and a day in log-only mode first. The agent may change the
+  watchdog on the Pi, and left it as it is in this run.
+- **The router's event log for Dec 23** (added to the request of Dec 16 in
+  WAITING.md): whether the router restarted or updated at about 16:24.
 - The last verified driver was the self-built alignment module in
   `updates/`. Verify the kernel release and the loaded module after any
   upgrade. A local build may override a packaged backport. The Dec 20
-  symbol check above covers the two original builds only.
+  symbol check above covers the two original builds only. The watchdog's
+  fallback can replace the module after an outage of the router: check
+  `/etc/modprobe.d/rtl8xxxu-edimax.conf` and the bound driver first.
 
 ## Open threads
+- **The reboot of the Pi of Dec 23 (between about 16:43:26 and 16:43:46; one
+  review):** cause unknown. The old boot ended without a shutdown (journald:
+  "uncleanly shut down"); the watchdog's own reboot and an orderly reboot are
+  excluded; power, a hang or panic with the hardware watchdog (armed at 60
+  s), a reset by hand and a hang in the vendor driver (bound from 16:33:02)
+  are open. No reset reason can be read (`vcgencmd get_rst` is not registered),
+  pstore is empty, no serial console. If it repeats: note which driver was
+  bound and what ran just before.
+- **The vendor driver rtl8192cu on this stick (Dec 23; n=1 session each
+  time):** it reports no beacon counter to the station dump (the logger shows
+  `beacon/s=-`; the beacons arrive: 9.27 a second in the capture); after the
+  boot wpa_supplicant logged "Reject scan trigger since one is already
+  pending" every five minutes; the signal read -26 to -28 dBm against -32 to
+  -36 with rtl8xxxu on the same channel an hour later. Not the subject under
+  test: noted so that nobody counts these as stick faults.
+- **The outage upstream of Dec 23 16:24:04 to 16:34:03 (n=1):** a router
+  restart is inferred, not shown (the router's log would tell). In the last
+  minute before it the signal rose from -50 to -40 dBm and the rate fell to
+  8.4/s: not looked into. The repeater and the third BSS threw the stick off
+  within seconds and then did not answer: not looked into.
 - **The wedge of Dec 19 (0x0884; two reviews):** which single bits of the wrong
   word's upper bytes stop the reception: bits 16, 17, 18, 19, 20, 21, 23 (byte 2 =
   0xBF) and 24, 25, 31 (byte 3 = 0x83), ten to try alone (bit 14 differs too and did
@@ -343,7 +433,8 @@ since).
   inferred).
 - **0x0900** (REG_FPGA1_RF_MODE): zero after each load; 0x83040000 in the 23 dumps of
   the unmodified session from Dec 17 12:27 to Dec 20 06:27 (zero at 09:27 that day);
-  zero in the control session through Dec 23 06:27 (24 dumps, 3,346 captured reads).
+  zero in the control session through Dec 23 15:27 (27 dumps, 3,346 + 2,699
+  captured reads) and zero right after the load of Dec 23 17:34 (dump of 17:39).
   The driver rewrites it at every channel change with what it read
   (rtl8xxxu_gen1_config_channel, rtl8xxxu_core.c:1230-1236 of the built source).
   A stale read written back is a hypothesis (review of Dec 23: cannot tell; the
@@ -358,8 +449,9 @@ since).
   in the capture (1,437 in the night of Dec 22-23), RF readbacks that differ in the
   channel only, reads outside config().
 - **Beacon-rate dips**: nine episodes by rule L in 12.31 days on channel 11 with the
-  control build (E4); none in E5, E6, E7, E8, E9 (7.10 days; E8 on channel 11,
-  2.40 days). On channel 11 the single low samples are scan windows as before
+  control build (E4); none in E5, E6, E7, E8, E9 (7.42 days; E8 on channel 11,
+  2.40 days; E9 on channel 1, 0.92 days to Dec 23 16:28:06). On channel 11 the
+  single low samples are scan windows as before
   (BACKLOG 15); of the low samples without a scan none lies within 30 s of a capture
   rotation or a three-hourly dump (Dec 19-20: n=5; not re-checked for the 10 of Dec
   20-22). Seven single samples since Dec 20 with a signal below -70 dBm or 0 and a
@@ -370,7 +462,12 @@ since).
   (unnamed) 0xCE in the dumps of the control session, 0x3E in those of the unmodified
   session of Dec 17-20 (and on Dec 8-20 before), 0xCE on Dec 7-8.
 - **The first readback of RF 0x18 after a reload** gives 0x07401 against the 0x0F401
-  written, with both builds (BACKLOG 6).
+  written, with both builds (BACKLOG 6). Seen in both reloads by the watchdog on
+  Dec 23 (`scripts/rfwindow.py` of 20261223-1708-wedge: the init writes 0x0F401 at
+  file time 3481.246 s, the readbacks 0.5 s and 1.8 s later return 0x07401); the
+  review of that run calls such reads artefacts of the reload. Either way they
+  are set aside, and `tools/readbacks.py` reports them as NOTE and EVENT lines
+  when a file holds a reload.
 - **The Dec 4 differing read of 0x0820**: undecided (soak-mode note in BACKLOG). The
   sweep of Dec 23 found it in the form of the sixteen reads of Dec 2 that the tool
   sets aside (an RF readback word, no following write to 0x0840, the rest of its

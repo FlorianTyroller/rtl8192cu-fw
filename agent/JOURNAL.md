@@ -3075,3 +3075,66 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - About 185 tool calls. GLM quota at the end: 5h window 20.1 % at 09:21 (0.1 % at
   08:30), weekly window 23.9 %. No push to the user: no wedge, no wrong read, no
   overturned claim.
+
+## 2026-12-23, wedge run (17:08 to about 18:30; a "wedge" that was none: an outage upstream, the Pi's watchdog falling back to the vendor driver, and a reboot of the Pi; the control build restored; one review)
+
+- Start 17:08 (the hourly check of 17:08:04: link_bad=1). STATE, BACKLOG, the journal,
+  WAITING and the inbox read. The Pi at 17:09: up 25 minutes, wlan0 connected on channel 11,
+  the transient monitor units gone; the vendor driver rtl8192cu was bound (found at 17:19).
+- Evidence copied first (17:11-17:12): the capture ring of Dec 22 about 22:45 to Dec 23
+  17:11, the three logs, the logger's two event snapshots, the journals of both boots, the
+  watchdog script (`~/wedge-captures/20261223-1708-wedge/`; README.txt is the index).
+- The event, from the journal and the capture (observed): 16:24:04 "eth0: Link is Down",
+  16:24:05 beacon loss. On the control build the stick associated with the repeater and a
+  third BSS of the SSID, was thrown off by both, and sent 206 probe requests and received
+  1,872 broadcast and 113 unicast transfers in the four minutes after the loss. The unit
+  wifi-watchdog counted the gateway unreachable eight times (16:25:15 to 16:34:19): it
+  reloaded rtl8xxxu at 16:28:06 and 16:29:21, moved the rtl8xxxu modprobe file aside and
+  loaded rtl8192cu at 16:30:37 ("going back to rtl8192cu"), and reloaded that at 16:31:45
+  and 16:33:02. eth0's link returned 16:34:03; the stick associated with AP-P at 16:34:52,
+  on channel 11. An outage upstream, consistent with a router restart (inferred).
+- The Pi's previous boot ended without a clean shutdown: its journal stops at 16:42:16, it
+  lived on to about 16:43:26 (health rows, capture), the kernel started 16:43:46, journald
+  logged "corrupted or uncleanly shut down". The cause cannot be told (the watchdog's own
+  reboot and an orderly reboot are excluded by the records).
+- With rtl8192cu the logger writes "beacon/s=-": that driver reports no beacon counter to
+  the station dump. The beacons arrived (9.27 beacon-length receive transfers a second in
+  the capture) and pings passed: the check's rule read twenty such samples as a bad link.
+- The control build's session Dec 20 08:39:48 to Dec 23 16:28:06 ended by the watchdog's
+  reload. Its last day, 08:35 to 16:28 (eight files, 472.0 min): 0 wrong reads by the three
+  rules in 3,616 config() calls; 0 in 2,596 four-byte reads of 0x0800 in associated bins;
+  0x0884, 0x0E08, 0x0824, 0x0820, 0x0800 and 0x0900 at the session's value in 79,380 reads;
+  era E9 (0.92 days) no episode by rule L or A; the journal of the day no wlan0 event before
+  the outage. Of the session's 79.8 h, 18.4 h were captured.
+- Restored 17:34:41-17:35:01 (`scripts/restore-control.sh`): the modprobe file moved back,
+  the vendor stack removed, rtl8xxxu loaded again: authenticated and associated at the first
+  attempt, address after 10 s, 9.1-9.4 beacons/s from 17:35:55, the control build in memory
+  (114 of 114 symbols). The three monitor units recreated at 17:37:50-17:39 (the dump
+  timer's first calendar spec was rejected; corrected). No register written.
+- Review 1 (17:51-17:57; review-brief-1.txt -> review-1.md): the facts hold as worded after
+  it. Completed or corrected by it: a second association with the repeater; the channel
+  change of AP-P is no sign of a restart; the old boot outlived its journal; the new boot's
+  journal clock ran 64 s behind until the time sync; my sentence on the two EVENT lines of
+  the reloads did not hold as worded (they are reads inside a reload: set aside); "frames"
+  are completed receive transfers; the register values after a load are init-table values
+  and were the same under the vendor driver; the limits of the count (18.4 of 79.8 h, 1,232
+  transfers not judged, about 28,300 watcher reads among the 0x0884 and 0x0E08 counts). Its
+  Q3 (did the beacons arrive with the vendor driver?) was decided afterwards from the
+  capture. All applied to the README, wedge.md, STATE and BACKLOG.
+- End-of-run checks from the Pi: 18:09 (tools/linkcheck.sh): associated on channel 11,
+  9.2-9.4 beacons/s at -32 dBm, pings through wlan0 4 of 4, smartlights HTTP 200, the
+  registers at the session's values, RF 0x18 = 0x0740B (two passes agree), no wlan0 event in
+  the last 12 minutes; 18:09 (pistate.sh): rtl8xxxu bound, the modprobe file in place, the
+  five services and the three monitor units active, no failed unit. The hourly check of
+  18:07:00 logged "agent running".
+- Changed in the repo: wedge.md (a table row of the recount; the section "Dec 23, wedge
+  run"; dated notes in "Current monitoring"), STATE, BACKLOG 1 (step 0) and 14, WAITING
+  (the router log request now covers Dec 23 too).
+- Not done: the watchdog's rule on the Pi (a proposal under "Setup requests": a router
+  outage of about six minutes makes it replace the control build); upstream replies (curl
+  is refused); BACKLOG 15, 2 iii, 16 (a).
+- Slips: in the README of the capture directory (among them the Pi's IPv6 addresses in
+  avahi lines reached my context once; one listing of 400 lines).
+- About 180 tool calls. GLM quota at the end: 5h window about 15 % at 18:10 (0.1 % at
+  17:08), weekly window about 27 %. One push to the user at about 18:15 (no wedge; the
+  outage; the watchdog's fallback; the reboot; restored; the open question on the watchdog).

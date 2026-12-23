@@ -30,6 +30,10 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build Dec 3–16, thirteen nights | 41,457 | 39 | 0 counted | 0 |
 | Alignment build Dec 16–17 | 3,180 | 3 | 0 counted | 0 |
 | Alignment build, night Dec 22–23, channel 1 | 3,319 | 3 | 0 | 0 |
+| Alignment build, day Dec 23 08:35–16:28, channel 1 | 2,596 | 3 | 0 | 0 |
+
+The last row ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
+ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -121,6 +125,81 @@ once and 0x00 eight times. The other seventeen returned an RF readback word
 with the rest of their channel change missing from the capture (Dec 2 under
 the scan load, on both builds; Dec 4 on the control build): the form
 `tools/readbacks.py` sets aside, not counted.
+
+## Dec 23, wedge run: an outage upstream, the watchdog's fallback, and a reboot of the Pi
+
+The hourly check started this run at 17:08 for a wedge that was none. The
+stick was not wedged: no register read differed from the session's value
+and it went on sending and receiving. One review (review 1 of that run:
+the facts hold as worded below; `~/wedge-captures/20261223-1708-wedge/`).
+
+- **What happened (observed).** At 16:24:04 the Pi's Ethernet link to the
+  router went down and one second later the stick lost its AP: an outage
+  upstream from 16:24:04 to 16:34:03 (n=1), consistent with a router restart
+  (inferred: the router answered DHCP again at 16:34:37 and AP-P answered
+  the stick again at 16:34:52, then on channel 11). A channel change alone
+  shows nothing: AP-P changed channel without a restart on Dec 18 and Dec 22.
+  On the control build the stick associated with the repeater AP-R1 (key
+  handshake completed 16:24:09) and with a third BSS of the SSID on channel 9
+  (16:24:26), was thrown off by both within seconds, and no activation found
+  the SSID again until 16:34.
+- **The stick worked (observed).** In the four minutes after the loss it
+  sent 206 probe requests and received 1,872 broadcast and 113 unicast
+  transfers (85 of the unicast within 40 ms of one of its own probes).
+- **The watchdog acted (observed; the unit `wifi-watchdog`).** Its log-only
+  mode lasts only while eth0 has a carrier. It reloaded rtl8xxxu at 16:28:06
+  and 16:29:21, and at its fifth failed check (16:30:37) it moved
+  `/etc/modprobe.d/rtl8xxxu-edimax.conf` to `.disabled` and loaded the
+  vendor driver rtl8192cu "for good", which it reloaded twice more.
+  Inference (review: holds as an inference): these actions followed the
+  outage, not a fault of the stick or of the control build. Its checks ran
+  with eth0 down, the vendor driver found no AP either before 16:34, and
+  the stick associated 49 s after eth0's link returned. Whether the control
+  build would have reconnected by itself once AP-P was back was not tested:
+  the watchdog had replaced it before then.
+- **The session of the control build ended at 16:28:06** after 3 days
+  7 h 48 min, by that reload. Its last day, 08:35 to 16:28 (eight files,
+  472.0 min): 0 wrong reads by the three rules of `tools/readbacks.py` in
+  3,616 config() calls; 0 in 2,596 four-byte reads of 0x0800 in associated
+  bins; six registers at the session's value in 79,380 reads (0x0884
+  31,010; 0x0E08 31,014; 0x0824 5,983; 0x0820 5,976; 0x0800 2,698; 0x0900
+  2,699; about 28,300 of the first two are the register watcher's own). Era
+  E9 (channel 1, 0.92 days, median 9.4): no episode by rule L or A. The
+  journal from 08:38:29 to 16:24:04 has no wlan0 event. Of the session's
+  79.8 h, 18.4 h were captured and counted; 1,232 transfers longer than 2 ms
+  were not judged.
+- **Why the check saw a wedge (observed).** With rtl8192cu the logger writes
+  `beacon/s=-`: that driver reports no beacon counter to the station dump.
+  The check counts a sample as bad whose rate is "-" or below 2, so at
+  17:08:04 it found twenty bad samples. The beacons did arrive: 9.27 receive
+  transfers of beacon length a second in the capture of that driver (9.44
+  with the control build), and pings through wlan0 passed.
+- **The Pi rebooted (observed); the cause cannot be told.** The old boot's
+  journal ends at 16:42:16 with no shutdown lines. It lived on: health rows
+  to 16:43:23, its capture to about 16:43:26. The kernel started at 16:43:46
+  and journald logged the old journal "corrupted or uncleanly shut down".
+  The records exclude the watchdog's own reboot (it needs ten failed checks;
+  the count was cleared at 16:35:27) and an orderly reboot. They leave open a
+  loss of power, a hang or kernel panic followed by the hardware watchdog
+  (armed at 60 s), a reset by hand, and a hang in the vendor driver. It came
+  9 min 14 s after the vendor driver was last loaded.
+- **Restored 17:34:41 to 17:39:15 (observed).** The modprobe file moved
+  back, the vendor stack removed, rtl8xxxu loaded: associated with AP-P at
+  the first attempt (channel 11), 9.1 to 9.4 beacons/s from 17:35:55, the
+  control build in memory (114 of 114 symbols), the three read-only monitor
+  units recreated. A new session of the control build (era E10) runs from
+  17:34:49 on channel 11. The register values right after the load are the
+  driver's init-table values and were the same under the vendor driver: they
+  are a record, not the proof of the build.
+
+**What this changes.** Nothing for the hypothesis: no wrong read and no
+wedge on the control build in 18.4 captured hours. For the method: an outage
+of the router longer than about six minutes makes the watchdog replace the
+control build by the vendor driver and end the session, and the next hourly
+check reports a bad link because of the missing counter. A wedge run reads
+first which driver is bound and what the journal says (STATE, "Next run").
+The watchdog's rule is the user's; a change of it is proposed in STATE under
+"Setup requests".
 
 ## Earlier reports
 
@@ -2034,7 +2113,7 @@ of the time.
 
 ## Current monitoring
 
-- **Driver last verified Dec 20.** The alignment build first ran on
+- **Driver last verified Dec 23, 17:36.** The alignment build first ran on
   Dec 2 at 17:14. The unmodified driver then ran in one session from
   Dec 17 08:40:27 to Dec 20 08:39:48, with repairs on Dec 18 and 19.
   The Dec 20 reload restored local alignment. `tools/whichmodule.py`
@@ -2042,6 +2121,12 @@ of the time.
   the loaded symbols before attributing new observations to either.
   At that check the AP was on channel 11, 0x0E08 read 0x0390282A and RF
   0x18 read 0x0740B. Compare changes with captures before counting errors.
+  *[Dec 23: that session ended at 16:28:06 by the wifi-watchdog's reload
+  during an outage upstream; the watchdog then loaded the vendor driver
+  rtl8192cu. A new session of the control build runs from Dec 23 17:34:49 on
+  channel 11 (114 of 114 symbols). The vendor driver was bound from 16:30:37
+  to 17:34:49 and reports no beacon counter: `whichmodule.py` and the driver
+  link, not the logger's rate, say which driver runs.]*
 - **Module files on that kernel.** `tools/rtl8xxxu-fix/` built the
   v6.18.50 driver with `usb_buf ____cacheline_aligned` on the Pi.
   The local module at `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`
@@ -2078,6 +2163,16 @@ of the time.
   cases — a correlation, not a mechanism). [2026-11-30: since the
   watchdog stopped reloading, no such failure in about 20 h of settled
   link (Nov 30 section).]
+  *[Dec 23, wedge run: the log-only mode lasts only while eth0 has a
+  carrier. In the outage upstream of 16:24 to 16:34 the watchdog found no
+  carrier, reloaded rtl8xxxu twice (16:28:06, 16:29:21) and, at its fifth
+  failed check (16:30:37), moved `/etc/modprobe.d/rtl8xxxu-edimax.conf` to
+  `.disabled` and loaded rtl8192cu for good, as its script provides. Its
+  three limits without a carrier are: 3 failed checks → reload, 5 → the
+  vendor driver, 10 → reboot. After a reboot the vendor driver is bound
+  until the file is put back (done at 17:34:41). The vendor driver gives the
+  logger no beacon rate, so the hourly check reports a bad link. See the
+  Dec 23 wedge run section.]*
 - **ARP**: the Pi answered ARP for its WiFi address on its Ethernet
   port, so LAN traffic to the WiFi address went over the cable. Fixed
   2026-11-25 (`arp_ignore=1`, `arp_announce=2`); verified from another
@@ -2097,8 +2192,14 @@ of the time.
   link has been bad for 5 min (copy only, at most 10 events kept).
 - **usbmon capture**: `cat /sys/kernel/debug/usb/usbmon/1u` appended to
   `/var/log/usbmon-wifi.log`, rotated every 15 min by `usbmon-rotate`
-  when the file is above 20 MB; 8 rotated files are kept (60–90 min of
-  capture each on Nov 29). *[Dec 2: rotation is by size, not time —
+  when the file is above 20 MB; 32 rotated files are kept since Dec 23
+  09:08, about 40 h (eight before). *[Dec 23, wedge run: a file that holds a
+  reboot has two parts, before and after it; its stamps restart with the
+  boot, which the unwrap rule of the tools takes for a wrap
+  (`scripts/fileend.py` of that run finds the place). The stick's USB device
+  number changes with a boot: 1:013 before Dec 23 16:43, 1:004 after. The
+  journal clock of a boot runs about a minute behind until the time sync.]*
+  *[Dec 2: rotation is by size, not time —
   7 to 75 min per file that day, less under a scan load — and a file
   longer than 4096 s holds every stamp twice.]* Only the first 32 bytes of each transfer are
   recorded: the RX descriptor without the frame header, the TX
@@ -2118,7 +2219,10 @@ of the time.
 - **Register watcher** (`wifi-regwatch`, transient unit on the Pi since
   2026-11-30 09:16, read-only, `tools/regwatch.py`): six registers once
   a second, every change logged to `/var/log/wifi-calmond/markers.log`.
-  Gone after a reboot, like the controls.
+  Gone after a reboot, like the controls. *[Dec 23: recreated at 17:37:55
+  after the reboot of 16:43, with the MODE_AG logger (17:37:56) and the
+  three-hourly dump timer (every third hour at :27); the watcher's sample
+  numbers start at 1 again.]*
 
 ## Verdict so far
 

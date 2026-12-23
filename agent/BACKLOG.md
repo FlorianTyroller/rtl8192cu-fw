@@ -56,6 +56,26 @@ without the agent's load, all while the stick was associated.
       (era E9, `scripts/eras4.py` of that directory). Next: count each day
       again, channel by channel. The ring keeps 40 h since Dec 23 09:08: a
       run fetches the files rotated since its last fetch.
+    - **Dec 23, wedge run: that session ended at 16:28:06** by the
+      Pi's wifi-watchdog, which reloaded rtl8xxxu twice and swapped to the
+      vendor driver rtl8192cu during an outage of the router (16:24:04 to
+      16:34:03); the Pi also rebooted without a clean shutdown (cause
+      unknown). No wrong read and no wedge on the control build in the
+      outage: it associated with the repeater within 4 s of the loss and
+      received 1,872 broadcast transfers in the four minutes after it. Its
+      last day (08:35 to 16:28): 0 wrong reads in 3,616 config() calls,
+      0 differing reads of six registers in 79,380 (`20261223-1708-wedge/`,
+      one review; wedge.md "Dec 23, wedge run"). **Session 2 of the control
+      build runs from Dec 23 17:34:49 on channel 11 (era E10,
+      `scripts/eras5.py` of that directory): count it separately.** Of
+      session 1 only 18.4 of 79.8 h were captured.
+    - A run that the hourly check starts as a "wedge" now has three other
+      known causes: the watchdog's fallback after an outage of the router
+      (the vendor driver gives the logger no beacon rate), a reboot of the
+      Pi, and a real wedge. Read the bound driver, the modprobe file, the
+      uptime and the watchdog's journal lines before the playbook; restore
+      with `restore-control.sh` of `20261223-1708-wedge/scripts/` when
+      rtl8192cu is bound.
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
@@ -283,6 +303,17 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    With sudo, in this order. Evidence before any recovery. Dec 2: both
    repairs were done by hand with the logged tools; the two scripts named
    below have not yet run end to end.
+   *[Dec 23, wedge run: step 0 comes first. The check calls the link bad
+   when the logger has no beacon rate. Read what is bound
+   (`readlink -f /sys/class/net/wlan0/device/driver`), whether
+   `/etc/modprobe.d/rtl8xxxu-edimax.conf` exists, `uptime`, and the
+   watchdog's lines of the journal (`picheck.sh` of
+   `~/wedge-captures/20261223-1708-wedge/scripts/`). With rtl8192cu bound
+   the stick is not wedged: the wifi-watchdog replaced the driver during an
+   outage of the router (STATE, "Setup requests"). After a reboot the three
+   transient monitor units must be recreated (`pi-units-start.sh`, then
+   `pi-regdump-start.sh`, same directory). The run of Dec 23 needed none of
+   the steps a to f below.]*
    a. Interrogate with the template `tools/remote-interrogate-1626.sh`
       (on the Pi as `~florian/wedge-tools/remote-interrogate-1626.sh`;
       it prints a gzipped tar) into
