@@ -2978,3 +2978,100 @@ The run continues after this entry (experiments after 16:00, see part 2).
   Both installed scripts matched `e6a48fb`. The paired watchdog update
   remains pending. No new Pi measurements, deployment or outgoing mail
   by the agent during this documentation update.
+
+## 2026-12-23 — watchdog installed on homesever
+
+- Florian installed `doorpi-check` and `doorpi-agent` at 04:07:53 CET.
+  Both files matched commit `b8226b6` byte for byte, were executable
+  (mode 755) and passed `sh -n`. All four offline tests passed using
+  the installed scripts as input. The systemd units were unchanged.
+- The hourly check started at 04:07:54 and finished at 04:08:03 with
+  `link_bad=0 services_down=none`. No agent was running during that
+  check. Verify the first scheduled daily run at 08:30 separately
+  using its transcript, exit status and the systemd journal.
+  *[Done in the run below: the check of 09:07:00 saw the run as running
+  and stayed out of the way.]*
+
+## 2026-12-23, daily run (08:30 to about 09:25; three days of the control build: 0 wrong reads, no wedge; 0x0900 on the control build; BACKLOG 16 b listed; the capture ring widened to 40 h; one review)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty;
+  photodrop nothing new since Dec 19; one Claude-web image of Dec 22 17:18 (a
+  token-usage panel: not this project). The uncommitted edits of the night (the
+  watchdog installation) were consistent with what this run saw and are committed
+  with this entry.
+- Fetched the ring first (08:31-08:33): Dec 22 22:00:08 to Dec 23 08:31, control
+  build, channel 1. `tools/readbacks.py --carry`: 450,784 control transactions,
+  4,374 config() calls, 0 wrong reads by its three rules; 1,437 transfers longer
+  than 2 ms (not judged); 3 callbacks and 6 submits lost. Its "1 read of 0x0824
+  after a cut HSPI sequence" (file .4) is a lost-lines artefact: the lines of one
+  channel change are missing after "write 0824 = 8C390004" and the next read
+  returned 80390004. `tools/assocsplit.py`: 3,319 four-byte reads of 0x0800 in
+  associated bins, 27 in mixed bins. Six registers against the session's value:
+  0 differing (0x0884 0 of 41,222; 0x0E08 0 of 41,223; 0x0824 0 of 7,271; 0x0820
+  0 of 7,267; 0x0800 0 of 3,346; 0x0900 0 of 3,346).
+- The Pi at 08:36: control build in memory (114 of 114 symbols), kernel
+  6.18.50+rpt-rpi-v6, the five services active and not restarted since November,
+  no failed unit, no register write since Dec 19 18:08:40. Watcher, Dec 20 09:00
+  to Dec 23 08:30 (1,688 lines): 0x0884, 0x0E08 and 0x001D unchanged; only RCR
+  changed (844 scans). health.log: 8,625 samples, the beacon-loss counter 0 in
+  all, no tx failure. Journal of the three days (16,347 lines): no disconnect, no
+  beacon loss, no state change; eight kernel lines "cannot understand ECSA IE
+  operating class, 4, ignoring" (Dec 22 17:51:25-26).
+- The AP moved from channel 11 to channel 1 on Dec 22 between 18:15:20 and
+  18:15:32 without a disconnect (the MODE_AG logger); era E9 added to eras4.py.
+  E8 (channel 11, 2.40 days) and E9 (channel 1, 0.60 days): no episode by rule L
+  or A; three mild runs of 7.6-7.9 beacons/s in E8 (Dec 20 18:05-18:07, four
+  adjacent samples; Dec 21 04:49-04:52, alternating; Dec 22 00:06-00:07, two),
+  none with a beacon loss.
+- 0x0900 (REG_FPGA1_RF_MODE): 0 in the 24 dumps of Dec 20 09:27 to Dec 23 06:27
+  and in 3,346 reads, on the control build; 0x83040000 in the unmodified
+  session's dumps from Dec 17 12:27 and in its captured reads. The source
+  (`rtl8xxxu_gen1_config_channel`, rtl8xxxu_core.c:1230-1240 of the built module)
+  and the capture show the driver rewriting 0x0900 at every channel change with
+  what it read (Dec 19: 404 of 404; Dec 22: 378 of 378; after the load of Dec 17:
+  125 of 125 at 0). Hypothesis: one read that returned the word last placed in
+  the driver's buffer (the 0x83040000 of the write to 0x0800 one transfer
+  earlier), written back on Dec 17 between 09:29:54 and 12:27. Review 1: cannot
+  tell (the device returning that word would give the same capture; the firmware
+  is not excluded; 11 captured hours cannot separate the builds). Written into
+  wedge.md as a hypothesis, not counted as a wrong read.
+- BACKLOG 16 (b), not reviewed: a sweep of 537 archived capture files for reads
+  of 0x0820 other than 0x01000100 (scripts/wrong0820.py, a process pool): 184
+  places, 26 distinct. Nine have the write's word (Nov 29; Nov 30 twice; Dec 1
+  twice; Dec 2 three times; Dec 19): each is followed by a write to 0x0840 and a
+  readback of 0x08B8 with bits 12-19 clear; the readback before showed 0x07 once
+  and 0x00 eight times. Seventeen returned an RF readback word with no following
+  write to 0x0840: the form the tool sets aside (Dec 2 on both builds under the
+  scan load; Dec 4 on the control build).
+- Changed on the Pi: `/etc/logrotate.d/usbmon-wifi`, `rotate 8` -> `rotate 32`
+  (09:08:32): the capture ring keeps about 40 h instead of 10 h (the soak-mode
+  note of Dec 4). The stanza as it was is kept under agent-archive/. Verified from
+  the device with one forced rotation at 09:18:08 (the unit's own logrotate call
+  with -f): "(rotatecount 32)" at every rename, nothing disposed of, nine rotated
+  files kept. Nothing else changed: no reload, no register write, no service
+  restarted.
+- Review 1 (08:52-08:55; review-brief-1.txt -> review-1.md in the capture
+  directory): C1-C10 hold as counted (C7's "three runs" only under the rule that
+  allows one normal sample between; strictly adjacent runs: two); H cannot tell;
+  Q1 could not tell without the transfers (settled from the capture afterwards);
+  Q2 nothing shows a wrong read on the control build; Q4 eras are compared
+  within a channel only; Q5 "0 wrong reads" must name its rules (done). After the
+  review I found a slip of my own in C3: the totals for 0x0884 and 0x0E08 were
+  100 too high in the brief (41,322 each); the reviewer, without a shell, had
+  not recounted them. Corrected in the README of the capture directory, STATE
+  and wedge.md.
+- Watchdog: this run published its invocation in `active-run`, and the hourly
+  check of 09:07:00 logged "agent running (last output 0s ago)".
+- End-of-run checks from the Pi: 09:03 (`tools/linkcheck.sh`): associated on
+  channel 1, 9.5 beacons/s at -40 dBm, pings through wlan0 4 of 4, smartlights
+  HTTP 200, the registers at the session's values, RF 0x18 = 0x07401 (two passes
+  agree), no wlan0 event in the last 12 minutes. 09:19 (pistate.sh, after the
+  forced rotation): the five services active, wlan0 connected on channel 1, the
+  registers unchanged, the live capture file growing.
+- Not done: upstream replies (curl is refused for the agent: a setup request in
+  STATE); the router log for Dec 16 (WAITING.md); BACKLOG 15, 2 iii, 16 (a).
+- Slips: listed in the README of the capture directory (among them a dump's head
+  printed the BSSID and SSID into my context; three listings far too long).
+- About 185 tool calls. GLM quota at the end: 5h window 20.1 % at 09:21 (0.1 % at
+  08:30), weekly window 23.9 %. No push to the user: no wedge, no wrong read, no
+  overturned claim.

@@ -9,8 +9,9 @@ redirect_from:
 ## Dec 23 recount
 
 The Dec 21 and 22 jobs stopped before collecting the planned follow-up
-nights. The A/B comparison is incomplete. The last verified build was the
-alignment control on Dec 20. Florian [reported the scan failures](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
+nights. The A/B comparison is incomplete. The alignment control was
+verified again on Dec 23 (the [daily run](#dec-23-daily-run-the-first-three-days-of-the-control-build-and-0x0900)).
+Florian [reported the scan failures](https://lore.kernel.org/linux-wireless/010201a2a08b67e7-4a732f55-fa42-4db3-8d2c-ef1c4cf793f0-000000@eu-west-1.amazonses.com/)
 on linux-wireless on Dec 23. The [report and validation plan](upstream.md)
 track the open 6.18.y question. The upstream separate allocation has
 only been checked against source here.
@@ -28,6 +29,7 @@ The Dec 19 control experiment after recovery is outside the window.
 | Stock Dec 19–20 overnight | 3,179 | 3 | 0 | 0 |
 | Alignment build Dec 3–16, thirteen nights | 41,457 | 39 | 0 counted | 0 |
 | Alignment build Dec 16–17 | 3,180 | 3 | 0 counted | 0 |
+| Alignment build, night Dec 22–23, channel 1 | 3,319 | 3 | 0 | 0 |
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -65,6 +67,60 @@ count_reads "${nights[@]}"
 count_reads "$base"/20261217-0830-daily/pi/var/log/usbmon-wifi.log.{8..1}.gz
 grep -h '^0900:' "$base"/20261220-0830-daily/pi-controls/dump-* | cut -c1-17 | sort | uniq -c
 ```
+
+## Dec 23, daily run: the first three days of the control build, and 0x0900
+
+The first device run since Dec 20. The control build was still in memory
+(114 of 114 known symbols), with no reload and no register write since.
+Since Dec 22 at 18:15 the AP is on channel 1 (a channel switch without a
+disconnect). One review of the counts (review 1 of that run): they hold;
+the hypothesis on 0x0900 below cannot tell.
+
+- Watcher, Dec 20 09:00 to Dec 23 08:30 (1,688 lines): 0x0884, 0x0E08 and
+  0x001D kept the session's values; only RCR changed (844 scans).
+- health.log, Dec 20 08:40 to Dec 23 08:32 (8,625 samples): the beacon-loss
+  counter is 0 in every sample; no tx failure. The journal of the three days
+  holds no disconnect, no beacon loss and no state change.
+- Beacon rate: no episode by rule L or A in era E8 (channel 11, 2.40 days,
+  median 8.8) or E9 (channel 1, 0.60 days, median 9.4); eras are compared
+  within a channel only. Three mild runs of 7.6-7.9 beacons/s in E8, each
+  without a beacon loss.
+- The captured night (Dec 22 22:00 to Dec 23 08:31): 0 wrong reads by the
+  three rules of `tools/readbacks.py` (the RF 0x18 readback, the MAC
+  registers as last written, 0x0820 other than 0x01000100) in 4,374
+  config() calls; no read of 0x0884, 0x0E08, 0x0824, 0x0820, 0x0800 or
+  0x0900 differed from the session's value (41,222; 41,223; 7,271; 7,267;
+  3,346; 3,346 reads).
+
+**0x0900 (REG_FPGA1_RF_MODE), observed.** It read 0 in the 24 dumps from
+Dec 20 09:27 to Dec 23 06:27 and in 3,346 captured reads, all on the control
+build. In the session of the unmodified build it read 0 up to the dump of
+Dec 17 09:27 and 0x83040000 from that of 12:27. The driver rewrites the
+register at every channel change: `rtl8xxxu_gen1_config_channel`
+(rtl8xxxu_core.c:1230-1240 of the built source) reads 0x0800 and writes it
+back with bit 0 cleared, reads 0x0900 and writes it back with bit 0 cleared,
+then reads 0x0884 and writes it back with bit 10 set. The capture shows that
+order (404 of 404 reads of 0x0900 on Dec 19, each followed by a write of the
+value read). Hypothesis (review: cannot tell): the change of Dec 17, between
+09:29:54 and 12:27, was one read of 0x0900 that returned the word last placed
+in the driver's buffer, the 0x83040000 of the write to 0x0800 one transfer
+earlier, which the driver then wrote back. The same capture would result if
+the device or the bus had returned that word, and a write by the firmware is
+not excluded. No archived capture holds the change. Zero changes in 11
+captured hours cannot separate the two builds at one change in about 72
+hours. Only a capture of a change decides it. Since Dec 23 09:08 the ring
+keeps about 40 hours.
+
+**Wrong reads of 0x0820, listed (not reviewed).** Of the 26 captured reads
+of 0x0820 that did not return 0x01000100 (archives of Nov 29 to Dec 19),
+nine returned the word of the write to 0x0824 one transfer earlier (Nov 29;
+Nov 30 twice; Dec 1 twice; Dec 2 three times; Dec 19). In all nine the
+driver's next write to 0x0840 carried bits 12-19 clear and the next readback
+of 0x08B8 showed them clear; the readback before the wrong read showed 0x07
+once and 0x00 eight times. The other seventeen returned an RF readback word
+with the rest of their channel change missing from the capture (Dec 2 under
+the scan load, on both builds; Dec 4 on the control build): the form
+`tools/readbacks.py` sets aside, not counted.
 
 ## Earlier reports
 

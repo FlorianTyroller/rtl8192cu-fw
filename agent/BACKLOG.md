@@ -45,6 +45,17 @@ without the agent's load, all while the stick was associated.
     - The upstream fix uses a separate allocation. See the [follow-up
       plan](../analysis/upstream.md) before considering any module change.
       No module swap or email is scheduled by this document.
+    - **Dec 23, daily run: the control build's first three days counted**
+      (`~/wedge-captures/20261223-0830-daily/`, one review). Dec 20 08:40 to
+      Dec 23 08:36: no reload, no register write, no wrong read, no outage;
+      the beacon-loss counter 0 in 8,625 samples. The captured night of Dec
+      22-23 (channel 1): 0 wrong reads in 3,319 four-byte reads in associated
+      bins; six registers at their session's value in every read. 0x0900 read
+      0 in 24 dumps and 3,346 reads ([wedge.md](../analysis/wedge.md)).
+      The AP moved to channel 1 on Dec 22 at 18:15 without a disconnect
+      (era E9, `scripts/eras4.py` of that directory). Next: count each day
+      again, channel by channel. The ring keeps 40 h since Dec 23 09:08: a
+      run fetches the files rotated since its last fetch.
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
@@ -108,6 +119,22 @@ without the agent's load, all while the stick was associated.
     readback 3.6 ms later with the bandwidth bit set; bits 12-19 were
     already 0, so nothing changed), and one inferred (Dec 18 11:28:51:
     0x07 -> 0x00 in the MODE_AG logger). The list is still to be made.]*
+    *[Dec 23: (b) done, not reviewed (a sweep of 537 archived capture files;
+    `~/wedge-captures/20261223-0830-daily/out/wrong0820-events-detail.txt`).
+    Nine captured wrong reads of 0x0820 have the write's word (Nov 29, Nov 30
+    twice, Dec 1 twice, Dec 2 three times, Dec 19). In all nine the driver's
+    next write to 0x0840 carried bits 12-19 clear and the next readback of
+    0x08B8, 13-14 control transfers later, showed them clear; the readback
+    before showed 0x07 once (Nov 29) and 0x00 eight times. So the MODE_AG
+    logger (it logs changes of bits 12-19) can show the first wrong read of
+    0x0820 of a session and none of the later ones. Seventeen other differing
+    reads of 0x0820 returned an RF readback word with the rest of their
+    channel change missing from the capture (Dec 2: four on the unmodified
+    build, twelve on the control build; Dec 4: the "unconfirmed" one on the
+    control build): the form `tools/readbacks.py` sets aside, not wrong reads
+    by its rule. Possible next step, a `wifi-*` logger change: log every
+    write of 0x0840 whose bits 12-19 are not the session's value, not only
+    changes. (a) is still open.]*
 17. **Channel comparison, interrupted.** The AP switched to channel 1
     on Dec 16 at 03:46:46. The planned week of observations ended early
     when it returned to channel 11 on Dec 18 at 22:50:36 (a channel
@@ -119,6 +146,11 @@ without the agent's load, all while the stick was associated.
     ~/wedge-captures/20261219-1707-wedge/scripts/eras4.py (E6: channel 1,
     unmodified; E7: channel 11, unmodified, same session). The sniffer
     was set to channel 11 at the last bench test.
+    *[Dec 23: the AP moved back to channel 1 on Dec 22 at 18:15, a channel
+    switch without a disconnect; era E9 (channel 1, control build) is in
+    `scripts/eras4.py` of `~/wedge-captures/20261223-0830-daily/`: 1,715
+    samples to Dec 23 08:32, no episode, median 9.4. Verify the channel
+    again before a field test of the sniffer.]*
 
 Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open in them):
 - **An unconfirmed differing read** of 0x0820 on the control build (Dec 4,
