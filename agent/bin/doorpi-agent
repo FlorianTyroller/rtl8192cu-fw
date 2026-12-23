@@ -19,10 +19,18 @@ if [ "$(date +%s)" -lt "$until" ]; then
     echo "GLM quota exhausted until $(date -d @$until '+%F %R'); queued reason '$reason'"
     exit 0
 fi
+# The hourly check can start at the same time as this job after a reboot.
+# Publish this invocation's transcript before any slow setup (e.g. glm-quota).
+log="$S/runs/$(date +%Y%m%d-%H%M%S)-$reason.jsonl"
+: > "$log" || exit 1
+if [ -n "${INVOCATION_ID:-}" ]; then
+    printf '%s %s %s\n' "$INVOCATION_ID" "$reason" "$log" > "$S/active-run.tmp" &&
+        mv "$S/active-run.tmp" "$S/active-run" || exit 1
+    trap 'rm -f "$S/active-run"' EXIT
+fi
 pending=$(cat "$S/pending" 2>/dev/null); rm -f "$S/pending"
 set -a; . "$HOME/.config/cloudcli/glm.env"; set +a  # z.ai: model "opus" = glm-5.4
 export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=5400000   # < 2 h stall guard
-log="$S/runs/$(date +%Y%m%d-%H%M%S)-$reason.jsonl"
 cd "$HOME/rtl8192cu-fw" || exit 1
 # Quota policy (user decision 2026-12-02; the soak test ended 2026-12-16):
 # daily runs get a turn cap, wedge/inbox/manual runs stay unlimited.

@@ -13,13 +13,27 @@ REPO=$HOME/rtl8192cu-fw
 log(){ echo "$(date -Is) $*" >> "$S/check.log"; echo "$*"; }
 pi(){ ssh -o ConnectTimeout=30 -o ServerAliveInterval=15 -o BatchMode=yes "$PI" "$@"; }
 
-# 1. agent running?
+# The audit shares this lock. A busy lock alone cannot identify a run.
 if ! flock -n "$S/lock" true; then
-    last=$(ls -1t "$S"/runs/*.jsonl 2>/dev/null | head -1)
-    age=$(( $(date +%s) - $(stat -c %Y "$last" 2>/dev/null || date +%s) ))
+    if ! read -r invocation reason last 2>/dev/null < "$S/active-run"; then
+        log "lock busy without an agent transcript (startup or audit)"
+        exit 0
+    fi
+    case "$reason" in daily|wedge|inbox|manual) ;; *) exit 0 ;; esac
+    unit="doorpi-agent@$reason.service"
+    modified=$(stat -c %Y "$last") || exit 1
+    age=$(( $(date +%s) - modified ))
     if [ "$age" -gt "$STALL_S" ]; then
+        # A killed job can leave its marker behind. Check the systemd run ID
+        # again just before stopping even if the same unit has restarted.
+        current=$(systemctl --user show --property=InvocationID --value "$unit") || exit 1
+        if [ -z "$current" ] || [ "$current" != "$invocation" ] ||
+           [ "$(stat -c %Y "$last")" != "$modified" ]; then
+            log "stale run marker or fresh output, skipping stop"
+            exit 0
+        fi
         log "agent run silent for ${age}s ($last): stopping it"
-        systemctl --user stop 'doorpi-agent@*.service'
+        systemctl --user stop "$unit" || exit 1
         notify "An agent run was silent for $((age/60)) min and was stopped. The next check will make sure the Pi is restored." "doorpi agent" 3
     else
         log "agent running (last output ${age}s ago)"
