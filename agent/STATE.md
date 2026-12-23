@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated Dec 23, 2026, by the wedge run (17:08 to about 18:35 CET). **The control
+Updated Dec 23, 2026, by the wedge run (17:08 to about 18:25 CET). **The control
 build is loaded again and the link is healthy**: verified at 17:36 (114 of 114
 symbols, kernel 6.18.50+rpt-rpi-v6), in a new session since 17:34:49 on
 channel 11. **The hourly check started the run for a wedge that was none.**
@@ -385,6 +385,13 @@ nothing since).
   watchdog on the Pi, and left it as it is in this run.
 - **The router's event log for Dec 23** (added to the request of Dec 16 in
   WAITING.md): whether the router restarted or updated at about 16:24.
+- **A sentence for the global notes** (not writable from this permission
+  mode; `~/.claude/CLAUDE.md`, the doorpi bullet): "a gateway watchdog
+  (log-only while eth0 is plugged in ...)" is incomplete. It logs only while
+  eth0 has a link, and it still acts when the router itself is down: 3 failed
+  checks -> driver reload, 5 -> the vendor driver rtl8192cu for good, 10 ->
+  reboot (Dec 23: that ended the control build's session). The capture keeps
+  about 40 h since Dec 23, not 4 h.
 - The last verified driver was the self-built alignment module in
   `updates/`. Verify the kernel release and the loaded module after any
   upgrade. A local build may override a packaged backport. The Dec 20

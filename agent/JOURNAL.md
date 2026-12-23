@@ -3076,7 +3076,7 @@ The run continues after this entry (experiments after 16:00, see part 2).
   08:30), weekly window 23.9 %. No push to the user: no wedge, no wrong read, no
   overturned claim.
 
-## 2026-12-23, wedge run (17:08 to about 18:30; a "wedge" that was none: an outage upstream, the Pi's watchdog falling back to the vendor driver, and a reboot of the Pi; the control build restored; one review)
+## 2026-12-23, wedge run (17:08 to about 18:20; a "wedge" that was none: an outage upstream, the Pi's watchdog falling back to the vendor driver, and a reboot of the Pi; the control build restored; one review)
 
 - Start 17:08 (the hourly check of 17:08:04: link_bad=1). STATE, BACKLOG, the journal,
   WAITING and the inbox read. The Pi at 17:09: up 25 minutes, wlan0 connected on channel 11,
@@ -3132,9 +3132,12 @@ The run continues after this entry (experiments after 16:00, see part 2).
   (the router log request now covers Dec 23 too).
 - Not done: the watchdog's rule on the Pi (a proposal under "Setup requests": a router
   outage of about six minutes makes it replace the control build); upstream replies (curl
-  is refused); BACKLOG 15, 2 iii, 16 (a).
+  is refused); BACKLOG 15, 2 iii, 16 (a). Not writable from this permission mode: the
+  global notes (`~/.claude/CLAUDE.md`, the doorpi bullet) say the watchdog logs only
+  while eth0 is plugged in and the capture keeps about 4 h; the complete sentence is in
+  STATE under "Setup requests".
 - Slips: in the README of the capture directory (among them the Pi's IPv6 addresses in
   avahi lines reached my context once; one listing of 400 lines).
 - About 180 tool calls. GLM quota at the end: 5h window about 15 % at 18:10 (0.1 % at
-  17:08), weekly window about 27 %. One push to the user at about 18:15 (no wedge; the
+  17:08), weekly window about 27 %. One push to the user at about 18:10 (no wedge; the
   outage; the watchdog's fallback; the reboot; restored; the open question on the watchdog).
