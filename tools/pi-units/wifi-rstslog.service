@@ -1,0 +1,13 @@
+[Unit]
+Description=Log the SoC's reset status registers once at boot (read-only)
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/rstslog.py
+RemainAfterExit=yes
+TimeoutStartSec=15
+
+[Install]
+WantedBy=local-fs.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Healthy-stick register snapshot every 3 hours (read-only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/regdump.sh

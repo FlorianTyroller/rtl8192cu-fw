@@ -31,9 +31,15 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build Dec 16–17 | 3,180 | 3 | 0 counted | 0 |
 | Alignment build, night Dec 22–23, channel 1 | 3,319 | 3 | 0 | 0 |
 | Alignment build, day Dec 23 08:35–16:28, channel 1 | 2,596 | 3 | 0 | 0 |
+| Alignment build, Dec 23 17:35–22:45, channel 11 (session 2) | 1,622 | 3 | 0 | 0 |
+| Alignment build, Dec 23 22:57–Dec 24 08:41, channel 11 (session 3) | 3,048 | 0 | 0 | 0 |
 
-The last row ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
+The row of Dec 23 08:35–16:28 ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
 ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
+The two rows below it are the two sessions counted on [Dec 24](#dec-24-daily-run-the-pi-stopped-three-times-in-the-night-two-sessions-counted-monitors-made-persistent):
+the first ended when the Pi stopped without a clean shutdown, the second began with
+the boot after the third stop of that night (the Pi's stops are no wedges: the
+link and the registers were healthy to the last record of each).
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -70,6 +76,9 @@ mapfile -t nights < "$base"/20261220-0830-daily/out/longlist.txt
 count_reads "${nights[@]}"
 count_reads "$base"/20261217-0830-daily/pi/var/log/usbmon-wifi.log.{8..1}.gz
 grep -h '^0900:' "$base"/20261220-0830-daily/pi-controls/dump-* | cut -c1-17 | sort | uniq -c
+b24="$base"/20261224-0830-daily/pi2
+count_reads --device 1:004 "$b24"/usbmon-wifi.log.{11,10,9}.gz "$b24"/session2-log.8-part1.gz
+count_reads --device 1:004 "$b24"/session3-log.8-part2.gz "$b24"/usbmon-wifi.log.{7..1}.gz "$b24"/usbmon-wifi.log
 ```
 
 ## Dec 23, daily run: the first three days of the control build, and 0x0900
@@ -200,6 +209,111 @@ check reports a bad link because of the missing counter. A wedge run reads
 first which driver is bound and what the journal says (STATE, "Next run").
 The watchdog's rule is the user's; a change of it is proposed in STATE under
 "Setup requests".
+
+## Dec 24, daily run: the Pi stopped three times in the night; two sessions of the control build counted; monitors made persistent
+
+The daily run of Dec 24 found the Pi up 9 h 36 min: it had started again at
+22:55:26 on Dec 23, after three stops without a clean shutdown. One review
+(review 1 of that run: the two counts hold; the cause of the stops and the
+meaning of the SoC's power-management registers are "cannot tell"; statements
+of the first draft that did not hold as worded are corrected below;
+`~/wedge-captures/20261224-0830-daily/`).
+
+- **What happened (observed).** The boot from Dec 23 16:43:46 logged nothing
+  unusual in its last hour: the hourly check's two logins (21:07:55, 22:07:55),
+  two group rekeys, the five-minute scans and the timer runs; no Ethernet link
+  event, no sudo. Its last records: journal 22:45:09; register watcher 22:45:24
+  (0x0884, 0x0E08 and 0x001D at the session's values, RCR back after the scan);
+  MODE_AG logger 22:39:01 (0x0740B, connected); capture 22:45:41 to 22:45:42
+  (18.2 s after the driver's last RCR write, which the watcher logged at
+  22:45:24); logger 22:45:55 (9.3 beacons/s, -32 dBm, beacon loss 0; the next
+  row was due at 22:46:25). No later record of that boot reached the SD card.
+  (The review could not tell this bracket from a first listing whose origin was
+  misdescribed; a second one on one clock gives the 18.2 s:
+  `out/lastanchor-2.txt`, `out/fileparts-8.txt`.)
+  Appended log data can stay in the page cache for about half a minute (an
+  assumption, not measured on this Pi), so the boot wrote its last record
+  between 22:45:56 and about 22:46:20; if it hung first, the reset came later.
+- **Two short boots (observed).** By the journal's monotonic stamps their
+  journals end at 74.7 s (514 lines) and 39.5 s (307 lines). In the boot that
+  lived the driver is loaded at kernel time 76.3 s and the stick associates at
+  102.2 s. The first short boot may have reached the driver load (up to about
+  110 s by the same assumption); the second ended before it (at most about
+  75 s). Neither left a line in the capture, which starts about 107 s into a
+  boot.
+- **The boot that lived (observed).** Kernel start 22:55:26 (`uptime -s`, read
+  10 h later), association 22:57:08, clock synchronised at 22:57:55. The old
+  boot's last record and this kernel start lie 9 min 31 s apart; by the bound
+  above the stop lies 9 min 6 s to 9 min 30 s before it.
+- **Unclean ends (observed).** journald logged "corrupted or uncleanly shut
+  down" in the boot after the long boot's stop and in the boot after the second
+  short boot (and on Dec 23 in the boot after the stop of 16:43); it logged
+  none after the two clean reboots of this run (0 of 2). The first short boot's
+  end left no such line. The review corrected three statements of the first
+  draft: ext4's "orphan cleanup" appears after clean reboots as well and is no
+  sign; the Model B Rev 2 has no voltage detector, so `get_throttled` and the
+  absence of voltage messages say nothing; and a hardware watchdog resets
+  within about 16 s if the kernel itself dies but 60 to 76 s after PID 1 stops
+  petting, so the timing of the night cannot tell a watchdog reset from a
+  power cycle.
+- **No cause is known.** No kernel log of any boot holds a message of storage,
+  USB or crash kind before a stop (pattern list: `scripts/pi-kerrors.sh`; the
+  kernel log of the long boot reaches back to Dec 10). The watchdog script took
+  no part (the gateway answered). The link and the registers were healthy to
+  the last record: this was no wedge. Hypotheses, none tested: power (the
+  review: a Model B Rev 2 is known for power-related resets), a kernel hang or
+  panic, storage, a reset by hand.
+- **The power-management registers (observed; meaning not established).** Read
+  through `/dev/mem`, read-only, on Dec 24:
+
+  | offset | boot after the night's last stop | after two clean reboots |
+  |---|---|---|
+  | 0x00 | 0x0000706d (08:51) | 0x0000706d (09:41) |
+  | 0x10 | 0x0000706d (08:51, 09:08) | 0x0000706d (at boot, 09:13, at boot, 09:21, 09:41) |
+  | 0x1C | 0x00000122 (08:51, 09:08) | 0x00000122 (same five readings) |
+  | 0x20 | 0x00001000 (08:51) | 0x00000000 (09:41) |
+  | 0x24 | 0x000ce9d3, 0x000e51a4 | 0x00091162, 0x000beddb, 0x0008a3ac, 0x000e7ba4, 0x0008e171 |
+
+  The word at 0x24 changes with the watchdog's feed. Their names and bit
+  meanings were not looked up (no source at hand): the review and the agent
+  remember different offsets for the reset-status register (0x20 and 0x10), and
+  the offsets 0x00 and 0x10 return the same word. Hypothesis (review: cannot
+  tell): the word at 0x20 keeps a mark that a power-on reset sets and a
+  commanded reboot does not. One reading on each side, at uptimes of 9.9 h and
+  23 min. `wifi-rstslog` logs all five words at every boot from now on; a
+  power-cycle by hand would give the reference.
+- **The control build (observed; review: the counts hold).**
+  - Session 2, Dec 23 17:34:49 to the stop, channel 11, four files (5 h 11 min;
+    the first holds 20 minutes of the vendor driver and the load): 0 wrong
+    reads by the three rules of `tools/readbacks.py` in 3,040 config() calls.
+    The one flagged read is the first RF 0x18 readback after the load (0x07401
+    against 0x0F401, BACKLOG 6), set aside. 0 differing reads of six registers
+    after the load (52,213 reads of 4 bytes in all; six differing, all inside
+    the init: staging values that the driver overwrote within 2.6 s). 1,622
+    four-byte reads of 0x0800 in associated bins. The watcher's 123 lines with
+    only RCR changing; three dumps with 0x0900 = 0; the beacon-loss counter 0
+    in 622 rows; no episode by rule L or A in 620 healthy samples (median 9.1).
+    Limits: 754 transfers longer than 2 ms not judged; the six-register and
+    0x0800 totals include the vendor driver's reads before the load (it reads
+    0x0800 in 4 bytes too; a file of it alone gives 66 such reads, none in
+    associated bins); about 110,000 of the control reads are the watcher's own.
+  - Session 3, Dec 23 22:57:08 to Dec 24 08:41, channel 11, nine files: 0 wrong
+    reads in 3,038 config() calls; 3,048 four-byte reads of 0x0800 in associated
+    bins; 24,601 reads of six registers, 0 differing (0x0900 = 0 in 3,075);
+    1,166 healthy samples, no episode by rule L or A (median 9.0); the journal
+    with no disconnect and no beacon loss. Limits: 78 transfers longer than 2 ms
+    not judged; no register watcher and no dump ran in this session (transient
+    units, removed by the stop). The two sessions are not comparable workloads.
+- **What this changes.** Nothing for the hypothesis: no wrong read and no wedge
+  on the control build in the 5.2 captured hours of session 2 and the 9.7 of
+  session 3. For the method: the register watcher, the MODE_AG logger and the
+  three-hourly dump are persistent units since Dec 24 09:07 (`tools/pi-units/`;
+  verified by a clean reboot), because every stop of the Pi removed the
+  transient ones, and `wifi-rstslog` records the power-management words at every
+  boot. What would tell the causes of the stops apart (the review's list,
+  BACKLOG 18): the words at boot after a power-cycle by hand and after a
+  deliberate watchdog expiry, the supply voltage from outside, a serial console
+  or pstore.
 
 ## Earlier reports
 
@@ -2112,6 +2226,16 @@ samples inside sessions or in the four minutes after them, which are 2.7 %
 of the time.
 
 ## Current monitoring
+
+*[Dec 24: the register watcher, the MODE_AG logger and the three-hourly dump
+are persistent units since 09:07 (repo `tools/pi-units/`, installed by
+`tools/pi-units/install.sh`; verified by a clean reboot). They come back after
+a reboot and are no longer recreated with `systemd-run`; the recipes below are
+kept for a system without the unit files. `wifi-rstslog` logs the words at
+five offsets of the SoC's power-management block at every boot
+(`/var/log/wifi-calmond/rsts.log`; their meaning is not established). The
+driver was verified again on Dec 24 at 09:22, after two clean reboots: 114 of
+114 symbols.]*
 
 - **Driver last verified Dec 23, 17:36.** The alignment build first ran on
   Dec 2 at 17:14. The unmodified driver then ran in one session from

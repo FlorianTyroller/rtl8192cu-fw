@@ -1,7 +1,7 @@
 # Experiment backlog (top = next)
 
-**Dec 23, 2026.** Start with [STATE](STATE.md) and item 14 for the
-interrupted comparison. The [linux-wireless report](../analysis/upstream.md)
+**Dec 24, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison and item 18 for the stops of the Pi. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
 The dated notes below describe what was known at each review. Use the
 [recount](../analysis/wedge.md#dec-23-recount) for current counts.
@@ -76,6 +76,45 @@ without the agent's load, all while the stick was associated.
       uptime and the watchdog's journal lines before the playbook; restore
       with `restore-control.sh` of `20261223-1708-wedge/scripts/` when
       rtl8192cu is bound.
+    - **Dec 24, daily run: sessions 2 and 3 of the control build counted**
+      (`~/wedge-captures/20261224-0830-daily/`, one review: the counts hold).
+      Session 2 (Dec 23 17:34:49 to the stop of the Pi at about 22:46, channel
+      11): 0 wrong reads in 3,040 config() calls, 0 in 1,622 four-byte reads,
+      six registers with 0 differing reads after the load, watcher and dumps
+      quiet, no episode by rule L or A. Session 3 (Dec 23 22:57 to Dec 24
+      08:41, channel 11): 0 wrong reads in 3,038 config() calls, 0 in 3,048
+      four-byte reads, 24,601 reads of six registers with 0 differing, no
+      episode. Session 4 runs from Dec 24 09:20:42: count it separately (split
+      era E11 at 09:19). The three monitors are persistent units since Dec 24
+      09:07 (`tools/pi-units/`): nothing to recreate after a reboot.
+
+18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
+    16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
+    followed, the boot that lived began 22:55:26). Cause not known; each stop
+    is marked by journald's "uncleanly shut down" in the boot after it, none
+    of the two clean reboots of Dec 24 is; no kernel message before any stop;
+    the link and the registers were healthy to the last record (no wedge).
+    The stops end the control build's sessions and remove nothing now that
+    the monitors are persistent. What could tell the causes apart (the
+    review's list of Dec 24; wedge.md "Dec 24, daily run"):
+    (a) The words at offsets 0x00, 0x10, 0x1C, 0x20, 0x24 of the SoC's
+        power-management block, logged at every boot by `wifi-rstslog`
+        (`/var/log/wifi-calmond/rsts.log`). The word at 0x20 read 0x00001000
+        in the boot after the night's last stop and 0x00000000 after clean
+        reboots (one reading each, at 9.9 h and 23 min of uptime): look up the
+        register names and bits in a source before reading anything into them
+        (the review and the agent remember different offsets). References to
+        collect: a power-cycle by hand (asked of the user, WAITING.md), a
+        deliberate watchdog expiry (`wdt` module; with the driver unloaded or
+        not: decide and ask-opus first, it is an unclean reset by design), and
+        the word at 0x20 at a late uptime after a clean reboot (is it
+        constant within a boot?).
+    (b) The supply voltage from outside (the Pi 1 has no detector).
+    (c) A serial console on the UART or pstore/ramoops for a panic message:
+        both are changes to the Pi's boot configuration that the user should
+        make.
+    (d) The user's answer whether the Pi's power was touched at about 16:43
+        and 22:45 on Dec 23 (WAITING.md).
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and

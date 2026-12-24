@@ -1,0 +1,15 @@
+[Unit]
+Description=MODE_AG logger: follows the usbmon capture, logs every change of bits 12-19 (read-only)
+# After=multi-user.target must stay: a unit a target wants gets an implicit "Before=" that
+# target unless it orders itself. With After=usbmon-wifi.service alone that made an ordering
+# cycle, and the job was dropped at the reboot of 2026-12-24 (Dec 24, daily run).
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /home/florian/wedge-tools/modeaglog.py
+Restart=always
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -3141,3 +3141,61 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - About 180 tool calls. GLM quota at the end: 5h window about 15 % at 18:10 (0.1 % at
   17:08), weekly window about 27 %. One push to the user at about 18:10 (no wedge; the
   outage; the watchdog's fallback; the reboot; restored; the open question on the watchdog).
+
+## 2026-12-24, daily run (08:30 to about 10:00; the Pi stopped three times in the night: cause not known; sessions 2 and 3 of the control build counted, 0 wrong reads; monitors made persistent; a reset-register logger installed; two clean reboots; one review)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty;
+  photodrop and the Claude-web folder nothing new since Dec 22. The Pi at 08:31: up
+  9:36 (kernel start Dec 23 22:55:26), rtl8xxxu bound, link healthy on channel 11, the
+  three transient monitor units gone with the stop, the last dump that of 21:27.
+- Evidence (08:38 to 08:42; `~/wedge-captures/20261224-0830-daily/`): the boot that
+  began Dec 23 16:43:46 wrote its last records at 22:45:09 (journal), 22:45:24
+  (watcher), 22:45:41-42 (capture) and 22:45:55 (logger: 9.3 beacons/s, -32 dBm);
+  nothing unusual in its last hour. Two boots followed whose journals end at 74.7 s
+  and 39.5 s; in the boot that lived the driver loads at kernel time 76.3 s. No
+  kernel message of storage, USB or crash kind in five boots. journald's "uncleanly
+  shut down" stands in the boot after three of the four stops of Dec 23 and in none
+  after the clean reboots of this run (0 of 2); ext4's "orphan cleanup" appears after
+  clean reboots too. Cause: not known.
+- Session 2 (Dec 23 17:34:49 to the stop; four files): 0 wrong reads by the three
+  rules in 3,040 config() calls (the flagged read is the first RF 0x18 readback after
+  the load); 0 differing reads of six registers after the load (52,213 reads); 1,622
+  four-byte reads of 0x0800 in associated bins; watcher 123 lines with only RCR
+  changing; three dumps with 0x0900 = 0; no episode by rule L or A (620 samples).
+  Session 3 (22:57:08 to 08:41; nine files): 0 wrong reads in 3,038 config() calls;
+  3,048 four-byte reads; 24,601 reads of six registers, 0 differing; no episode
+  (1,166 samples).
+- Power-management words read through /dev/mem (read-only): 0x00 and 0x10 both
+  0x0000706d, 0x1C 0x00000122, in the boot after the night's last stop and after
+  clean reboots alike; 0x20 read 0x00001000 at 08:51 in that boot and 0x00000000
+  after the clean reboots (09:41, 09:48). Names and bits not established (no source
+  here): published as a hypothesis the review marked "cannot tell".
+- Changed on the Pi: `tools/pi-units/` (new in the repo) with five unit files and
+  `rstslog.py`, installed by `tools/pi-units/install.sh` (checksums equal). The
+  register watcher, the MODE_AG logger and the three-hourly dump are persistent units
+  since 09:07. The first unit of the MODE_AG logger had an ordering cycle (a unit a
+  target wants gets an implicit "Before=" that target): its start job was dropped at
+  the first reboot with no journal line; fixed with `After=multi-user.target` and
+  verified by the second reboot. `wifi-rstslog` logs the words at five offsets at
+  every boot. Two clean reboots, 09:10 and 09:19 (calibration, verification).
+- Review 1 (09:33 to 09:37; review-brief-1.txt -> review-1.md): the counts hold; C2
+  was the wrong way round as worded; ext4's orphan cleanup is no sign (checked
+  afterwards on journald's message); the 195 s floor for watchdog resets is wrong; the
+  Pi 1 has no voltage detector; the register names came from memory and are probably
+  wrong (0x20 against 0x10). All applied to the README, wedge.md, STATE and BACKLOG.
+- End-of-run checks from the Pi: 09:22 (tools/linkcheck.sh): associated on channel
+  11, 8.8-9.0 beacons/s at -32 dBm, pings through wlan0 4 of 4, smartlights HTTP 200,
+  the registers at the session's values, RF 0x18 = 0x0740B (two passes agree); the
+  control build in memory (114 of 114). 09:48: up 29 min, nine units active, no
+  failed unit.
+- Changed in the repo: wedge.md (two table rows of the recount, the section "Dec 24,
+  daily run", a dated note in "Current monitoring"), STATE, BACKLOG (item 14 and new
+  item 18), WAITING (a power-cycle request), tools/pi-units/.
+- Not done: the cause of the stops (BACKLOG 18); upstream replies (curl is refused);
+  BACKLOG 15, 2 iii, 16 (a); the journal of homesever (not readable from this mode).
+- Slips: in the README of the capture directory (three listings too long; the ring
+  left out of the first fetch; two running sums wrong until re-added; one IPv6 prefix
+  in my context through a line cut at 140 characters; a helper's misdescribed origin).
+- About 240 tool calls. GLM quota at the end: 5h window 41 % at 09:48 (0.2 % at
+  08:30), weekly window about 41 %. One push to the user (the stops, the state now,
+  the request).
