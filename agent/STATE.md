@@ -418,7 +418,8 @@ nothing since).
   the words can tell them apart at all. WiFi and smartlights are down for about
   two minutes.
 - **A sentence for the global notes** (`~/.claude/CLAUDE.md`, the doorpi
-  bullet): "a gateway watchdog (log-only while eth0 is plugged in ...)" is
+  bullet; not writable from this permission mode, confirmed again on Dec 24):
+  "a gateway watchdog (log-only while eth0 is plugged in ...)" is
   incomplete. It logs only while eth0 has a link, and it still acts when the
   router itself is down: 3 failed checks -> driver reload, 5 -> the vendor
   driver rtl8192cu for good, 10 -> reboot (Dec 23: that ended the control
