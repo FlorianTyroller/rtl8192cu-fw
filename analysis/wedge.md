@@ -33,6 +33,7 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build, day Dec 23 08:35–16:28, channel 1 | 2,596 | 3 | 0 | 0 |
 | Alignment build, Dec 23 17:35–22:45, channel 11 (session 2) | 1,622 | 3 | 0 | 0 |
 | Alignment build, Dec 23 22:57–Dec 24 08:41, channel 11 (session 3) | 3,048 | 0 | 0 | 0 |
+| Alignment build, Dec 24 09:20–Dec 25 08:34, channel 11 (session 4) | 7,367 | 8 | 0 | 0 |
 
 The row of Dec 23 08:35–16:28 ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
 ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
@@ -40,6 +41,8 @@ The two rows below it are the two sessions counted on [Dec 24](#dec-24-daily-run
 the first ended when the Pi stopped without a clean shutdown, the second began with
 the boot after the third stop of that night (the Pi's stops are no wedges: the
 link and the registers were healthy to the last record of each).
+The last row is the first 23 hours of session 4, counted on [Dec 25](#dec-25-daily-run-the-first-23-hours-of-session-4-counted-two-beacon-rate-episodes-a-window-of-a-weaker-signal)
+(from the boot of Dec 24 09:19).
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -314,6 +317,94 @@ of the first draft that did not hold as worded are corrected below;
   BACKLOG 18): the words at boot after a power-cycle by hand and after a
   deliberate watchdog expiry, the supply voltage from outside, a serial console
   or pstore.
+
+## Dec 25, daily run: the first 23 hours of session 4 counted; two beacon-rate episodes; a window of a weaker signal
+
+The daily run of Dec 25 found the Pi up 23 h 13 min (one boot since Dec 24
+09:19:00), the control build in memory and the link healthy. One review
+(review 1 of that run: the count holds with corrections to its wording; a
+statement about two beacon-rate episodes did not hold as worded and is
+corrected below; `~/wedge-captures/20261225-0830-daily/`).
+
+- **Session 4, Dec 24 09:20:49 to Dec 25 08:34:31, channel 11 (observed;
+  review: the count holds).** Twenty capture files, 4,494 to 4,498 s each,
+  no gap of 2 s or more inside a file; 2 to 7 s lie between two files and
+  the parser lost 25 lines, so this is a count of the transfers that were
+  captured. 0 wrong reads by the three rules of `tools/readbacks.py` in
+  9,820 config() calls; 229,083 four-byte reads of six registers (0x0884,
+  0x0E08, 0x0824, 0x0820, 0x0800, 0x0900), 0 not at the session's value;
+  7,367 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in 7,368
+  reads and in eight dumps; the register watcher's 550 lines with 0x0884 and
+  0x0E08 at the session's values; the beacon-loss counter 0 in 2,787 rows;
+  no disconnect in the journal of the boot. Limits: 3,696 transfers longer
+  than 2 ms not judged; eight reads of another length of each of four
+  registers not judged; two callbacks of 0x0820 reads lost; the journal holds
+  no kernel line in the session.
+- **Two episodes of a lower beacon rate, Dec 24 19:37 to 19:52 (observed;
+  cause not known).** By rule A 19:37:35 to 19:43:35 (13 samples below
+  7.5/s, lowest 6.2) and 19:45:35 to 19:52:05 (13, lowest 6.8); by rule L
+  19:37:35 to 19:43:05 and 19:47:05 to 19:52:05. Beacon-loss counter 0, no
+  reconnect, the logger's signal -32 to -36 dBm. No episode by either rule in
+  the 7.4 days of eras E5 to E11. Both lie in a capture file. The completed
+  receive transfers of the stick that carry one beacon each (441 or 442
+  bytes: a 24-byte descriptor, 32 bytes of PHY status and a frame of 385 or
+  386 bytes by the first descriptor's fields, rate 1 Mbit/s; the frame type
+  and the sender are not visible in the text capture) fell from a mean of
+  524 per minute (19:30 to 19:36) to 428 (19:37 to 19:51) and rose to 528
+  (19:52 to 19:55), in step with the logger's rate. The other transfers fell
+  too (about 934 to about 803 per minute; 9 of the 15 minutes have fewer
+  transfers in all than any minute outside). So fewer frames of the network
+  reached the host in those minutes, beacons among them; whether the access
+  point sent its beacons cannot be seen here. A first draft said that the
+  rest of the traffic went on unchanged and that the beacons fell by 17 to
+  33 %; both were wrong (review).
+- **A window of a weaker signal, Dec 24 23:29 to Dec 25 01:27 (observed;
+  what it was is not known).** The logger's signal read -50 dBm (in six runs
+  of rows, broken by five single rows at -25 and -29 dBm) from the row
+  23:29:05 to the row 01:26:35, against -36 to -32 dBm before and after, at
+  an unchanged beacon rate and without a disconnect. In the capture, byte 5
+  of the beacons' PHY status (`cck_agc_rpt_ofdm_cfosho_a` of
+  `struct rtl8723au_phy_stats`, rtl8xxxu.h:608; the struct the CCK signal is
+  computed from by `cck_rssi()` at rtl8xxxu_core.c:5700, a function whose
+  definition is not in the local source) switched from the 0x5x form to the
+  0xcx form in the five seconds from 23:29:00 and back between 01:26:46 and
+  01:26:47, every beacon on one form on each side. The review: the logger's
+  signal and this byte are probably one measurement, so that they step
+  together is expected and tells little. An earlier such window: Dec 23
+  12:30 to 16:22 (464 rows at or below -46 dBm), before the router's outage
+  of 16:24.
+- **0x001D and byte 0x1E in that window (two unnamed bytes of REG_RSV_CTRL;
+  observed).** The watcher saw 0x001D go from 0x31 to 0x21 at 01:26:50,
+  three to four seconds after the signal's return, and stay there; it saw
+  no change at the fall (23:29) and an excursion to 0x21 for exactly 50
+  samples at 00:28:09 to 00:28:59, with the beacons' byte 5 unchanged. Byte
+  0x1E read 0xCE in the dumps of Dec 24 09:27 to 21:27 and 0x3E from 00:27.
+  Three transitions of one against the other do not go together (review:
+  holds), so "0x001D follows the signal" is not supported; whether the
+  change at 01:26:50 and the return step are connected cannot be told (n=1).
+  A possible confounder of the excursion (review): it began 55 s after the
+  register dump of 00:27; the other seven dumps of the session were followed
+  by none.
+- **The check of 06:08 (observed; cause not known).** The hourly check of
+  Dec 25 logged "Pi unreachable over Ethernet" once: its SSH connection
+  reached the Pi's sshd and was closed before authentication about 20 s
+  later (the check's own label; an SSH failure, not an Ethernet one, by the
+  review). The Pi's logger, register watcher, capture and minute timer ran
+  without a gap through that minute, and the kernel log has no link event.
+  Three such lines in 592 checks.
+- **The power-management registers (not established).** No source on
+  homesever or on the Pi names the registers of the SoC's power-management
+  block (the kernel headers on the Pi have no `drivers/`; `bcm2835-pm.h`
+  holds only a struct). The live device tree names the region ("pm",
+  0x7e100000 on the bus, 0x114 bytes, compatible `brcm,bcm2835-pm` and
+  `brcm,bcm2835-pm-wdog`; one reading). The words stay logged by offset. The
+  word at 0x20 read 0x00000000 at 23 minutes and at 23.2 h of uptime after a
+  clean reboot (four readings of one boot).
+- **What this changes.** Nothing for the hypothesis: no wrong read and no
+  wedge on the control build in the 23.2 captured hours of session 4. For
+  the method: `scripts/signaldays.py` of the capture directory lists the
+  logger's signal by day and its weak windows, and `scripts/byte29edge.py`
+  shows the beacons' PHY status byte 5 per second.
 
 ## Earlier reports
 

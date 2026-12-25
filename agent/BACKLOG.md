@@ -1,7 +1,8 @@
 # Experiment backlog (top = next)
 
-**Dec 24, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison and item 18 for the stops of the Pi. The [linux-wireless report](../analysis/upstream.md)
+**Dec 25, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison, item 18 for the stops of the Pi and item 19 for the
+windows of a weaker signal. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
 The dated notes below describe what was known at each review. Use the
 [recount](../analysis/wedge.md#dec-23-recount) for current counts.
@@ -87,6 +88,40 @@ without the agent's load, all while the stick was associated.
       episode. Session 4 runs from Dec 24 09:20:42: count it separately (split
       era E11 at 09:19). The three monitors are persistent units since Dec 24
       09:07 (`tools/pi-units/`): nothing to recreate after a reboot.
+    - **Dec 25, daily run: session 4's first 23 hours counted**
+      (`~/wedge-captures/20261225-0830-daily/`, one review: the count holds).
+      Dec 24 09:20:49 to Dec 25 08:34:31, channel 11, 20 files without a gap
+      inside a file: 0 wrong reads in 9,820 config() calls; 229,083 reads of
+      six registers, 0 differing; 7,367 four-byte reads of 0x0800 in
+      associated bins; 0x0900 = 0 in all reads and eight dumps; the
+      beacon-loss counter 0 in 2,787 rows; no disconnect. The same night
+      held two beacon-rate episodes (19:37 to 19:52, item 13) and a window
+      of a weaker signal (item 19). **Count the rest of session 4 from the
+      files rotated since this fetch** (the file `.1.gz` of that fetch was
+      rotated Dec 25 at 08:30:05; the numbers shift by the day): fetch with
+      `scripts/fetch-daily.sh`, split the first file at the boot if there
+      was one, then `runlist.py LIST tools/readbacks.py --carry`,
+      `assocsplit.py --device 1:004`, `readsmany.py` (both older helpers as
+      on Dec 24), `eras7.py`, `markersince.py`, `signaldays.py`.
+
+19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
+    daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
+    logger's signal read -50 dBm from Dec 24 23:29:05 to Dec 25 01:26:35
+    (-36 to -32 dBm before and after) at an unchanged beacon rate and
+    without a disconnect; the beacons' PHY status byte 5 in the capture
+    switched form in the same seconds (probably the same measurement, by
+    the review). An earlier window: Dec 23 12:30 to 16:22, before the
+    router's outage of 16:24. What it was is not known: the access point's
+    transmit power, the path, or the receiver. Next, cheap, every daily
+    run: `scripts/signaldays.py HEALTH "YYYY-MM-DD HH:MM:SS" "YYYY-MM-DD
+    HH:MM:SS" -46 -29` on the fetched health.log (windows of rows at or
+    below -46 dBm and single strong rows). To tell the causes apart: the
+    user's answer whether anything was moved or switched on near the router
+    (WAITING.md); the router's event log of Dec 24-25; a second receiver.
+    Not done: which frames the logger's single strong rows (-25 dBm) come
+    from (not visible in a 32-byte text capture). The logger's signal is
+    the driver's value for one frame every 30 s: a change of it alone is
+    no sign of a fault of the stick.
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
@@ -115,6 +150,18 @@ without the agent's load, all while the stick was associated.
         make.
     (d) The user's answer whether the Pi's power was touched at about 16:43
         and 22:45 on Dec 23 (WAITING.md).
+    *[Dec 25: (a) looked for, not found: no source on homesever or on the Pi
+    names the registers (the kernel headers on the Pi have no `drivers/`;
+    `bcm2835-pm.h` holds only a struct); the live device tree names the
+    region only ("pm", 0x114 bytes, compatible `brcm,bcm2835-pm` and
+    `brcm,bcm2835-pm-wdog`; `out/pm-device-tree.txt` of that directory). The
+    source files `drivers/watchdog/bcm2835_wdt.c` and `drivers/mfd/bcm2835-pm.c`
+    of the running kernel would settle the names (setup request in STATE).
+    The word at 0x20 read 0x00000000 at 23 minutes and at 23.2 and 24.1 h of
+    uptime after the clean reboot (four readings of one boot). No stop of
+    the Pi since Dec 23 22:55; the check of Dec 25 06:08 that logged the Pi
+    "unreachable over Ethernet" was an SSH handshake that did not complete:
+    the Pi ran on through it (wedge.md "Dec 25, daily run").]*
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and
@@ -706,3 +753,15 @@ Soak-mode notes (2026-12-04; the soak ended Dec 16; kept for what is still open 
    change the setup): log the time after the station read returns in
    `wifi-calmond.py`; a second read-only sampler at another period; the
    Pi's scheduled jobs against the grid; the sniffer of item 7.
+   *[Dec 25: two episodes on the control build inside a capture, Dec 24
+   19:37:35 to 19:43:35 and 19:45:35 to 19:52:05 by rule A (lowest 6.2 and
+   6.8/s; beacon-loss counter 0; signal -32 to -36 dBm; one review). In
+   those minutes the completed receive transfers that carry one beacon
+   each (441 or 442 bytes: descriptor 24 + PHY status 32 + frame 385/386)
+   fell from a mean of 524 per minute to 428, and the other transfers fell
+   too (about 934 to about 803 per minute): fewer frames of the network
+   reached the host, beacons among them. A beacon is told by its length
+   form and rate field only here (a text capture shows 32 bytes; the frame
+   starts at byte 56): a frame-level check by frame control needs a
+   capture that holds the frame's first bytes. Helpers: `rxbins.py`,
+   `phybins.py`, `byte29edge.py` in `~/wedge-captures/20261225-0830-daily/scripts/`.]*

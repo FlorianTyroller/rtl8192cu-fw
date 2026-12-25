@@ -3199,3 +3199,62 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - About 240 tool calls. GLM quota at the end: 5h window 41 % at 09:48 (0.2 % at
   08:30), weekly window about 41 %. One push to the user (the stops, the state now,
   the request).
+
+## 2026-12-25, daily run (08:30 to about 10:00; session 4's first 23 hours counted: 0 wrong reads; two beacon-rate episodes; a window of a weaker signal; one review)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty;
+  photodrop and the Claude-web folder nothing new. The Pi at 08:32: up 23:13 (kernel
+  start Dec 24 09:19:00), rtl8xxxu bound, link healthy on channel 11, nine units
+  active, no failed unit; 0x001D = 0x21 and byte 0x1E = 0x3E, unlike Dec 24 09:22.
+  The hourly check of 06:08 had logged "Pi unreachable over Ethernet (1)".
+- Evidence (08:34 to 09:10; `~/wedge-captures/20261225-0830-daily/`): the ring (32 files,
+  144 MB), the logs and the journal of the boot. Session 4 (Dec 24 09:20:49 to Dec 25
+  08:34:31; 20 files, none with a gap of 2 s or more inside): 0 wrong reads by the three
+  rules in 9,820 config() calls; 229,083 reads of six registers, 0 differing; 7,367
+  four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight
+  dumps; the watcher's 550 lines with 0x0884 and 0x0E08 constant; the beacon-loss
+  counter 0 in 2,787 rows; the journal without a disconnect (6,242 lines).
+- Two beacon-rate episodes, Dec 24 19:37:35 to 19:43:35 and 19:45:35 to 19:52:05 (rule
+  A; lowest 6.2 and 6.8/s; beacon loss 0; signal unchanged): the first since Dec 15.
+  In the capture the completions that carry one beacon each (441 or 442 bytes) fell
+  from a mean of 524 per minute to 428, and the other transfers fell too.
+- A window of a weaker signal, Dec 24 23:29:05 to Dec 25 01:26:35: the logger's signal
+  -50 dBm (against -36 to -32), the beacon rate unchanged, no disconnect. The
+  beacons' PHY status byte 5: 0x5x until 23:29:00, 0xcx from 23:29:05, back to 0x5x
+  between 01:26:46 and 01:26:47. 0x001D: an excursion of exactly 50 samples at
+  00:28:09 to 00:28:59; 0x21 from 01:26:50 on; no change at the fall. Byte 0x1E: 0xCE
+  to the dump of 21:27, 0x3E from 00:27. An earlier window of weak rows: Dec 23 12:30
+  to 16:22, before the router's outage.
+- The check of 06:08: sshd logged the connection closed before authentication at
+  06:08:24; the Pi's logger, watcher, capture and minute timer ran on without a gap;
+  no Ethernet link event. Three such lines in 592 checks.
+- BACKLOG 18 (a): a subagent (sonnet, read-only) found no source that names the
+  power-management registers on homesever or on the Pi; the device tree names the
+  region only. The word at offset 0x20 read 0 at 23 min and at 23.2 and 24.1 h of
+  uptime.
+- Helpers of this run: stampgaps2.py, journalgaps.py, signalruns.py, signaldays.py,
+  rxbins.py, phybins.py, byte29edge.py, eras7.py. Four of them failed or misled on
+  their first run (a wrong wrap constant and a filter for short stamps; the first
+  stamp counted twice; two argument errors); all caught before anything was written
+  into the repo, one of them by the review.
+- Review 1 (from 09:11; review-brief-1.txt -> review-1.md): C1 (the count) holds with
+  corrections of wording; C2 (the episodes) does not hold as worded (the fall of the
+  beacons 10 to 24 %, not 17 to 33; the other transfers fell too; the episode lines
+  missing from the cited file; a second beacon form left out); C3 (a) holds and
+  tells little, (b) cannot tell, (c) holds; C4 holds, the check's label is wrong (an
+  SSH failure); C5: names not established. All applied to the README of the capture
+  directory, wedge.md, STATE and BACKLOG.
+- Nothing changed on the Pi. End-of-run checks from the Pi: 09:12 (linkcheck):
+  associated on channel 11, 8.7-9.2 beacons/s at -32 to -34 dBm, pings 4 of 4,
+  smartlights HTTP 200, registers at the session's values, control build in memory
+  (114 of 114); 09:24: up one day, nine units active, 9.0-9.3 beacons/s.
+- Changed in the repo: README (one sentence), wedge.md (a table row, the section
+  "Dec 25, daily run"), STATE, BACKLOG (items 13, 14, 18, new 19), WAITING (a
+  question about the router's surroundings; the router's log for Dec 24-25).
+- Not done: the cause of the two episodes and of the weak window; a check by frame
+  control (the frame is not in the text capture); upstream replies (curl is refused).
+- Slips: four listings too long; two refused commands (shell variables; awk with
+  printf).
+- About 215 tool calls. GLM quota: 5h window 13 % at 09:00 (0.2 % at 08:30), last
+  reading of the run. One push to the user (the count, the weak-signal window, the
+  question).

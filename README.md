@@ -107,6 +107,8 @@ of the 6.18.50 sources. We have yet to build or test it on this Pi.
   (review inconclusive), as does the cause of the 0x0900 change.
   The alignment build was loaded again on Dec 20. Both follow-up jobs
   stopped at startup, leaving the last two control nights unmeasured.
+  Four sessions of the alignment build have been counted since, the last
+  on Dec 25: 0 wrong reads and no wedge in each.
   See the [Dec 23 recount](analysis/wedge.md#dec-23-recount) for four-byte
   request counts and the limits of this comparison.
 

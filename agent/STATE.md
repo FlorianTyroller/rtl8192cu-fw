@@ -1,6 +1,17 @@
 # Current state (overwrite, keep short)
 
-Updated Dec 24, 2026, by the daily run (08:30 to about 10:10 CET). **The control build is
+Updated Dec 25, 2026, by the daily run (08:30 to about 10:00 CET). **The control build is
+loaded and the link is healthy**; the Pi did not stop since the boot of Dec 24 09:19:00 (up
+one day at 09:24). **Session 4's first 23 hours are counted: 0 wrong reads, no wedge** (Dec 24
+09:20:49 to Dec 25 08:34:31; one review of the counts: they hold;
+`~/wedge-captures/20261225-0830-daily/`). Three observations of that night, none a fault of
+the stick: two beacon-rate episodes (Dec 24 19:37 to 19:52), a window of a weaker signal
+(-50 dBm from Dec 24 23:29 to Dec 25 01:27; BACKLOG 19) and one hourly check whose SSH
+handshake did not complete (Dec 25 06:08). 0x001D is 0x21 and byte 0x1E is 0x3E since that
+night. Nothing was changed on the Pi. The record: wedge.md "Dec 25, daily run".
+
+**Kept from Dec 24 (that run's summary):** Updated Dec 24, 2026, by the daily run (08:30 to
+about 10:10 CET). **The control build is
 loaded and the link is healthy**, in a new session since the second clean reboot of this run
 (kernel start Dec 24 09:19:00, association about 09:20:42, channel 11; 114 of 114 symbols at
 09:22). **The Pi stopped three times in the night of Dec 23-24** (the boot from 16:43:46
@@ -39,8 +50,12 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   no disconnect and no beacon loss. No register watcher and no dump ran in it
   until 09:08 (transient units, gone with the stop).
 - **Control session 4: from Dec 24 09:20:42 (after two clean reboots by the
-  daily run).** Not yet counted. `eras6.py` counts it inside E11: split there
-  at Dec 24 09:19 when it is counted.
+  daily run), channel 11 (era E12 of `eras7.py`).** First 23 hours counted on
+  Dec 25 (to 08:34:31; capture from 09:20:49): 0 wrong reads in 9,820 config()
+  calls; 229,083 reads of six registers, 0 differing; 7,367 four-byte reads of
+  0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the
+  beacon-loss counter 0 in 2,787 rows; no disconnect; two beacon-rate episodes
+  (Dec 24 19:37 to 19:52). **The rest of session 4 is not yet counted.**
 - The two sessions are not comparable workloads (review of Dec 24): session 2
   had the register watcher (about 110,000 control reads) and the vendor driver's
   20 minutes, session 3 neither.
@@ -69,7 +84,14 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - The reviewer's control for a rate without a load (not planned): stock nights
   from fresh reloads on the control nights' channel.
 
-## Evidence of the Dec 23-24 runs
+## Evidence of the Dec 23-25 runs
+- `~/wedge-captures/20261225-0830-daily/` (the daily run of Dec 25; README.txt is
+  the index): `fetch.tgz` (the ring of 32 files, the logs and the journal of the
+  boot of Dec 24 09:19); `out/` with the counts of session 4, the per-minute
+  frames of the two episodes, the signal tables and the beacons' PHY status
+  byte at the two edges of the weak window, `pm-device-tree.txt`, `review-1.md`.
+  Scripts: `fetch-daily.sh`, `eras7.py`, `stampgaps2.py`, `journalgaps.py`,
+  `signalruns.py`, `signaldays.py`, `rxbins.py`, `phybins.py`, `byte29edge.py`.
 - `~/wedge-captures/20261224-0830-daily/` (the daily run of Dec 24; README.txt is
   the index): `fetch2.tgz` (the ring of Dec 23 about 11:00 to Dec 24 08:41, the
   logs, the journal since Dec 23 17:34 across all boots, the kernel logs of five
@@ -123,27 +145,33 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - Keep the control build in place during follow-up monitoring. The watchdog
   on the Pi does not know that: see "Setup requests".
 
-## Stick at the Dec 24 check (09:22, after the second clean reboot)
+## Stick at the Dec 25 check (09:24; the boot of Dec 24 09:19:00)
 - Loaded: **control build since the kernel start of Dec 24 09:19:00** (sha256
   08be3112... in `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`; in memory
-  114 of 114 symbols at 09:22). The unmodified build (sha256 4d043f27...) is
+  114 of 114 symbols at 09:12 on Dec 25). The unmodified build (sha256 4d043f27...) is
   `~florian/wedge-tools/rtl8xxxu-build/rtl8xxxu-stock.ko`; `restore_stock.sh`
   puts it back. `/etc/modprobe.d/rtl8xxxu-edimax.conf` ("blacklist rtl8192cu") is
   in place and was honoured at the five boots since Dec 23 16:43.
 - AP-P on **channel 11 since Dec 23 16:34** (2462 MHz).
-- Registers at 09:22 (the driver's init-table values after a load): 0x0884 =
+- Registers at 09:24 (the driver's init-table values after a load, unchanged
+  since the load except the last two): 0x0884 =
   0x000004D5, 0x0E08 = 0x0390282A, 0x0800 = 0x83040000, 0x0900 = 0, 0x086C =
-  0x00282828, 0x0838 = 0, 0x0824 = 0x80390004, 0x0820 = 0x01000100, 0x001D = 0x31,
-  byte 0x1E = 0xCE, RF 0x18 = 0x0740B (two passes agree); signal -32 dBm.
+  0x00282828, 0x0838 = 0, 0x0824 = 0x80390004, 0x0820 = 0x01000100, 0x001D = 0x21
+  (0x31 from the load to Dec 25 01:26:50, with one excursion of 50 samples at
+  00:28), byte 0x1E = 0x3E (0xCE in the dumps to Dec 24 21:27, 0x3E from 00:27),
+  RF 0x18 = 0x0740B (two passes agree); signal -32 to -34 dBm.
 - Last register write Dec 19 18:08:40. Reloads since: by the watchdog on Dec 23
   (16:28 to 16:33), by the wedge run (17:34:49). Stops of the Pi: Dec 23 16:43
-  and 22:45 to 22:55 (three). Clean reboots: Dec 24 09:10 and 09:19.
+  and 22:45 to 22:55 (three). Clean reboots: Dec 24 09:10 and 09:19. No stop and
+  no reload since Dec 23 22:55 (to Dec 25 09:24).
 - Era table for dips: `scripts/eras6.py` of 20261224-0830-daily (E8 and E9 as
   before; X: Dec 23 16:28:06 to 17:34:49; **E10: channel 11, control build, Dec 23
   17:34:49 to 22:45:40; Y: 22:45:40 to 22:57:08; E11: channel 11, control build,
-  from Dec 23 22:57:08**, the clean reboots of Dec 24 not split).
+  from Dec 23 22:57:08 to Dec 24 09:09:55; Z: the two clean reboots; **E12:
+  channel 11, control build, from Dec 24 09:20:42**; `eras7.py` of
+  20261225-0830-daily).
 
-## Running on the Pi at the Dec 24 check (09:41)
+## Running on the Pi at the Dec 25 check (09:24)
 Reads are fine. Register writes only with the tools (log to
 `/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19,
 nothing since).
@@ -177,7 +205,7 @@ nothing since).
   restart when the old and the new stamp are less than 2147 s apart).
 - Permanent: wifi-calmond v2.2, wifi-watchdog (timer every minute), usbmon-wifi,
   smartlights. All were restarted by the stops and the clean reboots of Dec 23-24.
-  No failed unit at 09:41.
+  No failed unit at 09:24 on Dec 25; nine units active then.
 - **wifi-watchdog** (`/usr/local/sbin/wifi-watchdog`, the user's script, not
   changed): gateway ping pinned to wlan0; while eth0 has a carrier it logs only;
   without a carrier: 3 failed checks -> driver reload, 5 with the rtl8xxxu
@@ -208,20 +236,31 @@ nothing since).
    Then count the session that ended, ask-opus, push once. A stop of the Pi is no
    wedge: it counts neither for nor against the hypothesis while the link and the
    registers were healthy before it.
-3. Count session 4 (from Dec 24 09:20:42) once a night is in the ring: fetch with
-   `scripts/fetch-reboot.sh` of 20261224-0830-daily (all 32 files), then
-   `tools/readbacks.py --carry` (oldest first; the first file holds two clean
-   reboots: set the reads inside them aside), `tools/assocsplit.py --device
-   1:004`, `scripts/readsmany.py` for the six registers (0x0900 = 0),
-   `scripts/eras6.py` (split E11 at Dec 24 09:19), `scripts/markersince.py`,
-   `journalcount.py`.
-4. A reference for the power-management words (BACKLOG 18): the logger gives the
-   boot-time words after every boot; compare a boot after a power-cycle by the
-   user (WAITING.md) with one after a clean reboot.
-5. Other items: 2 iii, 15, 16 (a). Upstream: cannot be checked by the agent
+3. Count the rest of session 4 (from Dec 25 08:34:31): fetch with
+   `scripts/fetch-daily.sh` of 20261225-0830-daily (the ring, 32 files; it is a
+   plain tar: `tar xf`, not `xzf`), take the files rotated since that time
+   (the fetch of Dec 25 holds `.1.gz` up to 08:30:05 and the live file to
+   08:34:31), a list in a file and `runlist.py LIST SCRIPT ARGS`
+   (`~/wedge-captures/20261216-0830-daily/scripts/`) for
+   `tools/readbacks.py --carry`, `tools/assocsplit.py --device 1:004` and
+   `scripts/readsmany.py` (of 20261224-0830-daily) with the six registers; then
+   `scripts/eras7.py`, `scripts/markersince.py` (20261224), `journalcount.py`
+   (20261223-1708-wedge) on the masked journal. Check with
+   `scripts/stampgaps2.py GAP_S "KERNEL_START" - FILES` that no file has a hole.
+   If the Pi booted in between: `fileparts.py` (20261224) finds the parts, and
+   the capture of a boot starts about 108 s after the kernel start.
+4. Every daily run: `scripts/signaldays.py HEALTH "FROM" "TO" -46 -29` on the
+   fetched health.log (windows of a weak signal, BACKLOG 19). When there is
+   one: `scripts/byte29edge.py FILE "FILE_END" "KERNEL_START" "FROM" "TO" [BIN]`
+   on the files of its edges for the beacons' PHY status byte 5, and
+   `scripts/markersince.py` for 0x001D.
+5. A reference for the power-management words (BACKLOG 18): unchanged; the
+   names need the driver's source (setup request); a power-cycle by the user
+   is still asked for (WAITING.md).
+6. Other items: 2 iii, 15, 16 (a), 19. Upstream: cannot be checked by the agent
    (setup request); record any reply or backport reported in
    `analysis/upstream.md`. Leave outgoing correspondence to Florian.
-6. The hourly check's own record is on homesever (`check.log`, `runs.log` under
+7. The hourly check's own record is on homesever (`check.log`, `runs.log` under
    `~/.local/share/doorpi-agent/`).
 ## Setup status
 - The permission mode (dontAsk + allowlist) refuses, each time tested:
@@ -366,6 +405,31 @@ nothing since).
   (i) three listings were far too long again (a 475-line state file read whole;
   the tar listing with 200 dump names).
 
+- **Dec 25, daily run.** Refused again: shell variables (`X=...;`, known) and
+  two awk one-liners containing `printf` (put such logic into a helper file).
+  Passed: `python3 -I runlist.py LIST SCRIPT ARGS` for `tools/readbacks.py
+  --carry`, `tools/assocsplit.py` and a helper over a list of 20 files; `mv`
+  inside the capture directories; three background tool runs, a background
+  `ask-opus` and a subagent (model sonnet, type Explore, read-only) at the same
+  time; a subagent's `ssh doorpi '...'` lookups. Lessons: (a) **test a new helper
+  against a count that must fit** (beacons per minute against the logger's
+  rate): `stampgaps.py` had the wrong wrap (2^32 us; the stamp wraps at 4096 s)
+  and dropped the short stamps after each wrap, `phybins.py` counted the file's
+  first stamp twice (39 to 54 minutes off), `signaldays.py` and `make-eras7.py`
+  failed on their first run; (b) **regenerate every output of a helper after
+  fixing the helper**: the review found two stale tables contradicting a later
+  one; (c) the archive of the ring fetch is a plain tar (`tar xf`); the
+  stamp-to-clock mapping of a file needs the file's end (its mtime minus about
+  4 s) and the kernel start (`uptime -s`) and is good to a few seconds, not
+  better; (d) in a usbmon text line the payload groups are in memory order
+  (reverse the four bytes for the little-endian descriptor words), the receive
+  descriptor is 24 bytes and the PHY status follows it (`drvinfo_sz` times 8,
+  here 32); a beacon of this AP is a 441- or 442-byte completion, and the frame
+  itself starts at byte 56, beyond the 32 bytes of the text; (e) a reviewer
+  without a shell needs the episode lines in a file, not a summary line:
+  `eras7.py` prints the era label cut to two characters (E10, E11, E12 all show
+  as "E1"); (f) four listings were far too long again.
+
 ## Setup requests
 - *(Applied 2026-12-11: the two unit name classes `wifi-*` / `wedge-*`; the
   inbox trigger of `doorpi-check`.)*
@@ -441,7 +505,42 @@ nothing since).
   lists what was added (five files in `/etc/systemd/system`, one in
   `/usr/local/sbin`).
 
+- **Source of the SoC's power-management driver (asked Dec 25; BACKLOG 18).** No
+  source on homesever or on the Pi names the registers (the kernel headers on the
+  Pi have no `drivers/`). Either put `drivers/watchdog/bcm2835_wdt.c` and
+  `drivers/mfd/bcm2835-pm.c` of the running kernel's source (raspberrypi/linux,
+  rpi-6.18.y) into the inbox, or allow one read-only fetch of these two files
+  from raw.githubusercontent.com. The agent then names the logged words by
+  source. Read-only.
+- **The check's own stderr (asked Dec 25).** `agent/bin/doorpi-check` sends ssh's
+  stderr to /dev/null, so a check that logs "Pi unreachable over Ethernet" (three
+  times in 592 checks; on Dec 25 an SSH handshake that did not complete while the
+  Pi ran on) leaves no reason. Writing the stderr of a failed call to a file under
+  `~/.local/share/doorpi-agent/` would tell. It changes `agent/bin/`, which the
+  agent must not do.
+- **The router's event log for Dec 24-25** (added to the request of Dec 16 in
+  WAITING.md; passive): whether the router changed its transmit power or its
+  wireless settings between 23:29 and 01:27.
+
 ## Open threads
+- **Windows of a weaker signal (Dec 23 12:30 to 16:22; Dec 24 23:29 to Dec 25
+  01:27; BACKLOG 19; one review):** the logger's signal at -50 dBm against -36
+  to -32 dBm, at an unchanged beacon rate and without a disconnect; the beacons'
+  PHY status byte 5 in the 0xcx form inside and the 0x5x form outside (probably
+  the same measurement, by the review). What it was is not known: the access
+  point's transmit power, the path, or the receiver. Open: the user's answer
+  (WAITING.md), the router's log, a second receiver. The five single rows at
+  -25 and -29 dBm inside the window come from other frames of the access point
+  (not visible in the capture).
+- **Two beacon-rate episodes on the control build (Dec 24 19:37 to 19:52; one
+  review):** lowest 6.2 and 6.8/s, beacon-loss counter 0, signal unchanged; in
+  the capture fewer transfers in all in those minutes (beacon completions from
+  a mean of 524 to 428 per minute, the other transfers from about 934 to about
+  803). Cause not known; whether the access point sent its beacons cannot be
+  seen.
+- **The check of Dec 25 06:08:** an SSH handshake that did not complete in about
+  20 s while the Pi ran on (logger, watcher, capture and timers without a gap;
+  no link event); the reason is not logged (setup request).
 - **The stops of the Pi of Dec 23 (16:43; and 22:45 to 22:55: three in the
   night; one review each):** cause unknown. Each is marked by journald's
   "uncleanly shut down" in the boot after it, except the first short boot's end
@@ -503,7 +602,8 @@ nothing since).
   in the capture (1,437 in the night of Dec 22-23), RF readbacks that differ in the
   channel only, reads outside config().
 - **Beacon-rate dips**: nine episodes by rule L in 12.31 days on channel 11 with the
-  control build (E4); none in E5, E6, E7, E8, E9 (7.42 days; E8 on channel 11,
+  control build (E4); none in E5, E6, E7, E8, E9, E10, E11 (8.06 days; two in
+  E12 on Dec 24 evening, see above; E8 on channel 11,
   2.40 days; E9 on channel 1, 0.92 days to Dec 23 16:28:06). On channel 11 the
   single low samples are scan windows as before
   (BACKLOG 15); of the low samples without a scan none lies within 30 s of a capture
@@ -514,7 +614,17 @@ nothing since).
   changed at (re)associations on Dec 19 (0x21 since 18:08:43 through the night; 0x31
   after the reload of Dec 20; 0x31 through the channel switch of Dec 22). Byte 0x1E
   (unnamed) 0xCE in the dumps of the control session, 0x3E in those of the unmodified
-  session of Dec 17-20 (and on Dec 8-20 before), 0xCE on Dec 7-8.
+  session of Dec 17-20 (and on Dec 8-20 before), 0xCE on Dec 7-8. Dec 25: in
+  session 4, 0x31 from the load until an excursion of exactly 50 samples at Dec
+  25 00:28:09 to 00:28:59 and the lasting change to 0x21 at 01:26:50, three to
+  four seconds after a step of the signal back to -34 dBm. No change of 0x001D
+  at the signal's fall (23:29) and no step of the signal at the excursion:
+  three transitions that do not go together (review: holds), so "follows the
+  signal" is not supported; whether the lasting change and the return step are
+  connected: cannot tell (n=1). A possible confounder of the excursion: the
+  register dump of 00:27, 55 s before it (eight dumps in the session, one
+  excursion). Byte 0x1E: 0xCE in the dumps to Dec 24 21:27, 0x3E from 00:27.
+  Both are unnamed bytes of REG_RSV_CTRL (0x001C).
 - **The first readback of RF 0x18 after a reload** gives 0x07401 against the 0x0F401
   written, with both builds (BACKLOG 6). Seen in both reloads by the watchdog on
   Dec 23 (`scripts/rfwindow.py` of 20261223-1708-wedge: the init writes 0x0F401 at
