@@ -34,6 +34,7 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build, Dec 23 17:35–22:45, channel 11 (session 2) | 1,622 | 3 | 0 | 0 |
 | Alignment build, Dec 23 22:57–Dec 24 08:41, channel 11 (session 3) | 3,048 | 0 | 0 | 0 |
 | Alignment build, Dec 24 09:20–Dec 25 08:34, channel 11 (session 4) | 7,367 | 8 | 0 | 0 |
+| Alignment build, Dec 25 08:34–Dec 26 08:35, channel 11 (session 4, the rest) | 7,683 | 8 | 0 | 0 |
 
 The row of Dec 23 08:35–16:28 ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
 ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
@@ -41,8 +42,11 @@ The two rows below it are the two sessions counted on [Dec 24](#dec-24-daily-run
 the first ended when the Pi stopped without a clean shutdown, the second began with
 the boot after the third stop of that night (the Pi's stops are no wedges: the
 link and the registers were healthy to the last record of each).
-The last row is the first 23 hours of session 4, counted on [Dec 25](#dec-25-daily-run-the-first-23-hours-of-session-4-counted-two-beacon-rate-episodes-a-window-of-a-weaker-signal)
-(from the boot of Dec 24 09:19).
+The last two rows are session 4 (from the boot of Dec 24 09:19): its first 23 hours, counted on
+[Dec 25](#dec-25-daily-run-the-first-23-hours-of-session-4-counted-two-beacon-rate-episodes-a-window-of-a-weaker-signal),
+and its next 24 hours, counted on [Dec 26](#dec-26-daily-run-the-rest-of-session-4-counted-the-signal-weak-for-most-of-two-days-0x001d-changes-at-27-to-29-of-weak-hours).
+The counts of the last row are about the transfers that were captured and judged; what was not
+judged is listed in the Dec 26 section.
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -384,7 +388,8 @@ corrected below; `~/wedge-captures/20261225-0830-daily/`).
   change at 01:26:50 and the return step are connected cannot be told (n=1).
   A possible confounder of the excursion (review): it began 55 s after the
   register dump of 00:27; the other seven dumps of the session were followed
-  by none.
+  by none. *(Dec 26: changes of the byte came in hours without a dump as
+  well, so the dump is not the conferrer of them; see the next section.)*
 - **The check of 06:08 (observed; cause not known).** The hourly check of
   Dec 25 logged "Pi unreachable over Ethernet" once: its SSH connection
   reached the Pi's sshd and was closed before authentication about 20 s
@@ -405,6 +410,68 @@ corrected below; `~/wedge-captures/20261225-0830-daily/`).
   the method: `scripts/signaldays.py` of the capture directory lists the
   logger's signal by day and its weak windows, and `scripts/byte29edge.py`
   shows the beacons' PHY status byte 5 per second.
+
+## Dec 26, daily run: the rest of session 4 counted; the signal weak for most of two days; 0x001D changes at :27 to :29 of weak hours
+
+The daily run of Dec 26 found the Pi up two days (one boot since Dec 24
+09:19:00), the control build in memory and the link working. Two reviews
+(`~/wedge-captures/20261226-0830-daily/`): the first corrected the wording of
+the bullets below and the limits of the count; the second held the reading of
+one differing read as an inference and wrote the sentence of the count.
+
+- **Session 4, Dec 25 08:34:31 to Dec 26 08:35:34, channel 11 (observed; two
+  reviews).** Twenty-one capture files, no gap of 2 s or more inside a file,
+  2 to 5 s between files. `tools/readbacks.py` found 0 wrong reads by its
+  three rules in 10,247 config() calls (0 elsewhere). The tool does not
+  judge 4,024 transfers longer than 2 ms. Of 237,200 four-byte reads of six
+  registers (0x0884, 0x0E08, 0x0824, 0x0820, 0x0800, 0x0900: the register
+  watcher, the driver and the agent's dump tool together), those that
+  completed within 2 ms returned the session's value, and so did 2,095 long
+  reads; 8 reads have no completion line. For 0x0820 the reviewer's sentence:
+  "Of 16,860 four-byte reads of 0x0820 (driver and the agent's dump tool
+  together), none that completed within 2 ms differed from 01000100. One long
+  read by the dump tool at 06:27:19 differed. From the tool's read order, its
+  completion is inferred to belong to a later transfer across a gap of about
+  158 ms in the capture (n=1). Not judged: 4,024 transfers longer than 2 ms,
+  8 reads without a completion line, and any lines lost in uncounted holes."
+  7,683 four-byte reads of 0x0800 in associated bins, 0 in mixed, 0 in
+  unassociated; 0x0900 = 0 in all reads and eight dumps; the beacon-loss
+  counter 0 in 2,881 samples; no disconnect in the journal (7,282 lines); no
+  episode by rule L or rule A since Dec 24 19:52.
+- **The received signal (observed; cause not known).** The logger's signal,
+  one frame every 30 s: strong runs at -36 to -32 dBm, weak runs at -44 to
+  -58 dBm. Weak from Dec 25 09:38 to 17:43; strong until Dec 26 01:36; weak
+  from 01:37 to 05:36; strong for thirteen minutes; weak from 05:50 on (-48
+  dBm at 09:35). The mean beacon rate was 8.7 to 9.2 per second in every run
+  of thirteen rows or more, weak or strong, and the link never dropped. In
+  the capture, byte 5 of the beacons' PHY status switched form at four of
+  the edges (between 01:36:46 and 01:36:47; at about 05:36:47, 17:43:33 and
+  05:49:39). Whether it is the access point's transmit power, the path or the
+  stick's receiver is not known. Since Dec 26 09:34 a read-only logger on the
+  Pi writes the signal of every BSS in NetworkManager's scan cache, one line
+  per scan, as the comparison that was missing (`tools/pi-units/bsslog.py`).
+- **0x001D (byte 1 of REG_RSV_CTRL; bit 4 has no name in the local sources;
+  observed).** The register watcher logged 28 changes between 0x21 and 0x31
+  in session 4, none before Dec 25 00:28:09; 18 of them between 27:51 and
+  29:43 of their hour. Ten of the sixteen hours of weak signal (in three weak
+  blocks) have a change there, none of the thirty-two hours of strong signal.
+  Three changes lie within 10 s of a step of the signal; the other five edges
+  in the captures have none within 60 s. The capture shows no write by the
+  host that covers 0x001D (86,360 reads; 424 of them long), and the driver's
+  source writes the byte only in `rtl8xxxu_reset_8051` (bit 0,
+  rtl8xxxu_core.c:1925-1944). The value does not tell the signal's class
+  (0x21 in 1,922 strong and 829 weak rows; 0x31 in 1,726 and 1,101). What
+  changes the byte, and why in those minutes of weak hours, is not known.
+- **An hourly receive burst (observed; source not known).** At least 1.5 to
+  3.7 MB reached the stick within ten seconds at about 29 minutes past the
+  hour in 22 of 23 hours, weak or strong. The host sent nothing during it and
+  no socket of the Pi received any of it (a sampling of the Pi from 09:28 to
+  09:30: wlan0 received 3.45 MB and sent 2.8 KB; no process started). These
+  are broadcasts of the access point's network, not a download of the Pi.
+- **What this changes.** Nothing for the hypothesis: no read of the driver
+  differed in the 24 captured hours of session 4. For the method: a hole in
+  the capture can pair a submit with a later completion, as with the read
+  above; and the first look at a differing read should name who made it.
 
 ## Earlier reports
 

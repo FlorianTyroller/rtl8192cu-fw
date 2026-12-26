@@ -3258,3 +3258,63 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - About 215 tool calls. GLM quota: 5h window 13 % at 09:00 (0.2 % at 08:30), last
   reading of the run. One push to the user (the count, the weak-signal window, the
   question).
+
+## 2026-12-26, daily run (08:30 to about 10:00; session 4's next 24 hours counted: 0 wrong reads by the tool's rules; one differing read of the agent's dump tool; the signal weak for most of two days; 0x001D changes at :27 to :29 of weak hours; a scan-cache logger installed; two reviews)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty;
+  photodrop and the Claude-web folder nothing new. The Pi at 08:31: up 1 day 23:12 (kernel
+  start Dec 24 09:19:00), rtl8xxxu (control build) bound, nine units active, no failed unit.
+  Channel 11, 8.9 to 9.1 beacons/s at **-48 dBm** (against -32 to -34 on Dec 25), beacon loss
+  0; the registers at the session's values; 0x001D = 0x31 (0x21 on Dec 25), byte 0x1E = 0x3E.
+  The hourly checks since Dec 25 09:07 all normal (24).
+- Evidence (08:34 to 09:35; `~/wedge-captures/20261226-0830-daily/`): the ring (32 files,
+  156 MB), the logs, the journal of the boot, a labelled table of NetworkManager's scan cache.
+  The rest of session 4 (Dec 25 08:34:31 to Dec 26 08:35:34; 21 files, the first split where
+  the old fetch's live copy ended; no gap of 2 s or more inside a file): 0 wrong reads by the
+  three rules in 10,247 config() calls; 237,200 four-byte reads of six registers (watcher,
+  driver and dump tool): those judged returned the session's value except one; 7,683
+  four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the
+  beacon-loss counter 0 in 2,881 rows; the journal without a disconnect (7,282 lines).
+- The one differing read (0x0820 = 80390004 in usbmon-wifi.log.2.gz at raw 2755.18 s): first
+  taken for a capture artefact, then, after review 1, for a possible wrong read. It was made
+  by the agent's own three-hourly dump (rfread.py, over RF 0x31 to 0x34, at about 06:27:19);
+  between its submit and the completion paired with it the capture holds no line of any
+  device. Review 2: from the tool's read order the completion is inferred to belong to a later
+  read of 0x0824 across a hole of about 158 ms (n=1); the dump's own table shows the right
+  value for the register. Published as an inference.
+- Not judged: 4,024 transfers longer than 2 ms (most of them slow reads of the watcher and
+  the logger; 2,095 long reads of the six registers returned the session's value), 8 reads
+  without a completion line, lines lost in holes. The parser's 55 unpaired lines are a lower
+  bound; 25 lie in the minutes of the previous run's fetch (whether it caused them: not shown).
+- The signal: weak (-44 to -58 dBm against -36 to -32) from Dec 25 09:38 to 17:43, strong to
+  Dec 26 01:36, weak to 05:36, strong for 13 minutes, weak from 05:50 on; the beacon rate
+  unchanged in every run. Byte 5 of the beacons' PHY status switched form at four edges in
+  the capture. Cause not known.
+- 0x001D: 28 changes in session 4 since Dec 25 00:28:09, 18 at :27:51 to :29:43 of the
+  hour: 10 of 16 weak hours, 0 of 32 strong hours (three weak blocks). No host write covers
+  the byte in the capture (86,360 reads). Three changes within 10 s of a step of the signal;
+  five edges without.
+- An hourly receive burst: at least 1.5 to 3.7 MB in ten seconds at about :29 in 22 of 23
+  hours, weak or strong. A stake-out at 09:28 to 09:30 saw wlan0 receive 3.45 MB and send
+  2.8 KB, no socket and no process: broadcasts of the access point's network, source not
+  known.
+- New on the Pi: `wifi-bsslog` (read-only; `tools/pi-units/bsslog.py`): one line per
+  NetworkManager scan with the signal of every BSS it holds (labels only, no scan asked for),
+  since 09:33:57; verified active, first line 09:34:12. No register write, no reload, no
+  reboot. Not yet seen across a reboot.
+- Review 1 (09:03 to 09:07): C1 holds, the loss figure is wrong; C2 cannot tell; C3 holds as
+  an observation (the ranges wrong, the two snapshots compare nothing); C4's counts hold, five
+  statements around them wrong; C5 no download. Review 2 (09:21 to 09:24): F1 holds; D1 an
+  inference by the tool's read order; D2 holds with two limits; D3's numbers hold, two of its
+  explanations not; the count's sentence rejected and rewritten by the reviewer. All applied
+  to the README of the capture directory, wedge.md, STATE, BACKLOG and WAITING.
+- End-of-run checks at 09:35 (linkcheck, state): associated on channel 11, 8.7 to 9.3
+  beacons/s at -48 dBm, pings 4 of 4, smartlights HTTP 200, the registers at the session's
+  values, RF 0x18 = 0x0740B, ten units active, no failed unit.
+- Slips: seven refused commands; a brace group left open in the fetch script (nothing was
+  streamed until the rerun); the connected address let into one evidence file (masked
+  afterwards); two wrong clock conversions of one read before the right one; five helpers
+  wrong or failed on their first run; five listings too long; a typo in STATE (a reboot
+  time), caught at once.
+- About 215 tool calls. GLM quota: 5h window 13 % at 09:22 (0.1 % at 08:30). Two reviews.
+  One push to the user.

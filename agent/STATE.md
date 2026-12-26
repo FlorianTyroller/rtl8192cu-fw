@@ -1,27 +1,24 @@
 # Current state (overwrite, keep short)
 
-Updated Dec 25, 2026, by the daily run (08:30 to about 10:00 CET). **The control build is
+Updated Dec 26, 2026, by the daily run (08:30 to about 10:00 CET). **The control build is
 loaded and the link is healthy**; the Pi did not stop since the boot of Dec 24 09:19:00 (up
-one day at 09:24). **Session 4's first 23 hours are counted: 0 wrong reads, no wedge** (Dec 24
-09:20:49 to Dec 25 08:34:31; one review of the counts: they hold;
-`~/wedge-captures/20261225-0830-daily/`). Three observations of that night, none a fault of
-the stick: two beacon-rate episodes (Dec 24 19:37 to 19:52), a window of a weaker signal
-(-50 dBm from Dec 24 23:29 to Dec 25 01:27; BACKLOG 19) and one hourly check whose SSH
-handshake did not complete (Dec 25 06:08). 0x001D is 0x21 and byte 0x1E is 0x3E since that
-night. Nothing was changed on the Pi. The record: wedge.md "Dec 25, daily run".
+two days at 09:35). **Session 4's next 24 hours are counted: 0 wrong reads by the tool's rules,
+no wedge** (Dec 25 08:34:31 to Dec 26 08:35:34; two reviews: the first corrected the count's
+limits, the second wrote its sentence; `~/wedge-captures/20261226-0830-daily/`). The one
+differing read of 0x0820 was the agent's own dump tool's (Dec 26 06:27:19); from the tool's
+read order its completion is inferred to belong to a later transfer across a hole of about
+158 ms in the capture (n=1). Not judged: 4,024 transfers longer than 2 ms, 8 reads without a
+completion line, lines lost in uncounted holes. **The received signal has been weak (-44 to
+-58 dBm against -36 to -32) for most of the time since Dec 25 09:38**, at an unchanged beacon
+rate: cause not known (BACKLOG 19). **0x001D changed 28 times since Dec 25 00:28:09, 18 of them
+at :27 to :29 of hours of weak signal**: cause not known (BACKLOG 20). An hourly receive burst
+of 1.5 to 3.7 MB at about :29 reaches the stick but no socket of the Pi (BACKLOG 20). **A tenth
+monitor, `wifi-bsslog`, runs since 09:33:57** (the scan cache of NetworkManager, labels only).
+The record: wedge.md "Dec 26, daily run".
 
-**Kept from Dec 24 (that run's summary):** Updated Dec 24, 2026, by the daily run (08:30 to
-about 10:10 CET). **The control build is
-loaded and the link is healthy**, in a new session since the second clean reboot of this run
-(kernel start Dec 24 09:19:00, association about 09:20:42, channel 11; 114 of 114 symbols at
-09:22). **The Pi stopped three times in the night of Dec 23-24** (the boot from 16:43:46
-stopped between 22:45:56 and about 22:46:20; two boots of seconds followed; the boot that
-lived began at 22:55:26): cause not known. Two sessions of the control build were counted
-(0 wrong reads, no wedge in either). **The three monitors are persistent units since 09:07**
-and a boot-time logger of the SoC's power-management registers runs; the run did two clean
-reboots (09:10, 09:19). One review
-(`~/wedge-captures/20261224-0830-daily/review-1.md`: the counts hold; the cause and the
-meaning of the registers are "cannot tell"; the record: wedge.md "Dec 24, daily run").
+**Kept from Dec 24:** the Pi stopped three times in the night of Dec 23-24 (cause not known;
+BACKLOG 18); the three monitors are persistent units since Dec 24 09:07; the record: wedge.md
+"Dec 24, daily run".
 ## Linux wireless report
 
 Unchanged by this run. Florian sent the report on Dec 23 at 01:37 UTC; four
@@ -55,7 +52,24 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   calls; 229,083 reads of six registers, 0 differing; 7,367 four-byte reads of
   0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the
   beacon-loss counter 0 in 2,787 rows; no disconnect; two beacon-rate episodes
-  (Dec 24 19:37 to 19:52). **The rest of session 4 is not yet counted.**
+  (Dec 24 19:37 to 19:52).
+- **Session 4, its next 24 hours: Dec 25 08:34:31 to Dec 26 08:35:34, counted on Dec 26
+  (two reviews; `~/wedge-captures/20261226-0830-daily/`).** 21 files, no gap of 2 s or more
+  inside a file: 0 wrong reads by the three rules in 10,247 config() calls; 7,683 four-byte
+  reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the
+  beacon-loss counter 0 in 2,881 rows; no disconnect; no episode by rule L or A since Dec 24
+  19:52. **Not judged: 4,024 transfers longer than 2 ms** (most of them slow reads of the
+  watcher and the logger: 2,095 of 2,104 long reads of the six registers returned the
+  session's value), 8 reads without a completion line, lines lost in holes. The totals of
+  0x0820 and 0x0824 include the dump tool's reads (rfread.py: 192 per register per dump). The
+  one differing read (0x0820 = 80390004 at raw 2755.179736 s of usbmon-wifi.log.2.gz) was the
+  dump tool's: by the tool's read order its completion is inferred to belong to a later
+  transfer across a hole of 158 ms (review 2; not shown). **Count the rest of session 4 from
+  Dec 26 08:35:34** (the same way: "Next run" 3).
+- Reviewers' sentences to keep: "a capture artefact" is an inference until the tool logs
+  what it receives or the capture drops no lines; "0 wrong reads by the driver" is not
+  right while the totals hold the agent's own tool: say "by the tool's rules" and name the
+  limits.
 - The two sessions are not comparable workloads (review of Dec 24): session 2
   had the register watcher (about 110,000 control reads) and the vendor driver's
   20 minutes, session 3 neither.
@@ -84,7 +98,18 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - The reviewer's control for a rate without a load (not planned): stock nights
   from fresh reloads on the control nights' channel.
 
-## Evidence of the Dec 23-25 runs
+## Evidence of the Dec 23-26 runs
+- `~/wedge-captures/20261226-0830-daily/` (the daily run of Dec 26; README.txt is the index):
+  `fetch.tgz` (the ring of 32 files, the logs and the journal of the boot); `out/` with the
+  counts of the rest of session 4 (`readbacks-s4b.txt`, `regs-s4b.txt`, `assocsplit-s4b.txt`,
+  `suspects.txt`, `reg1d-covers.txt`), the differing read of the dump tool (`stampctx-0820.txt`,
+  `hole-2755-lines.txt`, `xwin-0627.txt`, `dump-0627-extract.txt`), the signal runs
+  (`signalruns-s4b.txt`, `signaldays.txt`, `byte29-*.txt`), the 0x001D timeline against the
+  signal and the scans (`sig001d.txt`, `scanr.txt`, `scanr-all.txt`), the receive bursts
+  (`rxburst.txt`, `xwin-0428.txt`, `stakeout-0929.txt`), `review-1.md`, `review-2.md`. Scripts:
+  `fetch-daily.sh`, `splitafter.py`, `sig001d.py`, `scanr.py`, `reg1d.py`, `suspects.py`,
+  `stampctx.py`, `xwin.py`, `rxburst.py`, `journalminute.py`, `pi-stakeout-0029.sh`,
+  `pi-bss-verify.sh`.
 - `~/wedge-captures/20261225-0830-daily/` (the daily run of Dec 25; README.txt is
   the index): `fetch.tgz` (the ring of 32 files, the logs and the journal of the
   boot of Dec 24 09:19); `out/` with the counts of session 4, the per-minute
@@ -145,7 +170,7 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - Keep the control build in place during follow-up monitoring. The watchdog
   on the Pi does not know that: see "Setup requests".
 
-## Stick at the Dec 25 check (09:24; the boot of Dec 24 09:19:00)
+## Stick at the Dec 25 check (09:24; the boot of Dec 24 09:19:00; a note of Dec 26 09:35 at its end)
 - Loaded: **control build since the kernel start of Dec 24 09:19:00** (sha256
   08be3112... in `/lib/modules/6.18.50+rpt-rpi-v6/updates/rtl8xxxu.ko`; in memory
   114 of 114 symbols at 09:12 on Dec 25). The unmodified build (sha256 4d043f27...) is
@@ -160,10 +185,12 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   (0x31 from the load to Dec 25 01:26:50, with one excursion of 50 samples at
   00:28), byte 0x1E = 0x3E (0xCE in the dumps to Dec 24 21:27, 0x3E from 00:27),
   RF 0x18 = 0x0740B (two passes agree); signal -32 to -34 dBm.
+  *[Dec 26, 09:35: the same values except 0x001D = 0x31 (27 more changes since
+  Dec 25 00:28: `sig001d.txt` of 20261226-0830-daily) and the signal -48 dBm.]*
 - Last register write Dec 19 18:08:40. Reloads since: by the watchdog on Dec 23
   (16:28 to 16:33), by the wedge run (17:34:49). Stops of the Pi: Dec 23 16:43
   and 22:45 to 22:55 (three). Clean reboots: Dec 24 09:10 and 09:19. No stop and
-  no reload since Dec 23 22:55 (to Dec 25 09:24).
+  no reload since Dec 23 22:55 (to Dec 26 09:35).
 - Era table for dips: `scripts/eras6.py` of 20261224-0830-daily (E8 and E9 as
   before; X: Dec 23 16:28:06 to 17:34:49; **E10: channel 11, control build, Dec 23
   17:34:49 to 22:45:40; Y: 22:45:40 to 22:57:08; E11: channel 11, control build,
@@ -171,7 +198,21 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   channel 11, control build, from Dec 24 09:20:42**; `eras7.py` of
   20261225-0830-daily).
 
-## Running on the Pi at the Dec 25 check (09:24)
+## Running on the Pi at the Dec 26 check (09:35)
+- **`wifi-bsslog.service` (persistent, read-only, since Dec 26 09:33:57; repo
+  `tools/pi-units/bsslog.py` and `wifi-bsslog.service`, installed with
+  `tools/pi-units/install-bsslog.sh`; checksums equal on both sides).** Every 60 s it reads
+  NetworkManager's LastScan property and the scan cache with `nmcli device wifi list --rescan
+  no` (no scan is asked for), and appends a line to `/var/log/wifi-calmond/bss.log` whenever
+  LastScan changed (about one line per scan) and every 30 minutes otherwise: scan age, the
+  station's signal in dBm, then per BSS a label (first six hex digits of the SHA-256 of the
+  lower-case address), "*" for the connected one, channel and NetworkManager's signal in
+  percent. Why: the other BSSes of the same scans tell the stick's receiver from the access
+  point or the path (BACKLOG 19). NetworkManager drops the other BSSes from its cache after
+  about four minutes: the rows right after a scan are the ones that hold them. Not yet seen
+  across a reboot. **`nmcli device wifi list` without `--rescan no` may ask for a scan: always
+  give the option.** nmcli's terse output escapes the colon inside an address (`64\:...`):
+  strip the backslashes before hashing.
 Reads are fine. Register writes only with the tools (log to
 `/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19,
 nothing since).
@@ -225,41 +266,48 @@ nothing since).
 ## Next run
 1. **State first**:
    `ssh doorpi 'sudo -n sh -s' < ~/wedge-captures/20261224-0830-daily/scripts/pi-post-reboot.sh > out/state.txt`
-   (masked on the Pi; the file holds the reset log, the units, the monitors' last
-   lines, the link and the registers). Its "boot at" line must say Dec 24 09:19.
-2. **If the Pi stopped again** (another boot time): evidence first, as on Dec 24:
-   the boot list by monotonic time (`scripts/pi-monotonic.sh` of that directory:
-   change nothing but expect the boot numbers shifted), the kernel logs
-   (`pi-kerrors.sh`), each logger's last record of the boot that ended
-   (`healthrows.py`, `markersince.py`, `fileparts.py`, `lastanchor.py`), journald's
-   "uncleanly shut down" count per boot (`pi-post-review.sh`), and `rsts.log`.
-   Then count the session that ended, ask-opus, push once. A stop of the Pi is no
-   wedge: it counts neither for nor against the hypothesis while the link and the
-   registers were healthy before it.
-3. Count the rest of session 4 (from Dec 25 08:34:31): fetch with
-   `scripts/fetch-daily.sh` of 20261225-0830-daily (the ring, 32 files; it is a
-   plain tar: `tar xf`, not `xzf`), take the files rotated since that time
-   (the fetch of Dec 25 holds `.1.gz` up to 08:30:05 and the live file to
-   08:34:31), a list in a file and `runlist.py LIST SCRIPT ARGS`
-   (`~/wedge-captures/20261216-0830-daily/scripts/`) for
-   `tools/readbacks.py --carry`, `tools/assocsplit.py --device 1:004` and
-   `scripts/readsmany.py` (of 20261224-0830-daily) with the six registers; then
-   `scripts/eras7.py`, `scripts/markersince.py` (20261224), `journalcount.py`
-   (20261223-1708-wedge) on the masked journal. Check with
-   `scripts/stampgaps2.py GAP_S "KERNEL_START" - FILES` that no file has a hole.
-   If the Pi booted in between: `fileparts.py` (20261224) finds the parts, and
-   the capture of a boot starts about 108 s after the kernel start.
-4. Every daily run: `scripts/signaldays.py HEALTH "FROM" "TO" -46 -29` on the
-   fetched health.log (windows of a weak signal, BACKLOG 19). When there is
-   one: `scripts/byte29edge.py FILE "FILE_END" "KERNEL_START" "FROM" "TO" [BIN]`
-   on the files of its edges for the beacons' PHY status byte 5, and
-   `scripts/markersince.py` for 0x001D.
-5. A reference for the power-management words (BACKLOG 18): unchanged; the
-   names need the driver's source (setup request); a power-cycle by the user
-   is still asked for (WAITING.md).
-6. Other items: 2 iii, 15, 16 (a), 19. Upstream: cannot be checked by the agent
-   (setup request); record any reply or backport reported in
-   `analysis/upstream.md`. Leave outgoing correspondence to Florian.
+   (masked on the Pi). Its "boot at" line must say Dec 24 09:19. Then
+   `ssh doorpi 'sudo -n sh -s' < ~/wedge-captures/20261226-0830-daily/scripts/pi-bss-verify.sh > out/bsslog.txt`
+   (the tenth unit `wifi-bsslog` and its lines; it was not yet seen across a reboot: after
+   one, look for "active" by itself).
+2. **If the Pi stopped again**: as on Dec 24 (evidence first: the boot list by monotonic
+   time, the kernel logs, each logger's last record of the boot that ended, journald's
+   "uncleanly shut down" per boot, `rsts.log`); count the session that ended, ask-opus, push
+   once.
+3. **Count the rest of session 4 from Dec 26 08:35:34.** Fetch with `scripts/fetch-daily.sh`
+   of 20261226-0830-daily (a plain tar: `tar xf`; **add `bss.log` to its `cp` line first**).
+   The live file of that fetch was extracted to 08:35:34 and is the file `.1.gz` of the next
+   fetch: split it with
+   `python3 -I scripts/splitafter.py ~/wedge-captures/20261226-0830-daily/pi/usbmon-wifi.log pi/usbmon-wifi.log.1.gz pi/session4-log.1-part2.gz`,
+   list the files oldest first in a list file and run `runlist.py LIST SCRIPT ARGS`
+   (20261216-0830-daily) with `tools/readbacks.py --carry`, `tools/assocsplit.py --device
+   1:004`, `scripts/readsmany.py` (20261224) with the six registers, **`scripts/suspects.py`
+   and `scripts/reg1d.py 001d` of 20261226** (what the tool does not judge; transfers that
+   cover 0x001D). Then `eras7.py`, `markersince.py`, `signaldays.py`, `journalcount.py` on the
+   masked journal, `stampgaps2.py 2`. Use `stampgaps2.py 2` only: a smaller threshold counts
+   the quiet bus between frames, not holes.
+   - **Say "0 wrong reads by the tool's rules" and name the limits** (the transfers longer
+     than 2 ms, reads without a completion line, lines lost in holes); the totals of 0x0820 and
+     0x0824 hold the dump tool's reads (192 per register per dump).
+   - **A differing read: name who made it before anything else.** Raw stamp to wall clock:
+     the file's first raw stamp (`zcat FILE | head -n 1`) plus the file's first line time.
+     The agent's dump starts at xx:27:14 every third hour and sweeps 0x0824 and 0x0820. The
+     parser pairs a submit with the next completion after a hole: `scripts/stampctx.py FILE
+     RAW N M` (20261226) shows the transfers and the raw lines at the completion; whether the
+     hole holds any line: `zcat FILE | awk '$2 >= A && $2 <= B {print NF, $1, $2, $3, $4, $5, $6}'`.
+     The dump's own file (`controls/dump-*.txt`) holds what the dump tool read.
+4. **Every daily run:** `scripts/signaldays.py HEALTH "FROM" "TO" -46 -29` on the fetched
+   health.log (BACKLOG 19); `scripts/sig001d.py HEALTH MARKERS "FROM" "TO"` and
+   `scripts/scanr.py MARKERS "FROM" "TO"` of 20261226 (0x001D against the signal's steps and
+   the scans: BACKLOG 20). **Read `bss.log`**: per BSS label the mean percent inside and
+   outside the weak periods. Tell the receiver from the access point or the path only after
+   more than three episodes (review 1); the rows right after a scan are the ones that hold the
+   other BSSes.
+5. BACKLOG 18: unchanged (the source of the power-management words is a setup request; a
+   power-cycle by the user is still asked for).
+6. Other items: 2 iii, 15, 16 (a), 19, 20. Upstream: cannot be checked by the agent; record
+   any reply or backport reported in `analysis/upstream.md`. Leave outgoing correspondence
+   to Florian.
 7. The hourly check's own record is on homesever (`check.log`, `runs.log` under
    `~/.local/share/doorpi-agent/`).
 ## Setup status
@@ -430,7 +478,33 @@ nothing since).
   `eras7.py` prints the era label cut to two characters (E10, E11, E12 all show
   as "E1"); (f) four listings were far too long again.
 
+- **Dec 26, daily run.** Refused again: `ssh -o ...`, `sh -n script`, shell variables in a
+  chain, an awk whose quoted text contains a pipe character, a cp with a glob and
+  `2>/dev/null`. Passed: a bare `sleep 450`; a script that waits on the Pi for half an hour
+  and then samples (one ssh call in the background); `zcat F | head -n 1 | awk '{print $1,
+  $2}'`; a helper that replaces a block of lines of a repo file (`splice.py` of
+  20261226-0830-daily, safer than a long old_string in the Edit tool). Lessons: (a) **a long
+  flight does not mean a lost line**: of 4,024 transfers longer than 2 ms, 2,095 long reads of
+  the six registers returned the session's value; a hole shows as a submit whose completion
+  comes after a stretch without lines of any kind; (b) **the parser pairs a submit with the
+  next completion after a hole**: before calling a differing read wrong, name who made it (the
+  agent's own dump sweeps 0x0824 and 0x0820 from xx:27:14 every third hour) and read the
+  tool's own file; (c) **a raw stamp is not a place in the file**: take the file's first raw
+  stamp before placing an event (I placed one read at 06:31 and at 06:10 before computing
+  06:27:19); (d) `nmcli -t` escapes the colon inside an address, and `nmcli device wifi list`
+  needs `--rescan no` not to ask for a scan; (e) the fetch of a run loads the Pi: 25 unpaired
+  capture lines lie in the minutes of the previous run's fetch (whether it caused them: cannot
+  tell); (f) the capture holds the Ethernet adapter's lines too (device 1:003): count with a
+  tool that filters the stick; (g) a reviewer without a shell rejects what the files do not
+  show: the count's sentence came from review 2, and the reviewer found the stronger argument
+  (the tool's read order) that the agent had missed.
+
 ## Setup requests
+- **The hourly check's list of units (asked Dec 26).** `wifi-bsslog.service` (read-only, since
+  Dec 26 09:33:57) is not in the list that `agent/bin/doorpi-check` watches and restarts:
+  please add it there. And, if a tenth permanent unit on the Pi is not wanted, say so:
+  `tools/pi-units/install-bsslog.sh` lists the two files (one in `/etc/systemd/system`, one in
+  `/usr/local/sbin`); `install.sh` is the complete installer of the eight files.
 - *(Applied 2026-12-11: the two unit name classes `wifi-*` / `wedge-*`; the
   inbox trigger of `doorpi-check`.)*
 - **Web access for the upstream check (asked Dec 23).** The agent cannot read
@@ -523,6 +597,24 @@ nothing since).
   wireless settings between 23:29 and 01:27.
 
 ## Open threads
+- **The received signal weak for most of two days (BACKLOG 19; observed, cause not known).**
+  Weak (-44 to -58 dBm against -36 to -32) from Dec 25 09:38 to 17:43, from Dec 26 01:37 to
+  05:36 and from 05:50 on, at an unchanged beacon rate and without a disconnect; byte 5 of the
+  beacons' PHY status switched form at the edges. The comparison that was missing (the other
+  BSSes of the same scans) is logged since Dec 26 09:34 in `bss.log`.
+- **0x001D changes at :27 to :29 of hours of weak signal (BACKLOG 20; observed; review 1).**
+  18 of the 28 changes of session 4 lie there: 10 of 16 weak hours (three weak blocks) and 0
+  of 32 strong hours. The capture shows no host write that covers the byte (86,360 reads) and
+  the driver writes it only at a firmware load (bit 0). Three changes lie within 10 s of a step
+  of the signal; five edges have none within 60 s. What changes the byte: not known.
+- **An hourly receive burst at about :29 (BACKLOG 20; observed).** At least 1.5 to 3.7 MB in
+  22 of 23 hours, weak or strong; the host sends nothing during it and no socket of the Pi
+  receives it. Source not known.
+- **The differing read of the dump tool (Dec 26 06:27:19; review 2: holds as an inference).**
+  The completion of one read of 0x0820 by `rfread.py` is inferred to belong to a later read of
+  0x0824 across a hole of 158 ms, by the tool's read order; the tool's file shows the right
+  value for the register. Decided only by a capture without drops or by the tool logging what
+  it receives.
 - **Windows of a weaker signal (Dec 23 12:30 to 16:22; Dec 24 23:29 to Dec 25
   01:27; BACKLOG 19; one review):** the logger's signal at -50 dBm against -36
   to -32 dBm, at an unchanged beacon rate and without a disconnect; the beacons'

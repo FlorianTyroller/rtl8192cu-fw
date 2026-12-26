@@ -1,0 +1,12 @@
+[Unit]
+Description=Scan-cache logger: the signal of every BSS NetworkManager saw, one line per scan (read-only, asks for no scan)
+After=multi-user.target NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/bsslog.py
+Restart=always
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

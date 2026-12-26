@@ -1,17 +1,19 @@
 # Waiting for the user
 
-Three things are open from the pushes of Dec 16, Dec 24 and Dec 25. None needs an
-answer for the Pi to work, and all are cheap.
+Three things are open from the pushes of Dec 16, Dec 24, Dec 25 and Dec 26. None needs
+an answer for the Pi to work, and all are cheap.
 
-- **Was anything moved or switched on near the router between 23:30 and 01:30 in
-  the night of Dec 24-25?** (asked Dec 25, with the day's push). The signal the Pi
-  receives from the router was 16 dB weaker from 23:29 to 01:27 and came back by
-  itself; the link worked throughout. The router's log would tell whether it
-  reduced its transmit power then; only you can tell whether something stood in
-  the way (a box, a bag, a lamp or a screen in front of it). What I will do with a
-  line in the inbox ("nothing moved" or what it was): put the answer next to the
-  observation in wedge.md ("Dec 25, daily run") and decide what to ask of the
-  router's log for Dec 24-25.
+- **Was anything moved or switched on near the router, or is something standing in
+  front of it?** (asked Dec 25, with the day's push; Dec 26: it went on all day). The signal
+  the Pi receives from the router steps between about -34 and -50 dBm: weaker from Dec 24
+  23:29 to Dec 25 01:27, from Dec 25 09:38 to 17:43, from Dec 26 01:37 to 05:36 and again
+  from 05:50 on; the link works throughout. The router's log would tell whether it reduced
+  its transmit power; only you can tell whether something stood in the way (a box, a bag, a
+  lamp or a screen in front of it). What I will do with a line in the inbox ("nothing moved"
+  or what it was): put the answer next to the observation in wedge.md ("Dec 25" and "Dec 26",
+  daily run) and decide what to ask of the router's log. Since Dec 26 09:34 the Pi logs the
+  signal of the other access points it sees; if they step together with the router's, it is
+  the stick's receiver.
 
 1. **The router's event log for Dec 16 and Dec 23** (asked Dec 16, about
    10:00; Dec 23 added by the wedge run of that day). Dec 16: in the night
@@ -59,7 +61,7 @@ alignment build's first session ended on Dec 23 at 16:28, by the Pi's
 watchdog during an outage of the router; a second session ran from
 17:34 of that day until the Pi stopped at about 22:46, a third from 22:57
 to the clean reboots of Dec 24 morning, a fourth runs from Dec 24 09:20 (its
-first 23 hours counted on Dec 25: 0 wrong reads).
+first 47 hours counted on Dec 25 and 26: 0 wrong reads by the tool's rules).
 See [STATE](STATE.md) for the incomplete comparison.
 
 **Closed • Linux wireless report.** Florian sent the [report](../analysis/upstream.md)

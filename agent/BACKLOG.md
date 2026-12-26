@@ -1,8 +1,9 @@
 # Experiment backlog (top = next)
 
-**Dec 25, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison, item 18 for the stops of the Pi and item 19 for the
-windows of a weaker signal. The [linux-wireless report](../analysis/upstream.md)
+**Dec 26, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison, item 18 for the stops of the Pi, item 19 for the
+windows of a weaker signal and item 20 for the changes of 0x001D at :27 to :29
+of weak hours and the hourly receive burst. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
 The dated notes below describe what was known at each review. Use the
 [recount](../analysis/wedge.md#dec-23-recount) for current counts.
@@ -103,6 +104,42 @@ without the agent's load, all while the stick was associated.
       was one, then `runlist.py LIST tools/readbacks.py --carry`,
       `assocsplit.py --device 1:004`, `readsmany.py` (both older helpers as
       on Dec 24), `eras7.py`, `markersince.py`, `signaldays.py`.
+    - **Dec 26, daily run: session 4's next 24 hours counted**
+      (`~/wedge-captures/20261226-0830-daily/`, two reviews). Dec 25 08:34:31 to Dec 26
+      08:35:34, channel 11, 21 files without a gap inside a file: 0 wrong reads by the three
+      rules in 10,247 config() calls; 7,683 four-byte reads of 0x0800 in associated bins;
+      0x0900 = 0 in all reads and eight dumps; the beacon-loss counter 0 in 2,881 rows; no
+      disconnect; no episode since Dec 24 19:52. **The limits, as the reviews wrote them:**
+      4,024 transfers longer than 2 ms are not judged (2,095 long reads of the six registers
+      returned the session's value); 8 reads have no completion line; lines are lost in holes
+      that the parser counts as one. The totals of 0x0820 and 0x0824 include the agent's dump
+      tool. One long read of 0x0820 by the dump tool at 06:27:19 differed in the capture; from
+      the tool's read order its completion is inferred to belong to a later transfer across a
+      hole of about 158 ms (n=1). **Count the rest from Dec 26 08:35:34** the same way (STATE,
+      "Next run" 3: with `suspects.py` and `reg1d.py` of that directory).
+    - Open since the reviews: what would decide a differing read without a capture hole. A
+      capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
+      or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
+      dumps right after an RF read. None is scheduled.
+
+20. **0x001D changes at :27 to :29 of hours of weak signal; the hourly receive
+    burst** (Dec 26, daily run; wedge.md "Dec 26, daily run";
+    `~/wedge-captures/20261226-0830-daily/`, review 1). Observed: the register watcher
+    logged 28 changes of 0x001D between 0x21 and 0x31 in session 4, none before Dec 25
+    00:28:09; 18 lie between 27:51 and 29:43 of their hour, in 10 of the 16 hours of weak
+    signal (three weak blocks) and in none of the 32 hours of strong signal. The host wrote
+    nothing that covers the byte (86,360 reads in the capture; the driver's source writes it
+    only at a firmware load). Three changes lie within 10 s of a step of the signal, five
+    edges have none within 60 s. In the same minute an hourly receive burst brings 1.5 to 3.7
+    MB to the stick in 22 of 23 hours, weak or strong; the host sends nothing during it and no
+    socket of the Pi receives it. What changes the byte, and why in weak hours: not known.
+    The reviewer's control: more than the three episodes, weak hours with and without a
+    change against strong hours with a burst. Next, cheap, every daily run: `sig001d.py` and
+    `scanr.py` of that directory on the fetched logs; the same table over a longer time
+    (markers.log goes back to Nov 30: 290 changes, :28 20, :27 13, :29 13 of them). Possible,
+    not planned: read 0x001D and 0x001E every second for the minutes around :29 by the watcher
+    (0x001E is in no watcher: add it), and who sends the burst (a second receiver, BACKLOG 7;
+    the router's client list: only the user can see it).
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -122,6 +159,14 @@ without the agent's load, all while the stick was associated.
     from (not visible in a 32-byte text capture). The logger's signal is
     the driver's value for one frame every 30 s: a change of it alone is
     no sign of a fault of the stick.
+    *[Dec 26: five more periods, and weak for most of the 24 hours counted: Dec 25 09:38 to
+    17:43; Dec 26 01:37 to 05:36; from 05:50 on (-48 dBm at 09:35); strong runs -36 to -32,
+    weak runs -44 to -58 dBm; the beacon rate unchanged in every run. Since Dec 26 09:34 a
+    read-only logger on the Pi (`wifi-bsslog`, `bss.log`) writes the signal of every BSS of
+    each NetworkManager scan (labels, no addresses): the other BSSes are the comparison that
+    tells the stick's receiver from the access point or the path. Next: per label the mean
+    percent inside and outside the weak periods, after more than three episodes. Two snapshots
+    of Dec 26 fall in one weak period and compare nothing (review 1).]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
