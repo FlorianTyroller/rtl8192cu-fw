@@ -143,4 +143,4 @@ any protection.
 
 Licensing of this repository's own material:
 - code in `tools/` — MIT (see [LICENSE](LICENSE))
-- documentation and analysis — CC-BY-4.0
+- documentation and analysis — CC-BY-4.0 (see [LICENSE-DOCS](LICENSE-DOCS))
