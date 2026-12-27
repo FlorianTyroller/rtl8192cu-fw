@@ -35,6 +35,7 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build, Dec 23 22:57–Dec 24 08:41, channel 11 (session 3) | 3,048 | 0 | 0 | 0 |
 | Alignment build, Dec 24 09:20–Dec 25 08:34, channel 11 (session 4) | 7,367 | 8 | 0 | 0 |
 | Alignment build, Dec 25 08:34–Dec 26 08:35, channel 11 (session 4, the rest) | 7,683 | 8 | 0 | 0 |
+| Alignment build, Dec 26 08:35–Dec 27 08:33, channel 11 (session 4, its last day) | 7,684 | 8 | 0 | 0 |
 
 The row of Dec 23 08:35–16:28 ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
 ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
@@ -42,11 +43,14 @@ The two rows below it are the two sessions counted on [Dec 24](#dec-24-daily-run
 the first ended when the Pi stopped without a clean shutdown, the second began with
 the boot after the third stop of that night (the Pi's stops are no wedges: the
 link and the registers were healthy to the last record of each).
-The last two rows are session 4 (from the boot of Dec 24 09:19): its first 23 hours, counted on
+The last three rows are session 4 (from the boot of Dec 24 09:19, ended by the daily run's own
+reload of Dec 27 08:56): its first 23 hours, counted on
 [Dec 25](#dec-25-daily-run-the-first-23-hours-of-session-4-counted-two-beacon-rate-episodes-a-window-of-a-weaker-signal),
-and its next 24 hours, counted on [Dec 26](#dec-26-daily-run-the-rest-of-session-4-counted-the-signal-weak-for-most-of-two-days-0x001d-changes-at-27-to-29-of-weak-hours).
+its next 24 hours, counted on [Dec 26](#dec-26-daily-run-the-rest-of-session-4-counted-the-signal-weak-for-most-of-two-days-0x001d-changes-at-27-to-29-of-weak-hours),
+and its last day, counted on
+[Dec 27](#dec-27-daily-run-session-4s-last-day-counted-the-weak-signal-is-that-of-the-cck-frames-only-and-survived-a-module-reload).
 The counts of the last row are about the transfers that were captured and judged; what was not
-judged is listed in the Dec 26 section.
+judged is listed in the Dec 27 section.
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -472,6 +476,81 @@ one differing read as an inference and wrote the sentence of the count.
   differed in the 24 captured hours of session 4. For the method: a hole in
   the capture can pair a submit with a later completion, as with the read
   above; and the first look at a differing read should name who made it.
+
+## Dec 27, daily run: session 4's last day counted; the weak signal is that of the CCK frames only and survived a module reload
+
+The daily run of Dec 27 found the Pi up three days (one boot since Dec 24
+09:19:00), the control build in memory and the link working. One review
+(`~/wedge-captures/20261227-0830-daily/`): it held the counts, corrected two
+wordings and refused to name a likely cause.
+
+- **Session 4, Dec 26 08:35:34 to Dec 27 08:33:49, channel 11 (observed; one
+  review).** Twenty-one capture files, no gap of 2 s or more inside a file,
+  about 3 s between files at the 20 rotations. `tools/readbacks.py` found 0
+  wrong reads by its three rules in 10,349 config() calls (0 elsewhere); it set
+  aside 9 RF readbacks with only the channel differing and 7 reads of 0x0824
+  after a cut HSPI sequence. It does not judge 4,681 transfers longer than
+  2 ms or without a completion line. Of 237,022 four-byte reads of six
+  registers (the register watcher, the driver and the agent's dump tool
+  together), none differed from the session's value; 7 have no completion
+  line; 32 reads of 8 bytes were the dumps. 7,684 four-byte reads of 0x0800 in
+  associated bins, 0 in mixed, 0 in unassociated; 0x0900 = 0 in all reads and
+  eight dumps; the beacon-loss counter 0 in 2,877 samples; no disconnect in
+  6,732 journal lines; no episode by rule L or rule A since Dec 24 19:52.
+  **The session ended at 08:56:49 on Dec 27 by the run's own reload, after
+  71.6 hours; session 5 runs from 08:56:53.**
+- **The signal (observed).** The logger's signal, one frame every 30 s: weak
+  from Dec 26 05:50 to 09:36:37; strong (−32 to −36 dBm) from 09:37:07 to
+  11:53:07; weak from 11:54:37 to the end of the run. The weak runs lie at
+  −44 to −58 dBm (most rows −48 or −50), with single rows at −24 to −28 dBm
+  (11 in 24 hours) and one at 0. The mean beacon rate was 8.7 to 9.2 per
+  second in every run of 13 rows or more, and the link never dropped.
+- **The other BSSes of the scans (observed; one strong block of 27 scan lines
+  against 244 weak ones).** NetworkManager's strength in percent for the BSSes
+  that only scans update, strong against weak: 340c42-11 66.0 against 64.2,
+  1aa8c4-11 66.3 against 64.2, 7da794-11 55.8 against 55.8, 9c89bb-6 71.8
+  against 70.8, 3e757f-9 39.9 against 35.3. The connected BSS read 86.4
+  against 72.2, a figure that mostly restates the station signal. The labels
+  are the scan logger's; by the journals 606fe9, 7da794 and 3e757f carry the
+  home network.
+- **The capture by frame class (observed; three hours of two strong blocks
+  against three files of three weak blocks; the second pair not reviewed).**
+  In the strong files the level reported for the CCK frames — the access
+  point's beacons and the broadcast frames at 1 Mbit/s — was about 14 dB
+  higher than in the weak files (the logger: −32 and −34 against −48 and
+  −50 dBm; PHY status byte 5 of the beacons: 0x55 and 0x57 against 0x65, 0xc7
+  or 0x67). The level reported for the frames that are not CCK was the same
+  to within 2 dB: the unicast frames (HT) at a median of −26 and −27 dBm in
+  the strong files against −25, −29 and −25 in the weak ones, in a band of
+  −30 to −24 dBm that may be a ceiling; the 6 Mbit/s broadcasts at −61
+  against −62 dBm. Who sends a frame is not in the text (it starts at byte
+  56): the senders are inferred from the frame type.
+- **The dumps (observed).** Of 1,024 words and 64 RF registers in the 24
+  three-hourly dumps of the session (11 strong, 13 weak) none is the same in
+  every dump of a class and different between the classes, except the
+  mailbox words 0x01D0 to 0x01DC: they hold the driver's last signal reading
+  for the firmware (inferred), an effect of the signal.
+- **A module reload with USB reset while weak (observed; n=1).** At 08:56:48
+  to 08:56:53 on Dec 27, with the station signal at −48 dBm before it, the
+  driver was removed and loaded again; the stick associated at 08:56:59 and
+  the station signal read −48 dBm in 15 of 16 samples of the next four
+  minutes (−50 in one). Not a power cycle; no reload was made during a strong
+  period.
+- **0x001D and the hourly burst (observed).** 29 changes of 0x001D in the 24
+  hours, nine at :28 to :29 of their hour and twenty at other minutes; 1 of
+  285 scans followed by a change within 10 s; no host write covers the byte.
+  A bin of ten seconds with 335 to 3,810 KB reached the stick between :28:18
+  and :29:16 in 24 of 24 hours.
+- **What this means.** The change seen is in the reported level of the CCK
+  frames only. "What the access point sends for its CCK frames, or their path
+  to the stick" and "the stick's CCK receive path for strong frames" fit the
+  files equally well (review): a hypothesis, not a cause. Broadcast against
+  unicast and CCK against OFDM are not separated. The other BSSes' scan
+  values argue against a change of the stick's gain that lowered every
+  received signal (one block). What would decide it: a second receiver next
+  to the stick through a transition, a capture that holds the frame's
+  address, a reload and a power cycle during a strong period, the router's
+  logs for Dec 26 09:37 and 11:53.
 
 ## Earlier reports
 

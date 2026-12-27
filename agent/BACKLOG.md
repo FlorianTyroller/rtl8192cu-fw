@@ -1,8 +1,9 @@
 # Experiment backlog (top = next)
 
-**Dec 26, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison, item 18 for the stops of the Pi, item 19 for the
-windows of a weaker signal and item 20 for the changes of 0x001D at :27 to :29
+**Dec 27, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison (session 5 runs from Dec 27 08:56:53), item 18 for the
+stops of the Pi, item 19 for the weak signal of the CCK frames (a hypothesis
+only) and item 20 for the changes of 0x001D at :28 to :29
 of weak hours and the hourly receive burst. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
 The dated notes below describe what was known at each review. Use the
@@ -117,6 +118,16 @@ without the agent's load, all while the stick was associated.
       the tool's read order its completion is inferred to belong to a later transfer across a
       hole of about 158 ms (n=1). **Count the rest from Dec 26 08:35:34** the same way (STATE,
       "Next run" 3: with `suspects.py` and `reg1d.py` of that directory).
+    - **Dec 27, daily run: session 4's last day counted, and the session ended by a test
+      reload** (`~/wedge-captures/20261227-0830-daily/`, one review). Dec 26 08:35:34 to Dec 27
+      08:33:49, channel 11, 21 files without a gap inside a file: 0 wrong reads by the three
+      rules in 10,349 config() calls; 237,022 four-byte reads of six registers, 0 differing;
+      7,684 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight
+      dumps; the beacon-loss counter 0 in 2,877 rows; no disconnect; no episode since Dec 24
+      19:52. **The run reloaded the driver at 08:56:48 of Dec 27 for the test of item 19 (the
+      signal stayed weak): session 4 ended after 71.6 hours and session 5 runs from 08:56:53.**
+      Count session 5 separately (STATE, "Next run" 3: the file of the ring that holds the
+      reload has two parts; `eras7.py` has no E13 yet).
     - Open since the reviews: what would decide a differing read without a capture hole. A
       capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
       or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
@@ -140,6 +151,12 @@ without the agent's load, all while the stick was associated.
     not planned: read 0x001D and 0x001E every second for the minutes around :29 by the watcher
     (0x001E is in no watcher: add it), and who sends the burst (a second receiver, BACKLOG 7;
     the router's client list: only the user can see it).
+    *[Dec 27: in the next 24 hours (nearly all weak) 29 changes of 0x001D, 9 at :28 to :29 of
+    the hour (Dec 27 00:28 to 07:28) and 20 at other minutes; 21 of the 29 between Dec 27
+    00:04 and 08:08: the concentration of Dec 26 (18 of 28) did not stay at that strength. 1
+    of 285 scans is followed by a change within 10 s of its end. The burst came in 24 of 24
+    hours, 335 to 3,810 KB in a bin of ten seconds between :28:18 and :29:16. After the
+    reload of Dec 27 08:56 the first lines of the watcher read 0x001D = 0x31 again.]*
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -167,6 +184,27 @@ without the agent's load, all while the stick was associated.
     tells the stick's receiver from the access point or the path. Next: per label the mean
     percent inside and outside the weak periods, after more than three episodes. Two snapshots
     of Dec 26 fall in one weak period and compare nothing (review 1).]*
+    *[Dec 27, daily run: the change is in the CCK frames only, and it survived a module reload
+    (wedge.md "Dec 27, daily run"; `~/wedge-captures/20261227-0830-daily/`, one review).
+    Weak since Dec 26 11:54:37; one strong block Dec 26 09:37 to 11:53. Observed: (1) in
+    `bss.log` the BSSes that only scans update moved by 0 to 4.6 points between the strong
+    block (27 lines) and the weak ones (244), the connected BSS by 14 (but its cached value
+    mostly restates the station signal); (2) in the capture, three hours of two strong blocks
+    against three files of three weak blocks: the reported level of the CCK frames (the AP's
+    beacons and the 1 Mbit/s broadcasts) about 14 dB apart, that of the frames that are not
+    CCK the same to within 2 dB (unicast HT -30 to -24 dBm, a band that may be a ceiling; 6
+    Mbit/s broadcasts -62); (3) in 24 dumps no word or RF register separates weak from strong
+    dumps except the mailbox words, which hold the driver's signal reading for the firmware;
+    (4) a module reload with USB reset at Dec 27 08:56 left the signal at -48 dBm (n=1).
+    Hypothesis only (review): what the access point sends for its CCK frames or their path, or
+    the stick's CCK receive path for strong frames; broadcast against unicast and CCK against
+    OFDM are not separated. What would decide it: a second receiver next to the stick through
+    a change of the signal (item 7), a restart of the router while weak (asked of the user:
+    Setup requests in STATE), a reload and a USB power cycle during a strong period, a capture
+    that holds the frame's address (item 12), the router's logs of Dec 26 09:37 and 11:53. Not
+    explained: 12 of 244 weak scan lines read 84 to 95 percent, most right after scans, and
+    the capture of those minutes holds no frame that gives that level. Helpers of that
+    directory: `bsscmp.py`, `phyforms.py`, `dumpdiff.py`.]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds

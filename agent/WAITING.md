@@ -1,19 +1,28 @@
 # Waiting for the user
 
-Three things are open from the pushes of Dec 16, Dec 24, Dec 25 and Dec 26. None needs
+Three things are open from the pushes of Dec 16, Dec 24, Dec 25 and Dec 27. None needs
 an answer for the Pi to work, and all are cheap.
 
 - **Was anything moved or switched on near the router, or is something standing in
-  front of it?** (asked Dec 25, with the day's push; Dec 26: it went on all day). The signal
-  the Pi receives from the router steps between about -34 and -50 dBm: weaker from Dec 24
-  23:29 to Dec 25 01:27, from Dec 25 09:38 to 17:43, from Dec 26 01:37 to 05:36 and again
-  from 05:50 on; the link works throughout. The router's log would tell whether it reduced
-  its transmit power; only you can tell whether something stood in the way (a box, a bag, a
-  lamp or a screen in front of it). What I will do with a line in the inbox ("nothing moved"
-  or what it was): put the answer next to the observation in wedge.md ("Dec 25" and "Dec 26",
-  daily run) and decide what to ask of the router's log. Since Dec 26 09:34 the Pi logs the
-  signal of the other access points it sees; if they step together with the router's, it is
-  the stick's receiver.
+  front of it?** (asked Dec 25 and Dec 26; renewed Dec 27 with what the day showed.) The
+  signal the Pi receives from the router steps between about -34 and -50 dBm: strong from Dec
+  26 09:37 to 11:53, weak otherwise since Dec 25 (and weak since Dec 26 11:54). What is known
+  since Dec 27: only the router's beacons and its slow broadcasts are affected; its fast data
+  frames to the Pi arrive as strongly as before, other networks' beacons are unchanged, and
+  reloading the stick's driver did not help. So it is what the router sends for those frames,
+  their path, or the stick's reception of them. What I will do with a line in the inbox
+  ("nothing moved" or what it was): put the answer next to the observation in wedge.md ("Dec
+  25" to "Dec 27", daily run).
+- **Two things that would decide it** (asked Dec 27, with the day's push; each a minute or
+  two, neither urgent): (a) **restart the router once while the Pi's signal is weak** (unplug
+  it for ten seconds; two or three minutes offline) and put a line "router restarted at HH:MM"
+  in the inbox. If the signal is strong afterwards, it was the router's state; if it stays
+  weak, the path or the stick. Keep the restart under two minutes: while the router is off the
+  Pi's watchdog reloads the driver after three failed checks (a longer outage costs a repair
+  run of about 25 minutes). (b) **A second receiver next to the Pi** for a change of the
+  signal: a phone app that logs the beacon's strength, or the ESP32 board with a small
+  firmware (needs the permission below). If the phone sees the drop at the same second, it is
+  the router or the path; if not, the stick.
 
 1. **The router's event log for Dec 16 and Dec 23** (asked Dec 16, about
    10:00; Dec 23 added by the wedge run of that day). Dec 16: in the night
@@ -33,7 +42,9 @@ an answer for the Pi to work, and all are cheap.
    showed the log has holes; it cannot decide the beacon dips (Dec 6), so
    nothing else is asked of it. *(Dec 25, passive: an export of Dec 24-25 would
   also be read: whether the router changed its transmit power or its wireless
-  settings between 23:29 and 01:27.)*
+  settings between 23:29 and 01:27. Dec 27, passive: an export of Dec 26 would
+   be read for about 09:37 and 11:53, where the signal became strong and weak
+   again.)*
 
 - **The Pi stopped three times in the night of Dec 23-24** (asked Dec 24,
   about 10:10, with the day's push). Between 22:45:56 and about 22:46:20 the
@@ -60,8 +71,9 @@ build was restored. The Dec 21 and 22 collections are missing. The
 alignment build's first session ended on Dec 23 at 16:28, by the Pi's
 watchdog during an outage of the router; a second session ran from
 17:34 of that day until the Pi stopped at about 22:46, a third from 22:57
-to the clean reboots of Dec 24 morning, a fourth runs from Dec 24 09:20 (its
-first 47 hours counted on Dec 25 and 26: 0 wrong reads by the tool's rules).
+to the clean reboots of Dec 24 morning, a fourth ran from Dec 24 09:20 until the daily
+run's own reload of Dec 27 08:56 (71.6 hours: 0 wrong reads by the tool's rules; the reload
+was a test of the weak signal), a fifth runs from Dec 27 08:56:53.
 See [STATE](STATE.md) for the incomplete comparison.
 
 **Closed • Linux wireless report.** Florian sent the [report](../analysis/upstream.md)

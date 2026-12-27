@@ -3318,3 +3318,65 @@ The run continues after this entry (experiments after 16:00, see part 2).
   time), caught at once.
 - About 215 tool calls. GLM quota: 5h window 13 % at 09:22 (0.1 % at 08:30). Two reviews.
   One push to the user.
+
+## 2026-12-27, daily run (08:30 to about 09:45; session 4's last day counted: 0 wrong reads by the tool's rules; the weak signal is that of the CCK frames only and survived a module reload; the session ended by that reload; one review)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty; photodrop
+  and the Claude-web folder nothing new. The Pi at 08:31: up 2 days 23:12 (kernel start Dec 24
+  09:19:00), rtl8xxxu (the control build) bound, nine units active and the tenth writing, no
+  failed unit. Channel 11, 8.9 to 9.0 beacons/s at -48 and -50 dBm, beacon loss 0; the registers
+  at the session's values; 0x001D = 0x21, byte 0x1E = 0x3E. The hourly checks since Dec 26 10:08
+  all normal (23).
+- Evidence (08:33 to 09:05; `~/wedge-captures/20261227-0830-daily/`): the ring (32 files), the
+  logs with `bss.log`, the journal of the boot; health.log had turned over at 00:04 (5 MB), so
+  its older part was fetched by a second tar and both were joined. The last day of session 4
+  (Dec 26 08:35:34 to Dec 27 08:33:49; 21 files, the first split where the old fetch's live
+  copy ended; no gap of 2 s or more inside a file): 0 wrong reads by the three rules in 10,349
+  config() calls; 237,022 four-byte reads of six registers, 0 differing, 7 without a completion
+  line; 7,684 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight
+  dumps; the beacon-loss counter 0 in 2,877 rows; the journal without a disconnect (6,732
+  lines); no episode since Dec 24 19:52. Set aside: 9 channel-only RF readbacks, 7 cut-HSPI
+  reads. Not judged: 4,681 transfers.
+- The signal: strong from Dec 26 09:37:07 to 11:53:07 only; weak before (since 05:50) and after,
+  to the end of the run; 11 single rows at -24 to -28 dBm and one at 0 inside the weak periods.
+- The scan cache (`bsscmp.py`, new): 27 lines of the strong block against 244 weak ones. The
+  BSSes that only scans update moved by 0 to 4.6 points; the connected BSS by 14 (its cached
+  value mostly restates the station signal). By the journals' authentication lines
+  (`ssidlabels.py`, new) 606fe9, 7da794 and 3e757f carry the home network.
+- The capture by frame class (`phyforms.py`, new): two strong files (Dec 25 evening; Dec 26
+  10:00 to 11:15) against three weak files (Dec 26 night, Dec 26 afternoon, Dec 27 morning).
+  The CCK frames' reported level (the beacons: PHY byte 5 = 0x55/0x57 against 0x65, 0xc7,
+  0x67; the logger -32/-34 against -48/-50) differs by about 14 dB; the frames that are not
+  CCK read the same to within 2 dB (unicast HT -30 to -24 dBm, a band that may be a ceiling;
+  6 Mbit/s broadcasts -62). In the weak file no beacon has the strong form before, inside or
+  after the 16 scan windows.
+- The dumps by class (`dumpdiff.py`, new): 11 strong, 13 weak; no word or RF register the same
+  in every dump of a class and different between the classes.
+- The reload test (`pi-reload-test.sh`; predictions in its header): at 08:56:48 to 08:56:53,
+  with -48 dBm before, the driver removed and loaded again; associated 08:56:59; -48 dBm in 15
+  of 16 samples of the next four minutes. Two authentication attempts went unanswered before
+  the third. Control build in memory (114 of 114 symbols). **Session 4 ended here (71.6 h);
+  session 5 runs from 08:56:53.**
+- 0x001D: 29 changes in the 24 hours, 9 at :28 to :29 of the hour (Dec 27 00:28 to 07:28) and
+  20 at other minutes; 1 of 285 scans followed by a change within 10 s; no host write covers
+  the byte. The hourly burst: between :28:18 and :29:16 in 24 of 24 hours, 335 to 3,810 KB.
+- Review 1 (09:06 to 09:09): C1 holds with gaps; C2 does not hold as worded (single strong
+  rows; the morning was already weak): corrected; C3 holds numerically (n = 1 strong block);
+  C4's bit meanings of byte 5 do not hold for this chip: not claimed; C5 holds but is too
+  narrow (the mailbox words 0x01D0 to 0x01DC separate the classes: the driver's signal reading
+  for the firmware); C6 holds (n = 1; "module reload with USB reset"); C7, C8 hold. S1 does
+  not hold as written (CCK against OFDM, a possible ceiling, the sender inferred): rewritten.
+  S2 cannot tell. S3 holds. S4 not supported as the likely cause: a hypothesis, with five
+  controls named. All applied to the README of the capture directory, wedge.md, the top
+  recount table, README.md, STATE, BACKLOG and WAITING. After the review: a second pair of
+  files (another strong block, another weak block) gave the same picture (not reviewed).
+- End-of-run checks at 09:20 (linkcheck, state): associated on channel 11, 8.9 to 9.2 beacons/s
+  at -48 dBm, pings 4 of 4, smartlights HTTP 200, the registers at a load's values, RF 0x18 =
+  0x0740B, ten units active, no failed unit.
+- Slips: five refused commands (a trailing `echo rc=$?`, shell variables twice, a `for` loop,
+  heredoc python the second time); a wrong bit index in the first PHY parser (4,096 of 40,511
+  beacons by length); a wrong slice of the dump names (every dump a minute before its real
+  time: the classes looked plausible); the wrong PHY byte for non-CCK frames in the first
+  run; a list file with a mistyped path; an Edit of STATE that swallowed a heading (repaired at
+  once); four listings too long (the whole `bss.log` through the verify script among them).
+- About 200 tool calls. GLM quota: 5h window 9.5 % at 09:02. One review. One push to the user.
