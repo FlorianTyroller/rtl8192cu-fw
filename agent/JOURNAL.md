@@ -3380,3 +3380,68 @@ The run continues after this entry (experiments after 16:00, see part 2).
   run; a list file with a mistyped path; an Edit of STATE that swallowed a heading (repaired at
   once); four listings too long (the whole `bss.log` through the verify script among them).
 - About 200 tool calls. GLM quota: 5h window 9.5 % at 09:02. One review. One push to the user.
+
+## 2026-12-28, daily run (08:30 to about 09:45; the Pi stopped again on Dec 27 and the home network moved to channel 6; sessions 5 and 6 of the control build counted: 0 wrong reads by the tool's rules; one read of 0x0E08 flagged and set aside; one review)
+
+- Start 08:31: STATE, BACKLOG, the journal, WAITING and the inbox read. Inbox empty; photodrop
+  and the Claude-web folder nothing new. **The Pi at 08:31: up 16:58, kernel start Dec 27
+  15:33:20** (it had run since Dec 24 09:19:00): it stopped again. rtl8xxxu (the control build)
+  bound, the modprobe file in place, ten units active, no failed unit. **Channel 6** (2437 MHz),
+  6.0 to 6.3 beacons/s at -34 to -40 dBm, beacon-loss counter 52; the registers at a load's
+  values; 0x001D = 0x21, byte 0x1E = 0xCE. The hourly checks since Dec 27 09:08 all normal (24).
+  The reset log's line of the new boot: the word at offset 0x20 = 0x00001000.
+- The stop (`~/wedge-captures/20261228-0830-daily/`, out/stop-evidence.txt): the old boot's last
+  records journal 15:30:06, logger 15:30:38 (9.0 beacons/s, -32 dBm, loss 0), capture 15:30:46;
+  no kernel line since the reload of 08:56:59; the watchdog's last run normal. The new kernel
+  start 15:33:20.4; journald "corrupted or uncleanly shut down". The word at offset 0x20 reads
+  0x00001000 in this boot (60.67 s, 61,086.96 s): it read 0 in the eight readings of the boot
+  before (after clean reboots) and 0x00001000 after the last stop of Dec 23.
+- The channel: four BSSes of the home network (606fe9, 7da794, 1aa8c4, 340c42) read channel 11
+  in the old boot's lines and channel 6 from the new boot (the connected one at its first scan,
+  about 15:35:07 true time). The stop and the change lie within four minutes.
+- Evidence (08:34 to 08:50; scripts/fetch-stop.sh, one script for the stop and the day): the ring
+  (32 files and the live one), the logs, the journals and kernel logs of both boots. Three files
+  split at their boundaries (splitafter.py, cutline.py); all counting passes in one helper
+  (passes.py: 34 outputs in 20 s).
+- Session 5 (Dec 27 08:56:53 to 15:30:46, channel 11; seven files, no gap of 2 s or more inside a
+  file): 0 wrong reads by the three rules in 2,380 config() calls in the five files after the
+  reload; the two earlier files (session 4's last eleven minutes, the reload, session 5's first 63
+  minutes): 657 calls, one EVENT (the first RF 0x18 readback after the load, set aside), six NOTE
+  lines inside the reload. Six registers: 69,091 four-byte reads, 11 differing (ten inside the
+  reload and the read of 0x0E08 below); 0x0900 = 0 in all reads and three dumps; the beacon-loss
+  counter 0 in 788 rows; no disconnect in 1,855 journal lines; no episode by rule L; one of two
+  or three samples at 7.2 to 7.4/s by rule A at 09:35.
+- **One read of 0x0E08 flagged outside a reload** (about 13:57:10; file time 722.64 s of
+  usbmon-wifi.log.15.gz): the callback line is complete and shows 00 28 28 28, the bytes of
+  0x086C, the next register the driver reads; flight 731 µs; the lines of the following nineteen
+  transfers are missing from a hole of 12.6 ms (two lines in it). The watcher's sample of 13:57:11
+  and every later read returned 0390282A; the dump of 15:27 too. My inference: the driver's code
+  received the session's value (a read of 0x28282800 would have been written back and stayed);
+  the tool sets the read aside by its rule. Review: logical, but it cannot be decided from these
+  files.
+- Session 6 (Dec 27 15:35:14 to Dec 28 08:34:19, channel 6; fifteen files, no gap): 0 wrong reads
+  by the three rules in 7,401 config() calls; 168,767 four-byte reads of six registers, 0
+  differing; 0x0900 = 0 in all reads and five dumps; no disconnect in 4,393 journal lines; 52
+  beacon losses. The logger's beacon rate: hourly median 5.9 to 6.1 in every hour, weak or
+  strong; rule A flags 1,975 of 2,035 healthy samples, rule L shows no episode. Era E14 of
+  eras8.py.
+- The signal on channel 6: in a strong file the beacons' byte 5 in the 0x57 to 0x5d forms, in a
+  weak file the 0x65 to 0x69 forms; unicast frames that are not CCK -30 to -26 dBm in both. The
+  other BSSes of the scans moved by 0 to 4.1 points (33 weak, 66 strong lines). The mailbox words
+  separate the classes in eight dumps, as before.
+- 0x001D: session 5 eight changes (two at the reload), session 6 28 changes in 17 hours, nine at
+  :28 to :29. The burst at :28 to :30 in 7 of 7 and 17 of 17 hours, on channel 6 as on channel 11.
+- Review 1 (09:04 to 09:08): C1 holds; corrected: C2's count (eight readings, not eleven), C4's
+  NOTE lines (six) and the first 63 minutes of session 5, C5's 0.113 s and the second line of the
+  hole, C6's total (168,767), C8's 0 to 4.1 points and the 6 Mbit/s broadcasts inside scans, C9's
+  eight changes and 7 of 7 hours, S2's count; C3 had left out the three other BSSes that moved:
+  taken in; C5's inference and S3: cannot tell: published as hypotheses. All applied to the README
+  of the capture directory, wedge.md, the recount table, README.md, STATE, BACKLOG and WAITING.
+- End-of-run checks at 09:10 (linkcheck, state): the Pi up 17:37, kernel start Dec 27 15:33:20;
+  control build in memory (all known symbols agree, 09:35); associated on channel 6, 5.2 to 6.2
+  beacons/s at -40 dBm, pings 4 of 4, smartlights HTTP 200, the registers at a load's values, RF
+  0x18 = 0x07406, ten units active, no failed unit. No register write, no reload, no reboot.
+- Slips: two refused commands (a chain with `cd` and variables); three figures wrong in the brief
+  (the reviewer found them); three listings too long (a boot's kernel lines, a journal's tail read
+  as its head, the whole state file).
+- About 175 tool calls. GLM quota: 5h window 16.5 % at 09:10. One review. One push to the user.

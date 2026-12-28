@@ -1,7 +1,18 @@
 # Waiting for the user
 
-Three things are open from the pushes of Dec 16, Dec 24, Dec 25 and Dec 27. None needs
+Four things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27 and Dec 28. None needs
 an answer for the Pi to work, and all are cheap.
+
+- **What happened at about 15:30 on Dec 27 (Sunday)?** (asked Dec 28, with the day's push.) The Pi
+  stopped writing at 15:30:46 and started again at 15:33:20 without a clean shutdown, and the home
+  WiFi changed from channel 11 to channel 6 in the same four minutes. Three answers each tell
+  something: "Pi unplugged" makes the reset register's reading of that boot the power-on reference
+  (asked for since Dec 24); "router restarted" or "power cut" explains the channel and makes one
+  cause for both likely; "neither" leaves both unexplained. A line in the inbox starts an inbox
+  run. If the router can be set back to channel 11, the sessions stay comparable with those before
+  Dec 27; on channel 6 the stick receives about 6 of the access point's beacons a second instead
+  of 9 and logs beacon losses. Either way the Pi works, and the sessions on channel 6 are recorded
+  as their own.
 
 - **Was anything moved or switched on near the router, or is something standing in
   front of it?** (asked Dec 25 and Dec 26; renewed Dec 27 with what the day showed.) The
@@ -44,7 +55,8 @@ an answer for the Pi to work, and all are cheap.
   also be read: whether the router changed its transmit power or its wireless
   settings between 23:29 and 01:27. Dec 27, passive: an export of Dec 26 would
    be read for about 09:37 and 11:53, where the signal became strong and weak
-   again.)*
+   again. Dec 28, passive: an export of Dec 27 would be read for about 15:30:
+   whether the router restarted or changed its channel when the Pi stopped.)*
 
 - **The Pi stopped three times in the night of Dec 23-24** (asked Dec 24,
   about 10:10, with the day's push). Between 22:45:56 and about 22:46:20 the
@@ -73,7 +85,9 @@ watchdog during an outage of the router; a second session ran from
 17:34 of that day until the Pi stopped at about 22:46, a third from 22:57
 to the clean reboots of Dec 24 morning, a fourth ran from Dec 24 09:20 until the daily
 run's own reload of Dec 27 08:56 (71.6 hours: 0 wrong reads by the tool's rules; the reload
-was a test of the weak signal), a fifth runs from Dec 27 08:56:53.
+was a test of the weak signal), a fifth ran from Dec 27 08:56:53 until the Pi stopped at about
+15:30:46 that day (0 wrong reads by the tool's rules), a sixth runs from Dec 27 15:35 on
+channel 6.
 See [STATE](STATE.md) for the incomplete comparison.
 
 **Closed • Linux wireless report.** Florian sent the [report](../analysis/upstream.md)

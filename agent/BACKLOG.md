@@ -1,8 +1,8 @@
 # Experiment backlog (top = next)
 
-**Dec 27, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison (session 5 runs from Dec 27 08:56:53), item 18 for the
-stops of the Pi, item 19 for the weak signal of the CCK frames (a hypothesis
+**Dec 28, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison (session 6 runs from Dec 27 15:35 on channel 6), item 18 for the
+stops of the Pi (a fourth on Dec 27), item 19 for the weak signal of the CCK frames (a hypothesis
 only) and item 20 for the changes of 0x001D at :28 to :29
 of weak hours and the hourly receive burst. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
@@ -128,6 +128,19 @@ without the agent's load, all while the stick was associated.
       signal stayed weak): session 4 ended after 71.6 hours and session 5 runs from 08:56:53.**
       Count session 5 separately (STATE, "Next run" 3: the file of the ring that holds the
       reload has two parts; `eras7.py` has no E13 yet).
+    - **Dec 28, daily run: the Pi stopped again; sessions 5 and 6 counted**
+      (`~/wedge-captures/20261228-0830-daily/`, one review). The Pi stopped on Dec 27 between
+      15:30:46 and 15:33:20 without a clean shutdown (wedge.md "Dec 28, daily run"; item 18), and
+      the home network moved to channel 6 in the same minutes. Session 5 (Dec 27 08:56:53 to the
+      stop, channel 11): 0 wrong reads by the three rules in 2,380 config() calls in the five files
+      after the reload, nothing else flagged in the two earlier files besides the first RF readback
+      after the load; 69,091 four-byte reads of six registers, 11 differing (ten inside the
+      reload, one read of 0x0E08 at about 13:57:10 that the tool set aside: the register never
+      held the other word); no episode by rule L. Session 6 (from Dec 27 15:35:14, channel 6, to
+      Dec 28 08:34:19): 0 wrong reads in 7,401 config() calls; 168,767 reads of six registers,
+      0 differing; no episode by rule L (rule A is not usable on channel 6: 6 beacons/s, 52 beacon
+      losses in 17 hours). **Count session 6 on from Dec 28 08:34:19, channel 6 (era E14 of
+      `eras8.py` of that directory).**
     - Open since the reviews: what would decide a differing read without a capture hole. A
       capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
       or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
@@ -157,6 +170,11 @@ without the agent's load, all while the stick was associated.
     of 285 scans is followed by a change within 10 s of its end. The burst came in 24 of 24
     hours, 335 to 3,810 KB in a bin of ten seconds between :28:18 and :29:16. After the
     reload of Dec 27 08:56 the first lines of the watcher read 0x001D = 0x31 again.]*
+    *[Dec 28: session 5 (6.5 hours): eight changes, two at the reload and six later (one at :27),
+    none in the strong block of 13:27 to the stop. Session 6 on channel 6 (17 hours): 28 changes,
+    nine at :28 to :29 and nineteen at other minutes; 2 of 207 scans followed by a change within
+    10 s. The burst came in 7 of 7 hours of session 5 and 17 of 17 hours of session 6, 641 to
+    3,117 KB in a bin of ten seconds between :28:18 and :30:02: on channel 6 as on channel 11.]*
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -204,7 +222,16 @@ without the agent's load, all while the stick was associated.
     that holds the frame's address (item 12), the router's logs of Dec 26 09:37 and 11:53. Not
     explained: 12 of 244 weak scan lines read 84 to 95 percent, most right after scans, and
     the capture of those minutes holds no frame that gives that level. Helpers of that
-    directory: `bsscmp.py`, `phyforms.py`, `dumpdiff.py`.]*
+    directory: `bsscmp.py`, `phyforms.py`, `dumpdiff.py`.]
+    *[Dec 28, daily run: the same split on channel 6, after the boot that followed the stop of
+    the Pi (one pair of files; not comparable with the channel-11 files by level; one review). In
+    a strong file (-36 and -40 dBm) the access point's beacons carried byte 5 in the 0x57 to 0x5d
+    forms, in a weak one (-50 and -52) in the 0x65 to 0x69 forms; the unicast frames that are not
+    CCK read -30 to -26 dBm in both. The other BSSes of the scans moved by 0 to 4.1 points (33
+    weak against 66 strong lines). Limits: the two files differ in scan load; the 6 Mbit/s
+    broadcasts lie inside scan windows and are no reference. The reviewer's control stands: a
+    second receiver. The restart of the router asked for on Dec 27 did not fall in a weak period:
+    the signal was strong from 13:27 to the stop, and the channel changed with it.]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
@@ -245,6 +272,16 @@ without the agent's load, all while the stick was associated.
     the Pi since Dec 23 22:55; the check of Dec 25 06:08 that logged the Pi
     "unreachable over Ethernet" was an SSH handshake that did not complete:
     the Pi ran on through it (wedge.md "Dec 25, daily run").]*
+    *[Dec 28: a fourth stop, on Dec 27 between 15:30:46 and 15:33:20 (wedge.md "Dec 28, daily run";
+    `~/wedge-captures/20261228-0830-daily/`, one review). As before: journald's "uncleanly shut
+    down", no kernel message, the link and the registers healthy to the last record, the watchdog
+    took no part. New: the home network's four BSSes moved from channel 11 to channel 6 between the
+    last row of the old boot (15:30:38, 9.0 beacons/s at -32 dBm) and the first scan of the new one
+    (about 15:35:07): a common cause (the power, or the user's hand) is a hypothesis. The word at
+    0x20 read 0x00001000 again: two boots after an unclean stop against one boot after clean
+    reboots (eight readings). Asked of the user: what happened at 15:30 (WAITING.md). The
+    reviewer's remark that older Pi trees call bit 0x1000 "had power-on reset" is from memory: look
+    it up in a source first (Setup requests).]*
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and

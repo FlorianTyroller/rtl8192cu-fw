@@ -36,6 +36,8 @@ The Dec 19 control experiment after recovery is outside the window.
 | Alignment build, Dec 24 09:20–Dec 25 08:34, channel 11 (session 4) | 7,367 | 8 | 0 | 0 |
 | Alignment build, Dec 25 08:34–Dec 26 08:35, channel 11 (session 4, the rest) | 7,683 | 8 | 0 | 0 |
 | Alignment build, Dec 26 08:35–Dec 27 08:33, channel 11 (session 4, its last day) | 7,684 | 8 | 0 | 0 |
+| Alignment build, Dec 27 08:45–15:30, channel 11 (session 5, with session 4's last eleven minutes) | 2,210 | 3 | 0 | 0 |
+| Alignment build, Dec 27 15:35–Dec 28 08:34, channel 6 (session 6) | 5,583 | 5 | 0 | 0 |
 
 The row of Dec 23 08:35–16:28 ends at the wifi-watchdog's reload of Dec 23 16:28:06, which
 ended that session during an outage upstream (the [wedge run](#dec-23-wedge-run-an-outage-upstream-the-watchdogs-fallback-and-a-reboot-of-the-pi) of Dec 23).
@@ -43,14 +45,17 @@ The two rows below it are the two sessions counted on [Dec 24](#dec-24-daily-run
 the first ended when the Pi stopped without a clean shutdown, the second began with
 the boot after the third stop of that night (the Pi's stops are no wedges: the
 link and the registers were healthy to the last record of each).
-The last three rows are session 4 (from the boot of Dec 24 09:19, ended by the daily run's own
+The next three rows are session 4 (from the boot of Dec 24 09:19, ended by the daily run's own
 reload of Dec 27 08:56): its first 23 hours, counted on
 [Dec 25](#dec-25-daily-run-the-first-23-hours-of-session-4-counted-two-beacon-rate-episodes-a-window-of-a-weaker-signal),
 its next 24 hours, counted on [Dec 26](#dec-26-daily-run-the-rest-of-session-4-counted-the-signal-weak-for-most-of-two-days-0x001d-changes-at-27-to-29-of-weak-hours),
 and its last day, counted on
 [Dec 27](#dec-27-daily-run-session-4s-last-day-counted-the-weak-signal-is-that-of-the-cck-frames-only-and-survived-a-module-reload).
-The counts of the last row are about the transfers that were captured and judged; what was not
-judged is listed in the Dec 27 section.
+The last two rows are session 5 (to the stop of the Pi on Dec 27) and session 6 (the boot after
+it, on channel 6), counted on
+[Dec 28](#dec-28-daily-run-the-pi-stopped-again-and-the-home-network-moved-to-channel-6-two-more-sessions-of-the-control-build-counted).
+The counts of these rows are about the transfers that were captured and judged; what was not
+judged is listed in the sections of each day.
 
 Counts use bins with at least 100 mailbox reads in 300 s as a proxy for
 association. The long test had zero counted errors. The differing Dec 4
@@ -551,6 +556,107 @@ wordings and refused to name a likely cause.
   to the stick through a transition, a capture that holds the frame's
   address, a reload and a power cycle during a strong period, the router's
   logs for Dec 26 09:37 and 11:53.
+
+## Dec 28, daily run: the Pi stopped again and the home network moved to channel 6; two more sessions of the control build counted
+
+The daily run of Dec 28 found the Pi up 17 hours with a new kernel
+start (Dec 27 15:33:20): it had stopped without a clean shutdown in the
+afternoon of Dec 27, and from the next boot on the home network was on
+channel 6. One review (`~/wedge-captures/20261228-0830-daily/`): it held
+the stop and the main counts and corrected several figures and wordings
+of the first draft.
+
+- **The stop (observed).** The boot from Dec 24 09:19:00 logged nothing
+  unusual in its last hour. Its last records: journal 15:30:06; the
+  logger's row 15:30:38 (9.0 beacons/s, −32 dBm, beacon loss 0); the
+  capture's last line 15:30:46. The kernel start of the next boot is
+  15:33:20 (`uptime -s`), 2 min 34 s after the capture's last line.
+  journald logged "corrupted or uncleanly shut down" in the new boot. No
+  kernel line after the run's own reload of 08:56:59; the watchdog's
+  last run ended normally at 15:30:06. The link and the registers were
+  healthy to the last record: no wedge. This is the fifth stop of this
+  kind (one on Dec 23, three in the night of Dec 23–24); the cause is
+  not known.
+- **The reset-status word (observed; meaning not established).** The
+  word at offset 0x20 of the SoC's power-management block read 0x00001000
+  at 60.67 s and at 61,087 s of the new boot, as in the boot after the
+  last stop of Dec 23; it read 0x00000000 in the eight readings of the
+  boot that ended (after two clean reboots): two boots after an unclean
+  stop against one boot after clean reboots. No source at hand names the
+  bits.
+- **The channel (observed).** Four BSSes of the home network read
+  channel 11 in every scan line of the old boot and channel 6 from the
+  new boot (the connected one at its first scan, about 15:35:07), and
+  the old boot received its beacons at 9.0/s to its last row. So the
+  channel changed between 15:30:46 and 15:35:07. The stop and the change
+  fall within four minutes of each other: a common cause (the power, or
+  the user's hand) is a hypothesis; the router's own log would tell
+  whether it restarted.
+- **The control build, session 5 (Dec 27 08:56:53 to the stop, channel
+  11; one review).** Seven capture files, no gap of 2 s or more inside a
+  file. `tools/readbacks.py` found 0 wrong reads by its three rules in
+  2,380 config() calls in the five files after the reload, and nothing
+  else flagged in the file that holds the reload (with session 4's last
+  eleven minutes and session 5's first 63 minutes) besides the first
+  RF 0x18 readback after the load (0x07401 against 0x0F401, BACKLOG 6),
+  set aside. Of 69,091 four-byte reads of six registers in the seven
+  files, 11 returned another value: ten inside the reload and one read
+  of 0x0E08 outside it (below); 3 have no completion line. 2,210
+  four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads
+  and three dumps; the beacon-loss counter 0 in 788 samples; no
+  disconnect in 1,855 journal lines; no episode by rule L, one of two or
+  three samples at 7.2 to 7.4/s by rule A (09:35 to 09:36; not checked
+  against the scans). It does not judge 1,417 transfers longer than 2 ms
+  or without a completion line.
+- **One read of 0x0E08 flagged outside a reload (observed; what it is:
+  review, cannot tell).** At about 13:57:10 on Dec 27 the callback line
+  of a read of 0x0E08 inside a channel change shows the bytes of 0x086C
+  (00 28 28 28), complete, with a flight of 731 µs; the lines of the
+  nineteen transfers that follow it in the driver's order are missing
+  from a hole of 12.6 ms. The register read its session's value in the
+  watcher's sample of the next second and in every later read. Had the
+  driver's code received the other word, its write would have put it
+  into 0x0E08 for the rest of the session; it did not. So the driver
+  most likely received the session's value and the capture line does not
+  show what the driver received (n=1); how the bytes got there is not
+  known. The tool sets the read aside by its rule. A control would log
+  the value inside the driver's read function.
+- **The control build, session 6 (from Dec 27 15:35:14, channel 6; one
+  review).** Fifteen files, no gap of 2 s or more inside a file: 0 wrong
+  reads by the three rules in 7,401 config() calls; 0 differing reads of
+  six registers in 168,767; 5,583 four-byte reads of 0x0800 in associated
+  bins; 0x0900 = 0 in all reads and five dumps; no disconnect in 4,393
+  journal lines. It does not judge 2,959 transfers longer than 2 ms or
+  without a completion line.
+- **Channel 6's regime (observed).** The logger's beacon rate has an
+  hourly median of 5.9 to 6.1 per second in every hour of session 6, in
+  the hours that are almost all weak as in those that are mostly strong,
+  and the beacon-loss counter rose by 52 in 17 hours. The earlier
+  sessions on channel 6 read 6.1 to 6.5/s with the unmodified driver
+  (Dec 1–2). Rule A (below 7.5/s) cannot be used on this channel; rule L
+  shows no episode.
+- **The signal on channel 6 (observed; one pair of files).** In a strong
+  file (−36 and −40 dBm) the access point's beacons carried PHY status
+  byte 5 in the 0x57 to 0x5d forms, in a weak file (−50 and −52 dBm) in
+  the 0x65 to 0x69 forms; the unicast frames that are not CCK read −30
+  to −26 dBm in both (medians −28 and −29 against −27). The BSSes that
+  only scans update moved by 0 to 4.1 points between weak and strong
+  lines. The same split as on channel 11 (Dec 27), here after a boot and
+  on another channel; the two files differ in scan load too, and the
+  6 Mbit/s broadcasts lie inside scan windows (no reference).
+- **0x001D and the hourly burst (observed).** Session 5: eight changes
+  of 0x001D, two of them at the reload. Session 6: 28 changes in 17
+  hours, nine at :28 to :29; 2 of 207 scans followed by a change within
+  10 s. A bin of ten seconds with at least 300 KB reached the stick
+  between :28:18 and :30:02 in 7 of 7 hours of session 5 and 17 of 17
+  hours of session 6, on channel 6 as on channel 11.
+- **What this means.** Nothing for the hypothesis: no wrong read by the
+  tool's rules and no wedge on the control build in the 6.8 captured
+  hours that end session 5 and the 17.0 captured hours of session 6. For
+  the method: a session on channel 6 is judged by rule L and recorded as
+  its own era. The cause of the Pi's stops is as open as on Dec 24. What
+  would decide it: the user's line about 15:30 on Dec 27 (a power-cycle
+  by hand, a restart of the router, or neither) and the router's log.
 
 ## Earlier reports
 
@@ -2473,6 +2579,12 @@ five offsets of the SoC's power-management block at every boot
 (`/var/log/wifi-calmond/rsts.log`; their meaning is not established). The
 driver was verified again on Dec 24 at 09:22, after two clean reboots: 114 of
 114 symbols.]*
+*[Dec 28: the control build was verified again after the boot of Dec 27
+15:33:20, which followed a stop of the Pi without a clean shutdown (all known
+symbols agree with the installed file). The home network is on channel 6 since
+that boot, and the stick reads about 6 beacons/s there with beacon losses: rule
+A is not usable on that channel. The persistent units and `wifi-bsslog` came
+up by themselves in that boot.]*
 
 - **Driver last verified Dec 23, 17:36.** The alignment build first ran on
   Dec 2 at 17:14. The unmodified driver then ran in one session from
