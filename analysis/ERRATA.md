@@ -320,3 +320,41 @@ for transparency; each entry cites the final correct state.
     additional short runs, and individual scan requests often took
     longer than the configured five-second interval. The event counts
     for the four windows are unchanged.
+
+30. **Dec 27. "The weak signal survived a module reload."** After the
+    reload of Dec 27 08:56 the station's signal read −48 dBm in 5 and −50 dBm
+    in 3 of the eight rows of the next four minutes, and the one scan
+    between the load and the association
+    (`bss.log` 08:56:57, scan age 2 s) listed the access point at 87 %,
+    about −33 dBm. The sentence left that reading out, and "survived"
+    said more than one reload can show. (The "15 of 16 samples" that stood
+    here and in the Dec 27 section were the review's correction of Dec 29.)
+    The heading of the [Dec 27
+    section](wedge.md#dec-27-daily-run-session-4s-last-day-counted-the-weak-signal-is-that-of-the-cck-frames-only-after-a-module-reload-the-station-read-weak-one-scan-strong),
+    STATE, BACKLOG and WAITING were corrected on Dec 29 after the weekly
+    audit; the commit headline of Dec 27 and the journal entry keep their
+    words and carry a note. The weak-period scan lines at 84 to 95 % stay
+    unexplained.
+
+31. **Dec 27. Figures of the frame classes and of the dumps (wedge.md
+    "Dec 27").** "Other BSSes moved by 0 to 4.6 points" left out one BSS
+    seen in three strong lines (6.9 points lower in the weak lines). "The
+    same to within 2 dB" for the frames that are not CCK: the unicast
+    medians spread over 4 dB (−25 to −29 dBm). "About 14 dB" for the CCK
+    frames: the logger's values are 16 dB apart. "Three hours of two
+    strong blocks": two files of 75 minutes (2.5 hours). The dumps: no
+    word passes the strict test; the mailbox words separate the classes by
+    range only, among 16 words that vary inside each class. "4,681
+    transfers not judged" was the count of `suspects.py`: 4,677 longer
+    than 2 ms and 4 without a completion line. Session 4 lasted 71.6
+    hours; 71.2 were counted. All corrected on Dec 29.
+
+32. **Dec 27 and 28. Scan labels in the repository.** The BSS labels of
+    the scan log (`bss.log`) are the first 24 bits of the hash of a real
+    address: with a guess at the first bytes they can be reversed, so
+    they are network identifiers. They stood in the Dec 27 section of
+    wedge.md, in STATE and in the journal, with channels and the note
+    which of them carry the home network. Replaced by the pseudonyms of
+    wedge.md (AP-P, AP-R1, BSS-1 to BSS-5) on Dec 29; the scan logger
+    writes salted labels since then, with the salt kept on the Pi. The
+    git history keeps the labels: it was not rewritten.

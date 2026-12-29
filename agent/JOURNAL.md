@@ -3342,7 +3342,9 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - The scan cache (`bsscmp.py`, new): 27 lines of the strong block against 244 weak ones. The
   BSSes that only scans update moved by 0 to 4.6 points; the connected BSS by 14 (its cached
   value mostly restates the station signal). By the journals' authentication lines
-  (`ssidlabels.py`, new) 606fe9, 7da794 and 3e757f carry the home network.
+  (`ssidlabels.py`, new) AP-P, AP-R1 and BSS-3 carry the home network. *[Dec 29: the scan logger's
+  labels that stood here are network identifiers (weekly audit of Dec 27): replaced by the
+  pseudonyms of wedge.md.]*
 - The capture by frame class (`phyforms.py`, new): two strong files (Dec 25 evening; Dec 26
   10:00 to 11:15) against three weak files (Dec 26 night, Dec 26 afternoon, Dec 27 morning).
   The CCK frames' reported level (the beacons: PHY byte 5 = 0x55/0x57 against 0x65, 0xc7,
@@ -3355,8 +3357,13 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - The reload test (`pi-reload-test.sh`; predictions in its header): at 08:56:48 to 08:56:53,
   with -48 dBm before, the driver removed and loaded again; associated 08:56:59; -48 dBm in 15
   of 16 samples of the next four minutes. Two authentication attempts went unanswered before
-  the third. Control build in memory (114 of 114 symbols). **Session 4 ended here (71.6 h);
-  session 5 runs from 08:56:53.**
+  the third. Control build in memory (114 of 114 symbols). **Session 4 ended here (71.6 h;
+  71.2 h of it counted, Dec 29); session 5 runs from 08:56:53.**
+  *[Dec 29, weekly audit of Dec 27: a reading was left out here. The scan of 08:56:57 (age 2 s),
+  between the load and the association, listed the access point at 87 %, about -33 dBm; and
+  the figures of the frame classes and of the dumps above did not match the saved outputs.
+  Corrected in wedge.md, BACKLOG and WAITING; ERRATA 30 and 31. The entry's own words stay as
+  written, except the scan labels, which are network identifiers and were replaced.]*
 - 0x001D: 29 changes in the 24 hours, 9 at :28 to :29 of the hour (Dec 27 00:28 to 07:28) and
   20 at other minutes; 1 of 285 scans followed by a change within 10 s; no host write covers
   the byte. The hourly burst: between :28:18 and :29:16 in 24 of 24 hours, 335 to 3,810 KB.
@@ -3396,7 +3403,8 @@ The run continues after this entry (experiments after 16:00, see part 2).
   start 15:33:20.4; journald "corrupted or uncleanly shut down". The word at offset 0x20 reads
   0x00001000 in this boot (60.67 s, 61,086.96 s): it read 0 in the eight readings of the boot
   before (after clean reboots) and 0x00001000 after the last stop of Dec 23.
-- The channel: four BSSes of the home network (606fe9, 7da794, 1aa8c4, 340c42) read channel 11
+- The channel: four BSSes of the home network (AP-P, AP-R1, BSS-2 and BSS-1; pseudonyms since
+  Dec 29) read channel 11
   in the old boot's lines and channel 6 from the new boot (the connected one at its first scan,
   about 15:35:07 true time). The stop and the change lie within four minutes.
 - Evidence (08:34 to 08:50; scripts/fetch-stop.sh, one script for the stop and the day): the ring
@@ -3445,3 +3453,99 @@ The run continues after this entry (experiments after 16:00, see part 2).
   (the reviewer found them); three listings too long (a boot's kernel lines, a journal's tail read
   as its head, the whole state file).
 - About 175 tool calls. GLM quota: 5h window 16.5 % at 09:10. One review. One push to the user.
+
+## 2026-12-29, daily run (08:30 to about 09:50; the weekly audit of Dec 27 applied first; session 6 counted on: 0 wrong reads by the tool's rules; one differing capture value; the turns of the signal lie at clock minutes that recur; one review)
+
+- Start 08:30: STATE, BACKLOG, the journal, WAITING, the inbox and the audit of Dec 27 read. Inbox
+  empty; photodrop and the Claude-web folder nothing new. **The weekly audit of Dec 27 (ten
+  points) had not been applied by the run of Dec 28**: its points came before the day's work.
+  The Pi at 08:31: up 1 day 16:58 (kernel start Dec 27 15:33:20), rtl8xxxu (the control build)
+  bound, the modprobe file in place, nine units active and `wifi-bsslog` writing, no failed unit.
+  Channel 6, 5.5 to 6.3 beacons/s at -50 dBm, beacon losses 128; the registers at a load's
+  values; 0x001D = 0x21, byte 0x1E = 0xCE. The hourly checks since Dec 28 10:08 all normal (23).
+- The audit's points, all applied (ERRATA 30 to 32): (1) the scan labels are network identifiers:
+  replaced by the pseudonyms of wedge.md (AP-P, AP-R1, BSS-1 to BSS-5) in wedge.md, STATE, the
+  journal and the audit file itself (which quoted them and an address fragment); the scan logger
+  writes salted labels since 09:11:24 (the salt stays on the Pi; the mapping is
+  `~/wedge-captures/label-map.md`). (2) The dumps of Dec 27: strict test 0 words; 16 words with
+  no value seen in both classes; the mailbox words separate by range only. (3) The figures of the
+  frame classes and of the other BSSes: corrected (one BSS left out; 4 dB; 16 dB; 2.5 h). (4) The
+  reload of Dec 27: the scan of 08:56:57 (87 %) put next to it; "survived" taken out of the
+  heading; reviewed again. (5) WAITING: rewritten with the corrected periods and the reviewed
+  wording; the test of the router restart has a criterion; "71.2 h counted of 71.6". (6) The
+  register dump is not read-only: description corrected in the repo and in the unit file on the
+  Pi; the user is asked to choose; the read of Dec 26 06:27:19 connected to the tool. (7) README
+  and the sentence of Dec 26: "by the tool's rules" and the limits. (8) 4,681 = 4,677 + 4. (9)
+  Two inferences of Dec 26 reworded; the window :28 to :29 marked as drawn around the data.
+  (10) Already resolved by the rewrite of "Next run" on Dec 28.
+- Evidence (08:32 to 08:40; `scripts/fetch-daily.sh`): the ring (32 files and the live one), the
+  logs with `health.log.1`, the journal of the boot since Dec 28 08:20, the kernel log. The file
+  that was the live copy of Dec 28 split where that copy ended (`splitafter.py`; 246,548 lines).
+- Session 6 (Dec 28 08:34:19 to Dec 29 08:32:31, channel 6; 21 files, no gap of 2 s or more
+  inside a file): 0 wrong reads by the three rules in 10,006 config() calls; 7,396 four-byte reads
+  of 0x0800 in associated bins; 234,985 four-byte reads of six registers, 1 differing (below);
+  0x0900 = 0 in all reads and eight dumps; the beacon-loss counter 52 to 128 (76 beacon losses
+  in 2,876 rows); no disconnect in 6,554 journal lines; no episode by rule L (E14: 4,911 healthy
+  samples). Set aside: 11 channel-only RF readbacks, 4 cut-HSPI reads of 0x0824. Not judged:
+  4,364 transfers by `suspects.py` (4,363 longer than 2 ms by `readbacks.py`, 1 without a
+  completion line); 5 reads of the six registers without a completion line (`readsmany.py`); the
+  tool's 87,817 "overlapping control transfers" (86,940 in four files): not looked into.
+- **One differing read of 0x0E08** (about Dec 28 08:35:05, raw stamp 3961.402823 s of the split
+  file; in the first minutes of the previous run's fetch): the first read of a channel change
+  (REG_TX_AGC_A_CCK1_MCS32, rtl8xxxu_regs.h:1138; read and written back,
+  rtl8xxxu_core.c:1517-1520), flight 2.6 ms, callback line complete and showing 00000000; a hole
+  of about 20 ms after it, among the lost lines the submit of a 4-byte write whose callback lies
+  2.6 ms after; the watcher read 0390282A 53 ms later and every read since. The same form as the
+  read of Dec 27 13:57:10 (n=2). My reading (the driver's code received the session's value):
+  the review, cannot tell, as the lost write's register and value are not in the capture.
+- The register dump in the capture (`dumpwrites.py`, new; the first run saw no write because it
+  matched `Ci:` only and writes are `Co:`): six dumps of Dec 27 to 29, each 193 reads of 0x0824,
+  192 of 0x0820, 192 of 0x08B8 and **577 writes of 0x0824 within ten seconds**, no scan on.
+- The signal on channel 6, a second pair of files: beacons' byte 5 in the 0x57 to 0x5d forms in
+  25,608 of 27,498 (strong file) and in the 0xc3 to 0xc5 forms in 25,632 of 26,679 (weak file);
+  unicast medians -29 and -28 dBm. The other BSSes (57 weak against 79 strong lines): four
+  within 0.8 points, BSS-3 +6.9, BSS-4 -2.7, the connected BSS +11.5. Limits (the review): the
+  files differ in time of day, scan windows (27 against 17) and frames at -70 dBm or below
+  (12,825 against 372); BSS-3's difference may be the time of day.
+- **The turns of the signal lie at clock minutes that recur** (`transitions.py`, `scantrans.py`,
+  `turnrate.py`, new): blocks of at least ten minutes, Dec 24 09:21 to Dec 29 08:32: 18 blocks,
+  17 turns; 10 at :27 to :38; **7 of the 8 turns from weak to strong there, 1 outside**. The
+  nightly turns recur (weak from 01:27 on Dec 28 and 01:37 on Dec 29; strong again from 05:37 on
+  Dec 26 and Dec 28). The stick's scans: no association shown (7 of 17 turns within 120 s after a
+  scan against 26 of 79 control moments). The hourly burst comes at :28:26 to :29:32 (22 of 23
+  hours; none at 23:28), and 12 of the day's 30 changes of 0x001D lie at :27 to :29: not an
+  independent sign. Hypothesis only: something in or near the network acts hourly around :27 and
+  :37.
+- The scans are not evenly spread: 14, 23, 1, 1, 7, 16, 4, 5 and 5 scan starts an hour on Dec 29
+  from 00:00, and none from 08:34:47 to 09:09:02. For the table of the labels the run asked
+  NetworkManager for one scan at 09:09:02 (the cache had held one BSS for half an hour).
+- Review 1 (09:17 to 09:21): C9 and C10 hold as written. C1 holds; corrected: 5 reads without a
+  completion line (not 4), 86,940 (not 82,940), 4,364 by `suspects.py`. C2: (a) holds, (b)
+  cannot tell, (c) n=2 as a count. C3 holds (193 reads of 0x0824); under CLAUDE.md the unit is
+  of the `wedge-*` class. C4 holds; the comparison is confounded. C5: figures hold, confounded.
+  C6: counts hold; Dec 26 went weak at 01:44:06 (not 01:37); "no turn inside a scan or within
+  10 s" not supported (the logger samples every 30 s); the 0x001D changes are no independent
+  evidence. C7: (a) does not hold as written: the rows of the four minutes after the reload read
+  -48 in 5 and -50 in 3 (my "15 of 16" was copied from Dec 27), and the line "a minute later" is
+  the same scan; (b) holds; (c) cannot tell. **C8 does not hold as computed**: the last weak
+  block is censored, channel 6 has 3 turns to strong, and a moment spread evenly over the hour
+  contradicts the clustering at :27 and :37: the criterion was rewritten (restart between :40
+  and :15; 1 turn outside those minutes in 54 hours of weak signal). All applied to wedge.md,
+  README.md, ERRATA, STATE, BACKLOG and WAITING.
+- Changes on the Pi: `bsslog.py` with salted labels installed (checksums equal on both sides),
+  `wifi-bsslog` restarted at 09:11:24 (the device's own log: "logger start", then a line whose
+  six labels match the old ones value for value); the Description of `wifi-regdump.service`
+  corrected (one line; no restart); one scan asked for. No register write, no reload, no reboot.
+- End-of-run checks at 09:18 (linkcheck, state): the Pi up 1 day 17:45, kernel start Dec 27
+  15:33:20; control build bound; associated on channel 6, 5.2 to 6.1 beacons/s at -50 dBm, pings
+  4 of 4, smartlights HTTP 200, the registers at a load's values, RF 0x18 = 0x07406, ten units
+  active, no failed unit.
+- Slips: four refused commands (`echo rc=$?`, shell variables twice, `git -C`, `mv` with a glob,
+  a `for` loop); **one awk over raw health rows printed the associated address into my context
+  once** (not written anywhere); a first `transitions.py` counted single rows as blocks (40
+  false changes) and counted the last block as ended; a first `scantrans.py` classed every moment
+  as "other"; `dumpwrites.py` saw no write until it accepted `Co:`; a sed cut a sentence of
+  BACKLOG.md in two (repaired at once); three Edit calls did not match a paragraph of BACKLOG
+  (a replacement helper with exact text was written); two figures of the brief were wrong before
+  the review saw them (25,418; 229 of 241) and three after (the review).
+- About 225 tool calls. GLM quota: 5h window 23 % at 09:13. One review. One push to the user.

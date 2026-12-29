@@ -108,10 +108,16 @@ of the 6.18.50 sources. We have yet to build or test it on this Pi.
   The alignment build was loaded again on Dec 20. Both follow-up jobs
   stopped at startup, leaving the last two control nights unmeasured.
   Four sessions of the alignment build have been counted since, the last
-  on Dec 27: 0 wrong reads and no wedge in each. On [Dec 28](analysis/wedge.md#dec-28-daily-run-the-pi-stopped-again-and-the-home-network-moved-to-channel-6-two-more-sessions-of-the-control-build-counted)
+  on Dec 27: 0 wrong reads by the tool's rules and no wedge in each (the
+  transfers longer than 2 ms, reads without a completion line and lines
+  lost in capture holes are not judged; the limits are listed per day in
+  the field investigation). On [Dec 28](analysis/wedge.md#dec-28-daily-run-the-pi-stopped-again-and-the-home-network-moved-to-channel-6-two-more-sessions-of-the-control-build-counted)
   two more were counted (0 wrong reads by the tool's rules, no wedge):
   the Pi had stopped again on Dec 27 without a clean shutdown, cause
-  unknown, and the home network was on channel 6 from the next boot on.
+  unknown, and the home network was on channel 6 from the next boot on; on
+  [Dec 29](analysis/wedge.md#dec-29-daily-run-session-6-counted-on-the-weekly-audit-of-dec-27-applied-the-turns-of-the-signal-lie-at-clock-minutes-that-recur)
+  the next 24 hours of that session (same result) and the corrections of the
+  weekly audit.
   See the [Dec 23 recount](analysis/wedge.md#dec-23-recount) for four-byte
   request counts and the limits of this comparison.
 

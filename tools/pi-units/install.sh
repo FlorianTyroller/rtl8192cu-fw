@@ -5,7 +5,11 @@
 #   ssh doorpi 'cat > /home/florian/wedge-tools/pi-units/NAME' < tools/pi-units/NAME
 # then, from homesever: ssh doorpi 'sudo -n sh -s' < tools/pi-units/install.sh > out/pi-units-install.txt 2>&1
 # Copies the six unit files to /etc/systemd/system and the two scripts to /usr/local/sbin, reloads
-# systemd, enables the units (they come back after every reboot) and starts them. All of them only read.
+# systemd, enables the units (they come back after every reboot) and starts them. All of them only
+# read, with one exception: the RF part of the register dump (regdump.sh runs rfread.py --passes 3,
+# which writes 0x0824 three times per RF register and restores it; 577 writes in each dump). So
+# wifi-regdump is not read-only although its name is of the wifi-* class: see agent/STATE.md (the
+# weekly audit of Dec 27 asked that this be said here and that the user decide on the unit).
 # To add the scan-cache logger alone (as on 2026-12-26) use install-bsslog.sh.
 # Prints file names and checksums, unit states and the reset log (nothing that names a network).
 SRC=/home/florian/wedge-tools/pi-units

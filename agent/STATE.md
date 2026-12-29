@@ -1,23 +1,33 @@
 # Current state (overwrite, keep short)
 
-Updated Dec 28, 2026, by the daily run (08:30 to about 09:45 CET). **The Pi stopped again on Dec 27
-between 15:30:46 and 15:33:20 (without a clean shutdown; cause not known; the fifth such stop), and
-the home network has been on channel 6 since the next boot.** The control build is in memory and
-the link works: 5.2 to 6.2 beacons/s at -36 to -40 dBm on channel 6 (6/s is this channel's rate
-here; the beacon-loss counter rose by 52 in 17 hours). **Session 5 (Dec 27 08:56:53 to the stop,
-channel 11) and session 6 (from Dec 27 15:35:14, channel 6) are counted: 0 wrong reads by the
-tool's rules, no wedge** (one review; `~/wedge-captures/20261228-0830-daily/`). One read of 0x0E08
-outside a reload was flagged by the tool and set aside by its rule; the register never held the
-other word. The word at offset 0x20 of the power-management block read 0x00001000 after this stop,
-as after the last stop of Dec 23 (two boots after an unclean stop against one after clean reboots;
-meaning not established). **Asked of the user: what happened at 15:30 on Dec 27, and the router's
-log.** The signal on channel 6 steps between -36/-40 and -50/-52 dBm in the CCK frames only, as on
-channel 11 (one pair of files; BACKLOG 19). The record: wedge.md "Dec 28, daily run".
+Updated Dec 29, 2026, by the daily run (08:30 to about 09:50 CET). **The weekly audit of Dec 27
+had not been applied by the run of Dec 28; its ten points were applied first** (ERRATA 30 to 32):
+the scan labels, which are network identifiers, are replaced by pseudonyms (AP-P, AP-R1, BSS-1 to
+BSS-5) in every file of the repository, and the scan logger writes salted labels since 09:11:24
+(the salt stays on the Pi; the mapping is `~/wedge-captures/label-map.md`: never write a label
+into the repository); the reload of Dec 27 is given with the reading that had been left out, and
+the figures of Dec 27, the text put to the user, the description of the register dump and two
+inferences were corrected. **The Pi ran on since Dec 27 15:33:20 (no new stop), the control build
+is in memory, the home network is on channel 6.** 5.2 to 6.3 beacons/s at -50 dBm (a weak
+block); the beacon-loss counter rose by 76 in 24 hours. **Session 6, Dec 28 08:34:19 to Dec 29
+08:32:31 (channel 6): 0 wrong reads by the tool's rules in 10,006 config() calls, 21 files
+without a gap, no wedge** (one review; `~/wedge-captures/20261229-0830-daily/`). One differing
+capture value: a read of 0x0E08 at about Dec 28 08:35:05 showed 00000000 in a complete callback
+line; the register read its session's value 53 ms later and ever after (the second read of this
+form; what the driver received: cannot tell). **New: the turns of the signal lie at clock minutes
+that recur** (7 of the 8 turns to strong at :27 to :38; nightly turns at the same times on two days;
+no association with the stick's scans shown); the hourly burst and the changes of 0x001D share those minutes; the scans
+are not evenly spread (1 to 23 an hour by the watcher). The criterion for the restart of the
+router is fixed in WAITING.md. Still asked of the user: what happened at 15:30 on Dec 27, and
+the router's log.
 
-**Kept from Dec 24 and Dec 27:** the Pi stopped three times in the night of Dec 23-24 (cause not
-known; BACKLOG 18); the three monitors are persistent units since Dec 24 09:07; the weak signal of
-Dec 25 to 27 was that of the CCK frames only and survived a module reload (BACKLOG 19); the
-record: wedge.md "Dec 24" and "Dec 27", daily run.
+**Kept from Dec 24 to Dec 28:** the Pi stopped four times on Dec 23 and Dec 27 without a clean
+shutdown (cause not known; BACKLOG 18); the three monitors are persistent units since Dec 24
+09:07; the weak signal is that of the CCK frames only (BACKLOG 19). After the reload of Dec 27
+08:56 the station's signal read -48 or -50 dBm in every row after it, but the one scan between the load
+and the association (`bss.log` 08:56:57) listed the access point at 87 %, about -33 dBm: whether
+the reload changed anything cannot be told (wedge.md "Dec 27"; ERRATA 30). The record: wedge.md
+"Dec 24" to "Dec 29", daily run.
 ## Linux wireless report
 
 Unchanged by this run. Florian sent the report on Dec 23 at 01:37 UTC; four
@@ -72,7 +82,9 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the beacon-loss counter
   0 in 2,877 rows; no disconnect; no episode by rule L or A since Dec 24 19:52. Set aside: 9
   RF readbacks with only the channel differing, 7 cut-HSPI reads of 0x0824. Not judged: 4,681
-  transfers (2,516 long reads of the six registers returned the session's value). **The session
+  transfers by `suspects.py` (4,677 longer than 2 ms by `tools/readbacks.py`; 4 long reads of
+  the six registers without a completion line: the difference of the two outputs, inferred; 2,516
+  long reads of the six registers returned the session's value). **The session
   ended at Dec 27 08:56:49 by the run's own reload (a test of the weak signal: it stayed).**
 - **Session 5: from Dec 27 08:56:53 (the load; associated 08:56:59) to the stop of the Pi at about
   15:30:46, channel 11 (era E13 of `eras8.py` of 20261228-0830-daily; `eras7.py` counts it inside
@@ -95,6 +107,15 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   journal lines; 52 beacon losses. **Channel 6's rate here is 6 beacons/s** (hourly median 5.9 to
   6.1 in every hour): rule A is not usable on it, rule L shows no episode. Not judged: 2,959
   transfers. **Count it on from Dec 28 08:34:19.**
+- **Session 6, its next 24 hours: Dec 28 08:34:19 to Dec 29 08:32:31, counted on Dec 29 (one
+  review; `~/wedge-captures/20261229-0830-daily/`).** 21 files, no gap of 2 s or more inside a
+  file: 0 wrong reads by the three rules in 10,006 config() calls; 7,396 four-byte reads of
+  0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the beacon-loss counter
+  52 to 128 in 2,876 rows; no disconnect in 6,554 journal lines; no episode by rule L. Of
+  234,985 four-byte reads of six registers one differed (the read of 0x0E08 of Dec 28 08:35:05:
+  the register kept its value; what the driver received: cannot tell). Not judged: 4,364
+  transfers by `suspects.py`; 5 reads of the six registers without a completion line. **Count
+  it on from Dec 29 08:32:31.**
 - Reviewers' sentences to keep: "a capture artefact" is an inference until the tool logs
   what it receives or the capture drops no lines; "0 wrong reads by the driver" is not
   right while the totals hold the agent's own tool: say "by the tool's rules" and name the
@@ -127,7 +148,19 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - The reviewer's control for a rate without a load (not planned): stock nights
   from fresh reloads on the control nights' channel.
 
-## Evidence of the Dec 23-28 runs
+## Evidence of the Dec 23-29 runs
+- `~/wedge-captures/20261229-0830-daily/` (the daily run of Dec 29; README.txt is the index):
+  `fetch.tgz` (the ring of 32 files and the live one, the logs with `health.log.1`, the journal of
+  the boot since Dec 28 08:20, the kernel log), `pi/` (the split file `s6-21-part2-of-20.gz`,
+  `health-all.log`), `out/` with the counts of the day (`s6-*`), the differing read
+  (`stampctx-0e08.txt`), the dump's writes (`s6-dumpwrites.txt`), the signal by frame class
+  (`phyforms-ch6-strong-18.txt`, `phyforms-ch6-weak-5.txt`, `s6-bsscmp.txt`, `dumpdiff.txt`),
+  the turns (`transitions.txt`, `scantrans.txt`, `turnrate.txt`), the reload (`reload-context.txt`),
+  the labels (`labelmap.txt`, `labelmap-switch2.txt`, `pi-bsslog-restart.txt`),
+  `review-1.md`. Scripts: `fetch-daily.sh`, `passes.py`, `dumpwrites.py`, `transitions.py`,
+  `scantrans.py`, `turnrate.py`, `labelmap.py`, `labelswitch2.py`, `reloadctx.py`,
+  `redactaudit.py`, `replace.py`, `pi-bsslog-test.sh`, `pi-bsslog-restart.sh`,
+  `pi-regdump-desc.sh`, `pi-scans-now.sh`.
 - `~/wedge-captures/20261228-0830-daily/` (the daily run of Dec 28; README.txt is the index):
   `fetch.tgz` (the ring of 32 files and the live file, the logs, the journals and kernel logs of
   both boots, `bss.log`), `pi/` (the split files of the three boundaries, `health-all.log`), `out/`
@@ -272,14 +305,17 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   about four minutes: the rows right after a scan are the ones that hold them. Seen across a
   reboot on Dec 27: the unit came up by itself in the boot after the stop (its first line there
   carries the unsynced clock). **`nmcli device wifi list` without `--rescan no` may ask for a scan: always
-  give the option.** nmcli's terse output escapes the colon inside an address (`64\:...`):
+  give the option.** nmcli's terse output escapes the colon inside an address (for example
+  `aa\:bb\:...`):
   strip the backslashes before hashing. *[Dec 27: PERCENT is dBm + 120 for the connected BSS
   (within +-2 in 226 of 244 weak lines and 26 of 27 strong lines), but the connected BSS's
   cached value follows the station signal, not only the scan (12 of 244 weak lines read 84 to
   95, most right after scans: not explained). So compare the other BSSes with it and take the
-  connected BSS from the logger: `scripts/bsscmp.py` of 20261227-0830-daily. 606fe9, 7da794
-  and 3e757f carry the home network (`ssidlabels.txt` there); 340c42 and 1aa8c4 read alike in
-  every line.]*
+  connected BSS from the logger: `scripts/bsscmp.py` of 20261227-0830-daily. AP-P, AP-R1,
+  BSS-1, BSS-2 and BSS-3 carry the home network (`ssidlabels.txt` there); BSS-1 and BSS-2 read
+  alike in every line. The pseudonyms are those of wedge.md, "Test setup"; the scan logger's
+  labels are not written into the repository (weekly audit of Dec 27): the mapping is
+  `~/wedge-captures/label-map.md` and `scripts/labelmap.py` of 20261229-0830-daily.]*
 Reads are fine. Register writes only with the tools (log to
 `/var/log/wifi-regwrite.log`; the log holds the 1 + 8 writes of Dec 18-19,
 nothing since).
@@ -294,7 +330,20 @@ nothing since).
     that target, and with `After=usbmon-wifi.service` alone systemd dropped its
     start job at the first reboot without a journal line.
   - `wifi-regdump.timer` (`*-*-* 00/3:27:00`) -> `/var/log/wifi-calmond/controls/
-    dump-*.txt`.
+    dump-*.txt`. **Not read-only, although its name is of the `wifi-*` class and its unit
+    file said "(read-only)" until Dec 29:** after the register dump (`regread.py --dump
+    0000:1000`, reads only) `regdump.sh` runs `rfread.py --passes 3`, which reads 64 RF
+    registers through the serial interface and for each of them reads 0x0824
+    (REG_FPGA0_XA_HSSI_PARM2) once and writes it three times: 577 writes of 0x0824 in the
+    capture of the dump of Dec 29 06:27, all within ten seconds
+    (`20261229-0830-daily/out/s6-dumpwrites.txt`), restoring the value it read. 0x0824 is the register whose wrong write wedged the stick on Dec 2, and
+    the tool's docstring says it can race the driver's own RF reads (its guard refuses more
+    than one register while a scan is on, by two readings of RCR a second apart; a scan that
+    begins right after the check is not caught). So the unit is an exception to the rule that a
+    `wifi-*` unit never writes a register the link depends on: declared Dec 29 after the weekly
+    audit, which asks the user to choose (Setup requests). The differing read of 0x0820 by this
+    tool on Dec 26 06:27:19 (wedge.md "Dec 26") belongs here: a read of this tool's, inside
+    its RF sequence, paired by the parser with a completion across a hole (inferred, n=1).
   They are no longer transient: **do not recreate them after a reboot**; check
   with `systemctl is-active wifi-regwatch wifi-modeag-log wifi-regdump.timer`.
 - `wifi-rstslog.service` (persistent, read-only, since Dec 24 09:07): about 55 s
@@ -331,59 +380,64 @@ nothing since).
   auto-activated (five boots since Dec 23 16:43).
 
 ## Next run
+0. **Read the newest weekly audit first** (`agent/audits/`, newest file): fix what it flags
+   before anything else. The run of Dec 28 missed the audit of Dec 27; the next audit (Sunday
+   Jan 3, 17:00) is read by the run of Monday, Jan 4.
 1. **State first**:
    `ssh doorpi 'sudo -n sh -s' < ~/wedge-captures/20261224-0830-daily/scripts/pi-post-reboot.sh > out/state.txt`
-   (masked on the Pi). Its "boot at" line must say Dec 27 15:33:20. Then
-   `ssh doorpi 'sudo -n sh -s' < ~/wedge-captures/20261226-0830-daily/scripts/pi-bss-verify.sh > out/bsslog.txt`
-   (the tenth unit `wifi-bsslog`; it prints all of `bss.log`: to a file, read its head and tail).
-2. **If the Pi stopped again**: as on Dec 28 (`~/wedge-captures/20261228-0830-daily/`). Fetch
-   with `scripts/fetch-stop.sh` there after changing its dates (the ring, the logs, the journals
-   and kernel logs of both boots; a plain tar), then `python3 -I scripts/stopevidence.py >
-   out/stop-evidence.txt` after editing its paths (the last records of each logger, the new
-   kernel start and journald's line in one listing). Count the session that ended, ask-opus,
-   push once.
-3. **Count session 6 on from Dec 28 08:34:19, channel 6 (era E14; rule L only).** The live file
-   of the fetch of Dec 28 was extracted to 08:34:19 and is the smallest `.gz` of the next fetch:
-   split it with `splitafter.py` (20261226) and OLDLIVE =
-   `20261228-0830-daily/pi/usbmon-wifi.log`; set the end time of the part with `setmtime.py`
-   (20261228). Then edit the lists and windows in `scripts/passes.py` of 20261228-0830-daily
-   and run it once: it runs readbacks (`--carry`), assocsplit, the six registers, suspects, the
-   transfers covering 0x001D, stampgaps (`2 "2026-12-27 15:33:20" -`), rxburst (`rxburst6.py`
-   has this boot's kernel start), the journal counts (mask with `mask2.py` first;
-   `journalgaps.py` takes a T in its times and is not in the helper yet), the watcher, the dumps,
-   the signal tables, sig001d, scanr, bsscmp and dumpdiff, each into `out/NAME.txt` (about 20 s).
-   **A new health.log.1 appears when health.log turns over at 5 MB: the fetch takes both; join
-   them oldest first into `pi/health-all.log`.**
-   - **Say "0 wrong reads by the tool's rules" and name the limits** (transfers longer than 2 ms,
-     reads without a completion line, lines lost in holes); the totals of 0x0820 and 0x0824 hold
-     the dump tool's reads.
-   - **A differing read: name who made it and check the register's state before anything else.**
-     The watcher reads 0x0884 and 0x0E08 once a second and logs every change: its sample of the
-     next second and the per-file counts of readsmany show whether the driver wrote the other
-     word. For the transfers around a read: `scripts/stampctx.py FILE RAW N M` (20261226). Take
-     the driver's order from a normal call in the same file, not from the source copy under
-     `~/fwre/kernelsrc/` (which is mainline's, not the built module's).
-4. **Every daily run (BACKLOG 19):** first whether the signal is strong or weak
-   (`signaldays.py`, `signalruns.py` on the joined health log). Then
-   `scripts/bsscmp.py HEALTH BSSLOG "FROM" "TO"` (20261227-0830-daily: the other BSSes of
-   `bss.log` inside and outside the weak periods; with one block of a class it compares
-   nothing new: say so), `scripts/phyforms.py FILE "FILE_END" "KERNEL_START" 8 MARKERS` on one
-   strong and one weak file when both exist (byte 5 of the beacons against the level of the
-   unicast frames; with MARKERS: the scan windows), `scripts/dumpdiff.py HEALTH DUMP...` over
-   the dumps of the session through `runlist.py` (the mailbox words 0x01D0 to 0x01DC will
-   differ: an effect of the signal). **Still open, the reviewer's controls:** a reload during a
-   strong period (a copy of `pi-reload-test.sh` with its predictions the other way round; it
-   ends the session in progress: only after the day's count); a USB power cycle and a second
-   receiver next to the stick need the user (Setup requests); the frame's address needs a
-   capture of more than 32 bytes (BACKLOG 12). BACKLOG 20: `scripts/sig001d.py HEALTH MARKERS
-   "FROM" "TO"` and `scripts/scanr.py MARKERS "FROM" "TO"` of 20261226, `rxburst.py`.
+   (masked on the Pi). Its "boot at" line must say Dec 27 15:33:20. The tenth unit `wifi-bsslog`
+   is not in that script: check it with `scripts/pi-scans-now.sh` of 20261229-0830-daily (also
+   the scans per hour and the tail of `bss.log`). The labels of `bss.log` are salted since Dec 29
+   09:11: never write a label into the repository (`~/wedge-captures/label-map.md`).
+2. **If the Pi stopped again**: as on Dec 28 (`~/wedge-captures/20261228-0830-daily/scripts/`:
+   `fetch-stop.sh`, `stopevidence.py`).
+3. **Count session 6 on from Dec 29 08:32:31, channel 6 (era E14; rule L only).** The live file
+   of today's fetch was extracted to 08:32:31 and is the smallest `.gz` of the next fetch. Copy
+   `scripts/passes.py` of 20261229-0830-daily: change `D`, `FROM`, `TO`, the old live file
+   (OLDLIVE = `20261229-0830-daily/pi/usbmon-wifi.log`), the number of the split file and the
+   lists of files and dumps; its `prepare()` splits that file where the old copy ended, gives
+   the second part the rotated file's mtime, sets the live file's end from the last stamps,
+   joins `health.log.1` and `health.log`, masks the journal, then runs 24 jobs in about 20 s.
+   `journalgaps.py` takes times with a T.
+   - Say "0 wrong reads by the tool's rules" and name the limits: transfers longer than 2 ms
+     (`readbacks.py`), those without a completion line (`suspects.py`: its total is the larger
+     one), reads of the six registers without a completion line (`readsmany.py`: a third number).
+   - **A differing read: name who made it and check the register's state before anything else**
+     (`stampctx.py FILE RAW N M` of 20261226; the driver's order from a normal call in the same
+     file). Two reads of 0x0E08 of one form are known (Dec 27 13:57:10, Dec 28 08:35:05); what
+     the driver received is "cannot tell" until a control logs the value inside the driver.
+   - **A channel change in the capture**: first a read of 0x0E08 and its write-back with bits
+     8 to 15 replaced (rtl8xxxu_core.c:1517-1520 of the mainline copy), then 0x086C twice,
+     0x0838, the power writes, then `w 0800`, `w 0824`, `r 0820`, `r 08B8`, `w 0840` and the
+     filter writes. Control-out lines are `Co:1:004:0`: a helper that matches `Ci:` alone sees
+     no write.
+4. **Every daily run (BACKLOG 19 and 20):** `signaldays.py`, `signalruns.py`, `hourly.py` on
+   the joined health log; `transitions.py`, `turnrate.py` and `scantrans.py` of
+   20261229-0830-daily (blocks of ten minutes; turns by minute; the last block is censored);
+   `bsscmp.py` (20261227) on the day's window (a comparison across the switch of the labels
+   needs the map); `phyforms.py` on one strong and one weak file with their limits named (time
+   of day, scan windows, frames at -70 dBm or below); `dumpdiff.py`; `rxburst6.py`. Watch:
+   whether the turns keep to :27 and :37, whether the nightly weak blocks return (01:27 to
+   01:44 until 04:27 to 05:37), how many scans an hour (1 to 23 on Dec 29 by the watcher's RCR
+   lines). **A cheap next step for the turns: the same count (`turnrate.py`) over the health
+   logs of Dec 3 to 23**, before the signal question was asked: the control the reviewer wants.
 5. BACKLOG 18: unchanged (the source of the power-management words is a setup request; a
-   power-cycle by the user is still asked for).
-6. Other items: 2 iii, 15, 16 (a), 19, 20. Upstream: cannot be checked by the agent; record
-   any reply or backport reported in `analysis/upstream.md`. Leave outgoing correspondence
-   to Florian.
+   power-cycle by the user is still asked for). No stop since Dec 27 15:33:20.
+6. Other items: 2 iii, 15, 16 (a), 19, 20. Upstream: cannot be checked by the agent; record any
+   reply or backport reported in `analysis/upstream.md`. Leave outgoing correspondence to
+   Florian.
 7. The hourly check's own record is on homesever (`check.log`, `runs.log` under
    `~/.local/share/doorpi-agent/`).
+
+## The Pi at the Dec 29 check (09:18)
+- Up 1 day 17:45, kernel start Dec 27 15:33:20; rtl8xxxu (control build) bound; the modprobe
+  file in place; the nine units of the state script active, `wifi-bsslog` active; no failed unit.
+- AP-P on channel 6 (2437 MHz); 5.2 to 6.1 beacons/s at -50 dBm; pings 4 of 4; smartlights HTTP
+  200; the registers at a load's values; RF 0x18 = 0x07406; 0x001D = 0x21, byte 0x1E = 0xCE.
+- Changed by the run of Dec 29: `bsslog.py` writes salted labels (restart of `wifi-bsslog` at
+  09:11:24; salt `/etc/wifi-bsslog.salt`, root 0600); the Description of
+  `wifi-regdump.service` corrected (no restart); one scan asked for at 09:09:02. No register
+  write, no reload, no reboot.
 ## Setup status
 - The permission mode (dontAsk + allowlist) refuses, each time tested:
   shell loops and variables, command substitution, process substitution,
@@ -601,6 +655,26 @@ nothing since).
   per-file lines of a register count, 50 runs of a signal table, the whole `bss.log` of 290
   lines through the verify script).
 
+- **Dec 29, daily run.** Refused again: `echo rc=$?` in a chain, shell variables in a chain
+  (`X=...;`), a `for` loop, `git -C`, `mv` with a glob. Passed: `sed -i` with plain patterns on
+  capture files and on repo files; a `sleep 150` in a chain; a helper that replaces blocks of
+  lines (`splice.py`) and one that replaces exact text with either minus sign (`replace.py` of
+  20261229-0830-daily: safer than the long old_strings of the Edit tool, which did not match
+  three times on one paragraph). Lessons: (a) **the weekly audit is part of the start**: the
+  run of Dec 28 missed it ("Next run", item 0); (b) **an awk over raw health rows printed the
+  associated address into the agent's context once**: print named fields only (`sig=`,
+  `beacon/s=`) through a helper, never `$1` to `$n` of a raw row; (c) **the audit file itself
+  held the labels and an address fragment**: redacted (`redactaudit.py`); (d) a first helper
+  counted single rows as blocks (40 false changes) and its successor counted the last block as
+  ended: write the censoring rule and the minimum length down before the first run, and test a
+  helper against a count made by hand (18 blocks); (e) a sed with a careless pattern cut a
+  sentence of BACKLOG.md in two: read the line back after every sed on a repo file; (f)
+  control-out lines are `Co:`: a helper that matches `Ci:` sees no write; (g) NetworkManager's
+  cache holds the connected BSS only when no scan ran for four minutes: a table of all BSSes
+  needs a scan (one asked for at 09:09:02); (h) **a figure copied from an earlier entry is not a
+  count**: "15 of 16 samples" after the reload of Dec 27 was wrong for the rows of the file (5
+  of 8 at -48); recount from the day's file before a figure goes into a brief; (i) three
+  listings were too long again (the per-file register table, 21 lines of per-file overlaps).
 - **Dec 28, daily run.** Refused again: a chain with `cd dir;` and shell variables (nothing ran).
   Passed: one helper that runs every counting pass with `subprocess` in eight threads
   (`passes.py`: 34 outputs in about 20 s); `sleep N`; `tar xf` after a lone `cd`. Lessons: (a) **a
@@ -622,6 +696,21 @@ nothing since).
   (g) three listings were too long again (a boot's kernel lines; the tail of a journal read as its
   head; the whole state file).
 ## Setup requests
+- **Three things for the user from the weekly audit of Dec 27 (added Dec 29).** (a) **The git
+  history keeps the scan labels** that stood in wedge.md, STATE and the journal until Dec 28
+  (the first 24 bits of the hash of real addresses, with channels: ERRATA 32). The files no
+  longer hold them; the history was not rewritten. Whether that matters for a public repository
+  and whether to rewrite it (the commits of Dec 27 and 28) is yours to decide. (b) **The
+  register dump's class.** `wifi-regdump.timer` writes 0x0824 577 times every three hours (its
+  RF part, `rfread.py --passes 3`), which the rule for `wifi-*` units forbids; it has run
+  unattended that way since Dec 24 09:07. Choose one: drop the RF part of the dump (the unit
+  becomes read-only; RF 0x18 is read by the runs themselves), rename the unit to
+  `wedge-regdump` (the hourly check then stays out of the way while a dump runs, and for good
+  if one ever hangs), or accept the exception in writing. The agent's proposal: drop the RF
+  part (the dumps' RF tables have separated nothing so far: 0 RF registers by the strict test).
+  Until then the unit is declared an exception in this file. (c) **A line for CLAUDE.md, "How a
+  run works", step 1**: add "and the newest file in `agent/audits/`: fix what it flags first".
+  The run of Dec 28 missed the audit of Dec 27; the agent put it into "Next run", item 0.
 - **The hourly check's list of units (asked Dec 26).** `wifi-bsslog.service` (read-only, since
   Dec 26 09:33:57) is not in the list that `agent/bin/doorpi-check` watches and restarts:
   please add it there. And, if a tenth permanent unit on the Pi is not wanted, say so:
@@ -760,17 +849,34 @@ nothing since).
   with none. Rule A is not usable on this channel. Whether the router stays on channel 6: the
   user's choice. The signal steps between -36/-40 and -50/-52 dBm in the CCK frames only (one
   pair of files), as on channel 11.
+- **The turns of the signal lie at clock minutes that recur (observed; review 1: the counts
+  hold; the minutes were noticed after the data were listed).** Blocks of at least ten minutes,
+  Dec 24 09:21 to Dec 29 08:32: 18 blocks; 7 of the 8 turns from weak to strong were first seen
+  at :27 to :38, 1 outside; 3 of the 9 turns to weak. Nightly turns at the same times on two
+  days. No association with the stick's scans shown (7 of 17 within 120 s after a scan against
+  26 of 79 control moments); the 0x001D changes at :28 lie inside the hourly burst's minutes.
+  Hypothesis only: something in or near the network acts hourly around :27 and :37. Open: the
+  count over Dec 3 to 23 (`turnrate.py`), the sender of the burst, the user's line about
+  anything on a schedule near the router (WAITING.md).
 - **The weak signal is that of the CCK frames only (BACKLOG 19; observed; one review).** Weak
   from Dec 26 11:54:37 on (-48 to -50 dBm against -32 to -36 in the block of 09:37 to 11:53),
   at an unchanged beacon rate and without a disconnect. In two strong blocks against three weak
-  files the CCK frames' reported level differed by about 14 dB and the OFDM frames' did not
-  (unicast HT -30 to -24 dBm, a band that may be a ceiling; 6 Mbit/s broadcasts -62). The other
-  BSSes of the scans moved by 0 to 4.6 points (one strong block). A module reload with USB
-  reset left it (n=1); no register of the dumps separates the classes but the mailbox words
-  (an effect). Hypothesis only: what the access point sends for its CCK frames or their path,
-  or the stick's CCK receive path for strong frames. Not explained: 12 of 244 weak scan lines
-  read 84 to 95 percent. Open: the user's two things (Setup requests), a reload during a strong
-  period, a capture with the frame's address, the router's logs of Dec 26.
+  files the logger's level for the CCK frames differed by 16 dB (-32/-34 against -48/-50 dBm)
+  and the unicast frames that are not CCK had medians from -25 to -29 dBm (a band that may be a
+  ceiling; 6 Mbit/s broadcasts -62). The other BSSes of the scans moved by 0 to 4.6 points among
+  the five with at least eleven strong lines; one with three strong lines read 6.9 points lower
+  in the weak lines (one strong block; the review: all 27 strong lines lie on Dec 26 09:39 to
+  11:52). **A module reload with USB reset (n=1): the station's
+  signal read -48 dBm in 5 and -50 dBm in 3 of the eight rows after it, and the one scan
+  between the load and the
+  association listed the access point at 87 %, about -33 dBm: whether the reload changed
+  anything cannot be told** (audit of Dec 27; review of Dec 29). By the strict test no register
+  of the dumps separates the classes; 16 words vary inside each class with no value seen in
+  both, the four mailbox words among them (by range only). Hypothesis only: what the access
+  point sends for its CCK frames or their path, or the stick's CCK receive path for strong
+  frames. Not explained: 12 of 244 weak scan lines read 84 to 95 percent (the line after the
+  reload is of this kind). Open: the user's two things (Setup requests), a reload during a
+  strong period, a capture with the frame's address, the router's logs of Dec 26.
 - **0x001D changes at :28 to :29 of some hours (BACKLOG 20; observed; review 1).**
   Session 4 to Dec 26: 18 of 28 changes at :27 to :29, in 10 of 16 weak hours and 0 of 32 strong
   hours. The next 24 hours (nearly all weak): 29 changes, 9 at :28 to :29 (Dec 27 00:28 to

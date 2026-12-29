@@ -14,26 +14,41 @@ an answer for the Pi to work, and all are cheap.
   of 9 and logs beacon losses. Either way the Pi works, and the sessions on channel 6 are recorded
   as their own.
 
-- **Was anything moved or switched on near the router, or is something standing in
-  front of it?** (asked Dec 25 and Dec 26; renewed Dec 27 with what the day showed.) The
-  signal the Pi receives from the router steps between about -34 and -50 dBm: strong from Dec
-  26 09:37 to 11:53, weak otherwise since Dec 25 (and weak since Dec 26 11:54). What is known
-  since Dec 27: only the router's beacons and its slow broadcasts are affected; its fast data
-  frames to the Pi arrive as strongly as before, other networks' beacons are unchanged, and
-  reloading the stick's driver did not help. So it is what the router sends for those frames,
-  their path, or the stick's reception of them. What I will do with a line in the inbox
-  ("nothing moved" or what it was): put the answer next to the observation in wedge.md ("Dec
-  25" to "Dec 27", daily run).
-- **Two things that would decide it** (asked Dec 27, with the day's push; each a minute or
-  two, neither urgent): (a) **restart the router once while the Pi's signal is weak** (unplug
-  it for ten seconds; two or three minutes offline) and put a line "router restarted at HH:MM"
-  in the inbox. If the signal is strong afterwards, it was the router's state; if it stays
-  weak, the path or the stick. Keep the restart under two minutes: while the router is off the
-  Pi's watchdog reloads the driver after three failed checks (a longer outage costs a repair
-  run of about 25 minutes). (b) **A second receiver next to the Pi** for a change of the
-  signal: a phone app that logs the beacon's strength, or the ESP32 board with a small
-  firmware (needs the permission below). If the phone sees the drop at the same second, it is
-  the router or the path; if not, the stick.
+- **Was anything moved or switched on near the router, or does something run on a schedule
+  there?** (asked Dec 25 and Dec 26; rewritten Dec 29: the earlier text stated more than was
+  shown.) The signal the Pi receives from the router's beacons steps between about -34 and
+  -50 dBm, in blocks of one to eight hours: mostly strong on Dec 24 and 25, weak from Dec 26
+  11:54 to Dec 27 13:27, strong until Dec 28 01:27, then weak at night (01:27 to 05:37 on
+  Dec 28, 01:37 to 04:27 on Dec 29) and in the afternoons. What is shown: the reported level of
+  the beacons and the slow broadcasts (CCK) changes; that of the Pi's own data frames changes
+  little (medians within 4 dB); the other networks' scan values move by little; one module
+  reload of the stick's driver was followed by the same weak reading in the station's signal
+  (one scan right after it read strong, so the reload shows nothing either way). So "what the
+  router sends for these frames, their path, or the stick's reception of them" is a hypothesis,
+  not a result. New on Dec 29: most of the turns happen at the same clock minutes (ten of
+  seventeen at :27 or :37), and the nightly ones at the same times on two days. If you know of
+  anything that runs on a schedule there (a timer, a device that wakes at night, the router's
+  own routines), a line in the inbox would say where to look. What I will do with a line in
+  the inbox: put the answer next to the observation in wedge.md.
+- **Two things that would decide it** (asked Dec 27; the test and how to read it were fixed on
+  Dec 29, before any answer, and corrected after the day's review): (a) **restart the router
+  while the Pi's signal is weak** (unplug it for ten seconds; the house is offline for the two
+  or three minutes the router takes to come back) and put a line "router restarted at HH:MM"
+  in the inbox. **Do it between :40 and :15 of the hour, not between :20 and :40**: the signal
+  becomes strong by itself almost only around :27 and :37 (seven of eight times in five days),
+  and a restart there would tell nothing. The Pi's watchdog will probably reload the stick's
+  driver once while the router is off (one check a minute, a reload after three failures): that
+  is logged and does not spoil the reading, as the logger writes the signal all the time. Plug
+  it back in after ten seconds and leave it on: an outage of five checks or more makes the
+  watchdog swap the driver (a repair run of about 25 minutes). **How to read it:** outside
+  those minutes the signal turned strong by itself once in 54 hours of weak signal (a small
+  number). So: strong within ten minutes after the restart, three times in three different
+  weak blocks, speaks for the router's state; weak until :20 after each of three restarts drops
+  "a restart clears it", and the path or the stick stay. One restart alone tells little.
+  (b) **A second receiver next to the Pi** for a change of the signal: a phone app that logs
+  the beacon's strength, or the ESP32 board with a small firmware (needs the permission
+  below). If the phone sees the drop at the same second, it is the router or the path; if not,
+  the stick.
 
 1. **The router's event log for Dec 16 and Dec 23** (asked Dec 16, about
    10:00; Dec 23 added by the wedge run of that day). Dec 16: in the night
@@ -84,7 +99,7 @@ alignment build's first session ended on Dec 23 at 16:28, by the Pi's
 watchdog during an outage of the router; a second session ran from
 17:34 of that day until the Pi stopped at about 22:46, a third from 22:57
 to the clean reboots of Dec 24 morning, a fourth ran from Dec 24 09:20 until the daily
-run's own reload of Dec 27 08:56 (71.6 hours: 0 wrong reads by the tool's rules; the reload
+run's own reload of Dec 27 08:56 (71.2 hours counted of 71.6: 0 wrong reads by the tool's rules; the reload
 was a test of the weak signal), a fifth ran from Dec 27 08:56:53 until the Pi stopped at about
 15:30:46 that day (0 wrong reads by the tool's rules), a sixth runs from Dec 27 15:35 on
 channel 6.

@@ -13,7 +13,12 @@ when the last scan finished, CLOCK_BOOTTIME milliseconds) and the cache itself w
 `nmcli device wifi list --rescan no`: the cache only, no scan is asked for. One line is appended
 to /var/log/wifi-calmond/bss.log whenever LastScan changed (so one line per scan, about every
 five minutes) and every HEARTBEAT seconds otherwise. A BSS is named by the first six hex digits
-of the SHA-256 of its address in lower case: a label that stays the same, not the address.
+of the SHA-256 of a secret and its address in lower case: a label that stays the same on this
+Pi, not the address. The secret (16 random bytes, made at the first run) is kept in SALT_FILE,
+readable by root only, and stays on the Pi. Until 2026-12-29 the label was the hash of the bare
+address: who guesses the first bytes of an address could reverse such a label by trying all
+combinations (weekly audit of Dec 27), so the labels are salted since then and differ from the
+ones in the log before that day. A line "logger start" marks every start of the logger.
 Each line: time, the age of the scan, the connected station's signal (iw: the driver's value),
 the number of BSSes, then label, "*" when connected to it, the channel and NM's signal in
 percent (0-100). The logger never opens the USB device and writes no register.
@@ -21,15 +26,35 @@ percent (0-100). The logger never opens the USB device and writes no register.
 Usage (as root): python3 -I bsslog.py [--log PATH] [--once]     (for a test: --log /tmp/x --once)
 """
 import hashlib
+import os
+import secrets
 import subprocess
 import sys
 import time
 
 LOG = '/var/log/wifi-calmond/bss.log'
+SALT_FILE = '/etc/wifi-bsslog.salt'
 INTERVAL = 60
 HEARTBEAT = 1800
 ERROR_EVERY = 600
 NM = 'org.freedesktop.NetworkManager'
+
+
+def salt():
+    """The secret of the labels: read from SALT_FILE, or made there at the first run (root only)."""
+    try:
+        with open(SALT_FILE) as f:
+            s = f.read().strip()
+        if len(s) >= 32:
+            return s
+    except OSError:
+        pass
+    s = secrets.token_hex(16)
+    fd = os.open(SALT_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(s + '\n')
+    os.chmod(SALT_FILE, 0o600)
+    return s
 
 
 def run(cmd):
@@ -58,10 +83,10 @@ def last_scan():
         return None, 'LastScan: unexpected answer'
 
 
-def table():
+def table(secret):
     # BSSID is six fields separated by colons, each printed with a backslash before the colon that
-    # separates it from the next ("64\:75\:..."); then IN-USE, CHAN and SIGNAL follow. The backslashes
-    # go before the hash, so the label is the hash of the plain address (as in the shell probes).
+    # separates it from the next ("aa\:bb\:..."); then IN-USE, CHAN and SIGNAL follow. The backslashes
+    # go before the hash, so the label is the hash of the secret and the plain address.
     out, err = run(['nmcli', '-t', '-f', 'BSSID,IN-USE,CHAN,SIGNAL', 'device', 'wifi', 'list',
                     '--rescan', 'no'])
     if out is None:
@@ -71,7 +96,7 @@ def table():
         p = [x.rstrip('\\') for x in line.split(':')]
         if len(p) < 9:
             continue
-        label = hashlib.sha256(':'.join(p[:6]).lower().encode()).hexdigest()[:6]
+        label = hashlib.sha256((secret + ':' + ':'.join(p[:6]).lower()).encode()).hexdigest()[:6]
         rows.append('%s%s%s=%s' % (label, '*' if p[6].strip() == '*' else '-', p[7].strip(), p[8].strip()))
     return rows, ''
 
@@ -98,11 +123,15 @@ def main():
             once, args = True, args[1:]
         else:
             sys.exit('usage: bsslog.py [--log PATH] [--once]')
+    secret = salt()
+    if not once:
+        with open(log, 'a') as f:
+            f.write('%s logger start (salted labels since 2026-12-29)\n' % time.strftime('%Y-%m-%dT%H:%M:%S%z'))
     written_scan, written_at, error_at = None, 0.0, 0.0
     while True:
         now = time.time()
         stamp, err1 = last_scan()
-        rows, err2 = table()
+        rows, err2 = table(secret)
         if stamp is None or rows is None:
             if now - error_at >= ERROR_EVERY or once:
                 with open(log, 'a') as f:

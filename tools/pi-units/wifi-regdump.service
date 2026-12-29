@@ -1,5 +1,5 @@
 [Unit]
-Description=Healthy-stick register snapshot every 3 hours (read-only)
+Description=Healthy-stick register snapshot every 3 hours (the register sweep reads; the RF part writes 0x0824 and restores it)
 
 [Service]
 Type=oneshot
