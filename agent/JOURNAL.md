@@ -3549,3 +3549,83 @@ The run continues after this entry (experiments after 16:00, see part 2).
   (a replacement helper with exact text was written); two figures of the brief were wrong before
   the review saw them (25,418; 229 of 241) and three after (the review).
 - About 225 tool calls. GLM quota: 5h window 23 % at 09:13. One review. One push to the user.
+
+## 2026-12-30, daily run (08:30 to about 11:05; session 6 counted on: 0 wrong reads by the tool's rules; the turns of the signal counted over the whole record; the hourly burst in part decoded; the station changed access points three times; one review)
+
+- Start 08:30: STATE, BACKLOG, the journal, WAITING, the inbox and the audits read (none newer
+  than Dec 27). Inbox empty; photodrop and the Claude-web folder nothing new. The Pi at 08:31:
+  up 2 days 16:57 (kernel start Dec 27 15:33:20), rtl8xxxu (the control build) bound, the
+  modprobe file in place, nine units active, no failed unit. Channel 6, 5.8 to 6.1 beacons/s
+  at -36 to -40 dBm (a strong block by the rule), beacon losses 185; the registers at a load's
+  values; 0x001D = 0x21, byte 0x1E = 0x3E. The hourly checks since Dec 29 10:07 all normal.
+- Evidence (08:32 to 08:33; `scripts/fetch-daily.sh`): the ring (32 files and the live one),
+  the logs with `health.log.1`, the journal of the boot since Dec 29 08:20, the kernel log.
+- Session 6 (Dec 29 08:32:31 to Dec 30 08:32:27, channel 6; 19 files, no gap of 2 s or more
+  inside a file): 0 wrong reads by the three rules in 4,885 config() calls; 3,579 four-byte
+  reads of 0x0800 in associated bins; 204,314 four-byte reads of six registers, none at
+  another value than the session's, 5 without a completion line; 0x0900 = 0 in all reads and
+  eight dumps; the beacon-loss counter 128 to 185; no disconnect in 6,900 journal lines; no
+  episode by rule L (E14: 7,791 healthy samples). Not judged: 4,268 transfers by
+  `suspects.py`; 1,325 overlapping control transfers: not looked into.
+- The signal in the 24 hours: weak to 09:40:01, strong for 41 minutes, weak to Dec 30 01:27:32;
+  then strong 01:28 to 02:48, weak 02:49 to 03:10, strong 03:11 to 04:32, weak 04:32 to 05:38,
+  strong 05:39 to 08:14 (rows mostly -40), weak from 08:14. Four turns to strong (one at :27 to
+  :38), three to weak (one).
+- **The turns over the whole record** (`healthmerge.py`, `turns-eras.py`, new): the logger's
+  rows of every capture directory joined, Nov 12 to Dec 30 (136,699 stamps; 132,269 with a
+  signal): 74 blocks, 72 turns; the first weak block began Nov 25 23:57:04. Turns to strong:
+  35, 14 at :27 to :38; before Dec 24, 6 of 23 there (26 %; tail 0.31); from Dec 24, 8 of 12
+  (tail 0.0006). Turns to weak: 37, 10 there. So the minutes describe Dec 24 to 30, not the
+  record: ERRATA 33; WAITING and BACKLOG reworded.
+- **A nightly hour**: 10 of the 72 turns lie between 01:14 and 01:54 on eight days (the review:
+  cannot tell; with the hour picked out of 24 the tail is 0.019).
+- **Schedules of the router's log** (`turnsessions.py`, `turndevices.py`, new): no turn within
+  three minutes of a slot of the two 8-hourly clients (2 of 73; 2.1 % of the rows by chance);
+  33 events of the log within ten minutes of the 26 turns inside its span against 24.4 expected.
+- **The hourly receive burst** (`burstforms.py`, `pi-burst-sniff.py`, `sniffsum.py`, new):
+  37 bins of 300 KB or more; about 1,300 QoS data transfers of 1,606 bytes an hour, unicast by
+  the descriptor, security 4, consecutive sequence numbers, no PHY status on 92 %. My reading
+  of the morning (the access point sending to another station) was withdrawn: bit 0 of RCR
+  is clear (review), so the frames are addressed to the Pi. A passive listener on wlan0
+  (09:27:20 to 09:32:21) saw the burst of 09:29: 1,505 frames of 1,514 bytes, 2,225 KB,
+  ethertype IPv4 with source, destination and protocol all zero: no valid IP packet; the
+  kernel's IP header errors fit about 1,300 an hour. What sends them or makes them: not known.
+  A second listener with header details (10:33 to 10:36) missed the burst (it came at about
+  10:29:45).
+- **The station left its access point three times by its own decision** (after the count;
+  not reviewed): 09:02:42 to another BSS of the home network (scan logger 09:02:46), 09:03:15
+  back, 10:46:09 during the run's read of the whole journal. The capture file of 08:45 to
+  10:00: 0 wrong reads in 711 config() calls. Cause not known.
+- A third pair of files on channel 6: beacons' byte 5 in the 0x59, 0x5c, 0x5d forms in 24,559
+  of 28,145 (strong file) and in the 0x65, 0x67, 0x69 forms in 26,815 of 28,622 (weak file).
+- Review 1 (09:02 to 09:07): C1 holds (the reviewer's recount of the per-file config() calls
+  as 4,885 is not right: they sum to 4,471 and the carried total is 4,885; the remark that
+  only 8 of the 21 dumps belong to session 6 does not fit the dates: session 6 began Dec 27
+  15:35 and the dumps run from 18:27). C2: counts hold, not evidence. C3: does not hold as
+  written (rows 132,269; 7 of 24 is above chance; the periods differ in channel, build and
+  level; the turn of Dec 23 16:34:53 is a reassociation): reworded and recounted without it
+  (6 of 23). C4: cannot tell. C5: partly ("no turn within 3 min of a slot"; the slots are 4 to
+  58 past the last anchor). C6: holds with limits. C7: counts hold, the inference does not
+  (bit 0 of RCR): withdrawn; the frames are the Pi's. C8: "lie near" only. C9: holds. C10:
+  partly: the mailbox words are REG_HMBOX (the driver's H2C_SET_RSSI), the time words separate
+  by date. C11: does not hold: 76 lines of the class between can be compared. Q12: do not
+  publish C3 as stated, C4, C7's inference, C8's "go with". The reviewer's lead: 9 of the 25
+  turns since Dec 24 lie 51 to 71 minutes after a slot of client B (3 of 47 before): counted
+  in a band of 50 to 72 minutes: 10 of 25. **A test fixed beforehand covers Dec 31 to Jan 6**
+  (BACKLOG 19 e).
+- Changes on the Pi: none that stays (two passive listeners in memory; four files under /tmp
+  with hashed labels). No register write, no reload, no reboot, no scan asked for.
+- End-of-run checks at 10:50 (linkcheck, state): the Pi up 2 days 19:16, kernel start Dec 27
+  15:33:20; control build bound; associated on channel 6, 4.7 to 5.9 beacons/s at -48 dBm,
+  pings 4 of 4, smartlights HTTP 200, the registers at a load's values, RF 0x18 = 0x07406, ten
+  units active, no failed unit.
+- Slips: **two probes of the packet socket printed address bytes into my context** (the last
+  element of the address tuple; bytes 12 to 33 of frames of unusual ethertypes): not written
+  anywhere; the first listener's packet-type column prints the hardware type; the first
+  `burstforms.py` found no bin (it filtered on PHY status) and its successor had a syntax
+  error; `turns-eras.py` first put every turn in hour 08; `turnband.py` first read the wrong
+  column; I predicted the second burst 5 s later than the hour before and missed it; a heavy
+  journal read on the Pi coincided with the third change of access point; six refused
+  commands; six Edit calls did not match.
+- About 250 tool calls (at the cap). GLM quota: 5h window 39 % at 10:24. One review. One push
+  to the user.

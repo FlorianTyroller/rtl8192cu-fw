@@ -25,24 +25,28 @@ an answer for the Pi to work, and all are cheap.
   reload of the stick's driver was followed by the same weak reading in the station's signal
   (one scan right after it read strong, so the reload shows nothing either way). So "what the
   router sends for these frames, their path, or the stick's reception of them" is a hypothesis,
-  not a result. New on Dec 29: most of the turns happen at the same clock minutes (ten of
-  seventeen at :27 or :37), and the nightly ones at the same times on two days. If you know of
-  anything that runs on a schedule there (a timer, a device that wakes at night, the router's
+  not a result. Corrected Dec 30: the turns lay at the same clock minutes (:27 to :38) from
+  Dec 24 on, and ten of the 72 turns since the logger's record began in November lie between
+  01:14 and 01:54 at night, on eight days; before Dec 24 the minutes did not stand out. If you
+  know of anything that runs on a schedule there (a timer, a device that wakes at about half
+  past one at night, a device that joins the router's WiFi three times a day, the router's
   own routines), a line in the inbox would say where to look. What I will do with a line in
   the inbox: put the answer next to the observation in wedge.md.
 - **Two things that would decide it** (asked Dec 27; the test and how to read it were fixed on
   Dec 29, before any answer, and corrected after the day's review): (a) **restart the router
   while the Pi's signal is weak** (unplug it for ten seconds; the house is offline for the two
   or three minutes the router takes to come back) and put a line "router restarted at HH:MM"
-  in the inbox. **Do it between :40 and :15 of the hour, not between :20 and :40**: the signal
-  becomes strong by itself almost only around :27 and :37 (seven of eight times in five days),
-  and a restart there would tell nothing. The Pi's watchdog will probably reload the stick's
+  in the inbox. **Do it between :40 and :15 of the hour, not between :20 and :40**: from
+  Dec 24 on the signal became strong by itself around :27 and :37 in 8 of 12 turns (before
+  Dec 24 that was 6 of 23), and a restart there would be harder to read (corrected Dec 30).
+  The Pi's watchdog will probably reload the stick's
   driver once while the router is off (one check a minute, a reload after three failures): that
   is logged and does not spoil the reading, as the logger writes the signal all the time. Plug
   it back in after ten seconds and leave it on: an outage of five checks or more makes the
   watchdog swap the driver (a repair run of about 25 minutes). **How to read it:** outside
-  those minutes the signal turned strong by itself once in 54 hours of weak signal (a small
-  number). So: strong within ten minutes after the restart, three times in three different
+  those minutes the signal turned strong by itself four times in the 71 hours of weak signal
+  from Dec 24 to 30 (about 9 in 1,000 for one ten-minute window; corrected Dec 30). So:
+  strong within ten minutes after the restart, three times in three different
   weak blocks, speaks for the router's state; weak until :20 after each of three restarts drops
   "a restart clears it", and the path or the stick stay. One restart alone tells little.
   (b) **A second receiver next to the Pi** for a change of the signal: a phone app that logs

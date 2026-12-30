@@ -796,7 +796,10 @@ figures and readings, as the bullets say.
   :38: the changes lie inside the burst's minutes, so they are not an
   independent sign. Hypothesis only: something in or near the network acts
   hourly around :27 and :37; what acts is not known, and the capture holds 32
-  bytes of a frame.
+  bytes of a frame. *[Dec 30, ERRATA 33: these minutes describe Dec 24 to 30.
+  Over the whole record 6 of the 23 turns to strong before Dec 24 lie there and
+  8 of 12 from Dec 24; the count of the hours since then is 8 of 12. The burst's
+  frames are addressed to the Pi and carry no valid IP packet (Dec 30 section).]*
 - **The readings around the reload of Dec 27 (observed; review: see the Dec 27
   section, corrected).** In the eight rows of the four minutes after the reload
   the station's signal read −48 dBm five times and −50 three times. The scan
@@ -818,13 +821,150 @@ figures and readings, as the bullets say.
   restart clears it". The share of the weak time within ten minutes of a
   block's end (3.8 % on channel 11, four ended blocks; 5.9 % on channel 6,
   three) is given in `out/turnrate.txt` and is no null for a restart at a
-  chosen minute.
+  chosen minute. *[Dec 30: "almost only around :27 and :37" holds for Dec 24 to 30
+  only (ERRATA 33). Outside those minutes the signal turned strong by itself
+  four times in the 71.2 weak hours from Dec 24 to 30: about 9 in 1,000 for one
+  ten-minute window. The time window for the restart stays, with that number;
+  the text in WAITING.md was reworded.]*
 - **What this means.** Nothing for the hypothesis: no wrong read by the tool's
   rules and no wedge on the control build in the 24.0 captured hours, and one
   differing capture value set aside after inspection (the second of its form).
   For the method: the text of a callback line in the text capture is not by
   itself what a read returned; and a daily run starts by reading the newest
   weekly audit.
+
+## Dec 30, daily run: session 6 counted on; the turns of the signal over the whole record; the hourly burst in part decoded
+
+The daily run of Dec 30 found the Pi up 2 days 17 hours (one boot since Dec 27 15:33:20),
+the control build in memory and the link working on channel 6. No register write, no
+reload, no reboot; two passive listeners on the Pi's own interface, for five and for
+three minutes around the hourly receive burst (read-only). One review
+(`~/wedge-captures/20261230-0830-daily/`).
+
+- **The control build, session 6 from Dec 29 08:32:31 to Dec 30 08:32:27,
+  channel 6 (observed; review: holds).** Nineteen capture files, no gap of 2 s or more
+  inside a file. `tools/readbacks.py` found 0 wrong reads by its three rules in 4,885
+  config() calls (0 elsewhere); it set aside 5 RF readbacks with only the channel
+  differing and 2 reads of 0x0824 after a cut HSPI sequence. 3,579 four-byte reads of
+  0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the beacon-loss
+  counter rose from 128 to 185 in 2,879 rows (57 beacon-loss events in the journal); no
+  disconnect in 6,900 journal lines (from 08:33:26); no episode by rule L (7,791 healthy
+  samples). Of 204,314 four-byte reads of six registers none returned another value
+  than the session's; 5 have no completion line; the eight-byte reads of the dumps that
+  cover these registers (8 each on 0x0E08, 0x0820, 0x0800 and 0x0900) are counted apart
+  by the tool. Not judged: 4,268 transfers by the day's `suspects.py` (4,267 longer than
+  2 ms); lines lost in holes (20 callbacks, 28 submits counted by the tool). The tool
+  counts 1,325 "overlapping control transfers", 764 of them outside config(): not looked
+  into.
+- **The signal in the same 24 hours (observed; review: the counts hold, "they are not
+  evidence").** Weak to 09:40:01; strong 09:40:31 to 10:21:32; weak 10:22:02 to Dec 30
+  01:27:32; strong 01:28:02 to 02:48:32; weak 02:49:02 to 03:10:32; strong 03:11:02 to
+  04:32:02; weak 04:32:32 to 05:38:32; strong 05:39:02 to 08:14:03; weak from 08:14:33
+  (this block runs to the end of the data). Four turns from weak to strong (09:40:31,
+  01:28:02, 03:11:02, 05:39:02), one of them first seen at :27 to :38; three to weak
+  (10:22:02, 02:49:02, 04:32:32), one there. The block of 05:39 to 08:14 is called strong
+  by the rule of Dec 29: 11 of its 299 rows read −36 dBm or above and the rest −40, and
+  the rows between the two classes keep the block.
+- **The turns over the whole record (observed; review: the first statement did not hold
+  as written).** The logger's rows of every capture directory were joined (Nov 12 21:03
+  to Dec 30 08:32; 136,699 stamps, none with two different texts; three holes of more
+  than two minutes; 132,269 rows with a signal above −70 dBm): 74 blocks and 72 turns by
+  the rule of Dec 29, the first block and the reassociation after the router's outage of
+  Dec 23 (16:34:53) left out. The first weak block of the record began Nov 25 23:57:04;
+  the 13 days before it hold none. Turns from weak to strong: 35, of which 14 were first
+  seen at :27 to :38 and 21 outside; turns to weak: 37, 10 there and 27 outside. Before
+  Dec 24 09:20, 6 of the 23 turns to strong lie at :27 to :38 (26 %; chance puts 20 %
+  there; one-sided tail 0.31); from Dec 24, 8 of 12 (tail 0.0006), with three of the
+  four new ones outside. So the minutes :27 to :38 describe Dec 24 to 30, not the
+  record. The periods differ in more than the date: the channel (11, 6, 1), the driver
+  build and the levels (−32 and −34 dBm before Dec 1; −36 to −50 after Dec 23); from
+  Dec 18 to 22 there is no weak row at all. Whether the two periods differ by more than
+  chance cannot be tested on these data: the window came from the second of them.
+- **A nightly hour (cannot tell).** 10 of the 72 turns lie between 01:14 and 01:54, on
+  eight days (Dec 2, 14, 18, 25, 26, 28, 29 and 30), in both directions; the hours 00 to
+  05 hold 25 of 72 (chance: 18). The hour was noticed after the data were listed: with
+  that accounted for (one of 24 hours) the tail is 0.019, and two of the ten turns are
+  the second of a pair 18 and 12 minutes long, bounded by blocks of 36 and 24 rows,
+  close to the 20-row rule that merges short blocks.
+- **The router's log against the turns (observed; review: holds with limits).** No turn
+  lies within three minutes of a session slot of the two clients that the router's log
+  shows every eight hours (2 of 73 turns inside a window of 180 s after a slot or 120 s
+  before one, against 2.1 % of the logger's rows; the slots after Dec 11 are
+  extrapolated 4 to 58 slots past the last anchor). Every event of that log (Nov 20 to
+  Dec 11: logins 312, sign-offs 310, leases 365) within ten minutes of the 26 turns
+  inside its span: 33 against 24.4 expected from the density of the log (logins 5,
+  sign-offs 4). The events come in clusters (a login, a lease and a further entry in the
+  same second), so that expectation overstates their independence; and the log ends on
+  Dec 11: it says nothing about the pattern seen from Dec 24 on.
+- **A rhythm the review found after the fact (not a result; a test is fixed
+  beforehand).** Since Dec 24, 10 of the 25 turns lie 50 to 72 minutes after a session
+  slot of the router's 8-hourly client B (0.40 of the turns; the band is 4.6 % of the
+  8-hour cycle), 6 from weak to strong and 4 to weak: Dec 25 01:27, 09:37, 17:43; Dec 26
+  01:44, 09:37; Dec 28 01:27, 17:38; Dec 29 01:37, 09:40; Dec 30 01:28. Before Dec 24, 3
+  of 47. Client A's slots show nothing (4 of 47 and 2 of 25). The client's slots lie near
+  :33, 08:33 and 16:33, so this band and the minutes :27 to :38 describe the same turns.
+  Both windows were drawn after the data were listed; the review counted 9 of the 25 in a
+  band of 51 to 71 minutes, and the band was widened by one minute on each side for the
+  test, before any further turn. The test (BACKLOG 19 e), written down on Dec 30 before
+  any further turn: from Dec 31 00:00 to Jan 7 00:00, at least 4 turns in the band, among
+  at least 10 turns; chance gives 0.46 of 10.
+- **The hourly receive burst (observed in the descriptors and at the Pi's own
+  interface; what sends it: not known).** In the 37 bins of ten seconds with 300 KB or
+  more (Dec 29 08:45 to Dec 30 08:32; at least one in each of the 23 full hours) the
+  stick completed 28,114 unicast transfers without a PHY status and 2,317 with one (HT;
+  median signal −27 or −28 dBm in every bin, −30 to −25), against 5,597 broadcast
+  frames. The unicast transfers are 1,606 bytes (a packet of 1,550), QoS data with the
+  descriptor's aggregation bit set. The logger's received-packet rate rose by the
+  burst's frames (23.4, 35.0, 49.3 and 22.4 a second around the burst of 08:29), and the
+  stick submitted 4 frames in the 15 s around it. The access point's address filter
+  passes unicast frames for this station only: bit 0 of `REG_RCR`
+  (`RCR_ACCEPT_AP`, rtl8xxxu_regs.h:749) is clear in all 388 reads of the watcher
+  (0x700060CE and 0x7000600E), and the driver sets it only with `FIF_OTHER_BSS`
+  (rtl8xxxu_core.c:6978-6981). So the frames are addressed to the Pi; the agent's
+  reading of the morning (a transmission to another station) is withdrawn. In the live
+  file the large transfers carry consecutive sequence numbers of the access point's
+  space (868 distinct in the first bin, 867 to 1,253 in the second), traffic identifier
+  0 and security 4 (`RX_DESC_ENC_AES`): ordinary encrypted QoS data frames. A passive
+  listener on wlan0 (09:27:20 to 09:32:21) saw the burst of 09:29 as 1,505 frames of
+  1,514 bytes, 2,225 KB in all, all of one form: ethertype IPv4 with source 0.0.0.0,
+  destination 0.0.0.0 and protocol 0, which is no valid IP packet. The kernel's counter
+  of IP header errors (86,330 at 09:37, in 66 hours) fits about 1,300 such frames an
+  hour. Whether a device sends such content or the stick's receive path makes it: not
+  known. The PHY status is absent on 92 % of the transfers; outside the bursts nearly
+  every transfer carries one (the live file: 1,191 of its 1,205 transfers without a PHY
+  status lie in its two burst bins). A second listener with header details ran from
+  10:33:25 to 10:36:26 and missed the burst, which the logger places at about 10:29:45
+  (56.6 received packets a second in the row of 10:30:03): it saw 41 frames in three
+  minutes. What would decide the question: a second receiver, or the frames' first bytes
+  on one.
+- **The station left its access point three times on Dec 30, by its own decision
+  (observed; cause not known; not reviewed).** At 09:02:42 the supplicant started an
+  authentication ("SME: Trying to authenticate"; the kernel: "disconnect from AP … for
+  new auth to …") and was reassociated within a second (association identifier 25): the
+  scan logger shows it on another BSS of the home network on channel 6 (70 %) with the
+  station's signal at −58 dBm at 09:02:46. At 09:03:15 it asked again; the first
+  authentication frame was not answered for two seconds, the second was: back on the
+  access point at 09:03:17 (identifier 20). The logger's rows of 09:03:03 and 09:03:33
+  have no association; the station's counters restarted (the dropped-packet counter from
+  26,142 to 8); the beacon-loss counter ran on (188 to 191); 0x001D went from 0x21 to
+  0x31 at 09:03:18, as at earlier reassociations. A third such request is in the journal
+  at 10:46:09, in the seconds of this run's read of the whole journal on the Pi (a
+  session of 30 s); which BSS it went to was not read. The journal since Dec 18 holds no
+  other line of this kind. Each of the first two came in the second a scan ended (the
+  watcher's RCR lines: 09:02:36 to 09:02:42 and 09:03:04 to 09:03:15). No
+  "CTRL-EVENT-DISCONNECTED" on Dec 30 up to 10:47. In the capture file that holds them
+  (08:45 to 10:00) `tools/readbacks.py` found 0 wrong reads by its three rules in 711
+  config() calls; 0x0884 and 0x0E08 kept their session's values in every watcher line
+  from 09:00 to 09:05; the signal read −40 dBm before and after. The driver session went
+  on (no reload, no reboot). Why the supplicant changed access points: not known.
+  *[Dec 30: the first listener's "bcast" column prints the hardware type, not the packet
+  type: it says nothing about broadcast.]*
+
+- **What this means.** Nothing for the hypothesis: no wrong read by the tool's rules and
+  no wedge on the control build in the 24.0 captured hours, nor in the file that holds
+  the reassociations. For the method: a window drawn after the data were listed has to be
+  tested on data that came later; a count over the whole record was one cheap way to
+  find that the minutes :27 to :38 were not general.
 
 ## Earlier reports
 

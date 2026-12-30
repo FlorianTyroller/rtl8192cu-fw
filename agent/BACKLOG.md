@@ -163,6 +163,24 @@ without the agent's load, all while the stick was associated.
       Dec 27 13:57:10 (n=2); this one lies in the minutes of the previous run's fetch (the Pi
       under load), that one does not. The tool's three rules do not cover 0x0E08: the six-register
       count shows it.
+    - **Dec 30, daily run: session 6 counted on; the turns of the signal over the whole record**
+      (`~/wedge-captures/20261230-0830-daily/`, one review). Dec 29 08:32:31 to Dec 30 08:32:27,
+      channel 6, 19 files without a gap inside a file: 0 wrong reads by the three rules in 4,885
+      config() calls (the carried total; the per-file lines sum to 4,471); 3,579 four-byte reads
+      of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the beacon-loss
+      counter rose by 57 (128 to 185); no disconnect in 6,900 journal lines; no episode by rule L.
+      Of 204,314 four-byte reads of six registers none returned another value than the session's;
+      5 have no completion line. Not judged: 4,268 transfers by `suspects.py` (4,267 longer than
+      2 ms); 1,325 "overlapping control transfers" (764 outside config()): not looked into.
+      **Count session 6 on from Dec 30 08:32:27, channel 6 (era E14).** After the window, the
+      same day: **the station left its access point three times by its own decision**
+      (09:02:42 to another BSS of the home network on channel 6, 09:03:15 back, 10:46:09
+      during a read of the whole journal by the run; the journal since Dec 18 holds no other
+      line of the kind). The capture file of 08:45 to 10:00, which holds the first two: 0
+      wrong reads by the three rules in 711 config() calls; 0x0884 and 0x0E08 at their
+      session's values; the signal -40 dBm before and after; no "CTRL-EVENT-DISCONNECTED".
+      What made the supplicant change access points: not known (wedge.md "Dec 30"; not
+      reviewed). The logger's per-station counters restart at each reassociation.
     - Open since the reviews: what would decide a differing read without a capture hole. A
       capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
       or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
@@ -202,6 +220,14 @@ without the agent's load, all while the stick was associated.
     came in 22 of 23 full hours (no bin of 300 KB or more at 23:28 of Dec 28), 357 to 2,594 KB in
     bins of ten seconds between :28:26 and :29:32. The minutes :27 and :37 are those at which the
     signal turns too (item 19, note of Dec 29).]*
+    *[Dec 30: session 6, the next 24 hours: 54 changes of 0x001D, 29 at :27 to :29 (6, 19 and 4)
+    and 5 at :22; 0 of 133 scans followed by a change within 10 s. The burst came in 23 of 23
+    hours, :28:14 to :29:26 (its start lies about 5 s later every hour). Against the burst's bins
+    instead of the clock: 6 of the 54 changes lie inside a burst bin (0 to 10 s after its start,
+    0.004 of the seconds of the window) and 17 within -20 to +20 s of one (0.013 of the seconds),
+    5 of them before it; the changes come in pairs seconds apart (about 30 episodes), one inside a
+    scan (07:08:10). The review: "lie near", not "go with"; the baseline has to be conditional on
+    the minute. What the burst's frames are: item 19, note of Dec 30, (d).]*
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -308,6 +334,56 @@ without the agent's load, all while the stick was associated.
     Weak until :20 after each of three drops "a restart clears it". The first draft's arithmetic
     (0.06 cubed from a moment spread evenly over the hour) was wrong: the review. Scripts:
     `transitions.py`, `scantrans.py`, `turnrate.py` (the last one has the counts).]*
+    *[Dec 30, daily run (`~/wedge-captures/20261230-0830-daily/`, one review). (a) A third pair of
+    files on channel 6: in a strong file (Dec 30 05:30 to 06:45; the logger at -40) the access
+    point's beacons carried byte 5 in the 0x5d, 0x59 and 0x5c forms in 24,559 of 28,145; in a
+    weak one (Dec 29 15:45 to 17:00; -50) in the 0x65, 0x67 and 0x69 forms in 26,815 of 28,622;
+    the unicast frames that are not CCK read medians of -28 and -27 dBm. Limits: time of day,
+    scan windows (17 against 2), broadcast frames at -70 dBm or below (353 against 2,248); the
+    strong file holds the last eight minutes of the weak block before it. The other BSSes, 60
+    weak lines against 76 lines of the class between (the review's reading): the connected BSS
+    moves from about 70 to 80 while the other BSSes on channel 6 stay at 66 to 69; its
+    percentage follows the driver's signal (within +-2 of dBm + 120 in 55 of the 60), so it is
+    no independent reading. (b) **The turns over the whole record** (wedge.md "Dec 30"; ERRATA
+    33; `healthmerge.py`, `turns-eras.py`): the logger's rows of every capture directory joined
+    (Nov 12 to Dec 30; 132,269 rows with a signal): 74 blocks, 72 turns (the reassociation after
+    the outage of Dec 23 left out); the first weak block began Nov 25 23:57:04. Turns to strong:
+    35, 14 at :27 to :38; before Dec 24, 6 of 23 there (26 %; chance 20 %; tail 0.31), from
+    Dec 24, 8 of 12 (tail 0.0006). Turns to weak: 37, 10 there. In the last 24 hours three of
+    four turns to strong were outside. Ten of the 72 turns lie between 01:14 and 01:54 on eight
+    days (the review: cannot tell; the hour was picked after the data were listed, tail 0.019;
+    two of the ten are the second of a short pair). (c) **Two schedules of the router's log
+    against the turns**: no turn within three minutes of a slot of the two 8-hourly clients (2 of
+    73 in a window of 180 s after or 120 s before a slot, against 2.1 % of the rows); every
+    event of the log within ten minutes of the 26 turns inside its span: 33 against 24.4
+    expected (`turnsessions.py`, `turndevices.py`). The slots after Dec 11 are extrapolated: a
+    fresh export of the router's log would anchor them. (d) **The hourly receive burst in part
+    decoded** (observed; what sends it: not known; `burstforms.py`, `pi-burst-sniff.py`,
+    `sniffsum.py`): in its bins the stick completes about 1,300 transfers an hour of 1,606
+    bytes (a packet of 1,550), QoS data, unicast by the descriptor's bits, with no PHY status on
+    92 % of them; those with one read -27 or -28 dBm (HT). Bit 0 of RCR (`RCR_ACCEPT_AP`,
+    rtl8xxxu_regs.h:749) is clear in all 388 reads of the watcher and is set by the driver only
+    with `FIF_OTHER_BSS` (rtl8xxxu_core.c:6978-6981): the frames are addressed to the Pi (the
+    agent's reading of the morning, a transmission to another station, is withdrawn). A passive
+    listener on the Pi's own interface (09:27 to 09:32) saw the burst of 09:29: 1,505 frames of
+    1,514 bytes, 2,225 KB, all of one form, ethertype IPv4 with source, destination and
+    protocol all zero: no valid IP packet. (The listener's "bcast" column prints the hardware
+    type: it says nothing.) The frames carry consecutive sequence numbers of the access
+    point's space, traffic identifier 0 and security 4 (AES): ordinary encrypted QoS data. A
+    second listener with header details (10:33:25 to 10:36:26) missed the burst, which the
+    logger places at about 10:29:45. The kernel's counter of IP header
+    errors (86,330 in 66 hours) fits about 1,300 an hour. Whether a device sends such frames or
+    the stick's receive path makes them: not known; a second receiver would decide. (e) **A test
+    fixed beforehand** (the review's lead of Dec 30, found after the fact; `turnband.py`): since
+    Dec 24, 10 of the 25 turns lie 50 to 72 minutes after a session slot of the router's
+    8-hourly client B (0.40; the band is 4.6 % of the cycle), 6 to strong and 4 to weak; before
+    Dec 24, 3 of 47. **Prediction for Dec 31 00:00 to Jan 7 00:00: at least 4 turns lie in the
+    band, among at least 10 turns** (chance: 0.46 of 10; the slots by the fitted line of
+    `turnsessions.py`, extrapolated from the last anchor of Dec 11). Fewer than 4 in the band
+    among at least 10 turns: the rhythm is not kept. Fewer than 10 turns in the week: too few,
+    carried on. Every daily run until Jan 7: `healthmerge.py`, then `turnsessions.py` and
+    `turnband.py`, and the count of turns and of those in the band since Dec 31 00:00. The next
+    listener with header details (`pi-burst-sniff2.py`) around any burst: what the frames hold.]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds

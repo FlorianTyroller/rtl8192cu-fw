@@ -358,3 +358,23 @@ for transparency; each entry cites the final correct state.
     wedge.md (AP-P, AP-R1, BSS-1 to BSS-5) on Dec 29; the scan logger
     writes salted labels since then, with the salt kept on the Pi. The
     git history keeps the labels: it was not rewritten.
+
+33. **Dec 29, corrected Dec 30. "The turns of the signal lie at clock minutes
+    that recur."** The note of Dec 29 counted the turns of Dec 24 to 29 (ten
+    of 17 at :27 to :38; seven of eight from weak to strong) after those
+    minutes had been noticed in the same data, and WAITING.md and BACKLOG 19
+    read them as a property of the signal: the text put to the user said
+    "most of the turns happen at the same clock minutes", and the time
+    window for the restart of the router was justified with "almost only
+    around :27 and :37". The same count over the whole logger record (Nov 12
+    to Dec 30; 72 turns) shows the concentration in that period only: before
+    Dec 24, 6 of the 23 turns from weak to strong lie at :27 to :38 (26 %,
+    where chance puts 20 %); from Dec 24, 8 of 12; and three of the four
+    turns to strong of Dec 29 and 30 lie outside. Marked and reworded on
+    Dec 30 in the Dec 29 section, STATE, BACKLOG and WAITING. The nightly
+    turns (10 of 72 between 01:14 and 01:54, on 8 days) were noticed after
+    the data were listed as well: no test. The review of Dec 30 found a
+    rhythm that fits the turns since Dec 24 (10 of 25 lie 50 to 72 minutes
+    after a session slot of the router's 8-hourly client B; 3 of 47 before):
+    also found after the fact. A test with the band and the criterion fixed
+    beforehand covers Dec 31 to Jan 6 (BACKLOG 19 e).
