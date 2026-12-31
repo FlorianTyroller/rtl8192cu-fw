@@ -1,8 +1,8 @@
 # Experiment backlog (top = next)
 
-**Dec 29, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison (session 6 runs from Dec 27 15:35 on channel 6), item 18 for the
-stops of the Pi (a fourth on Dec 27), item 19 for the weak signal of the CCK frames (a hypothesis
+**Dec 31, 2026.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison (session 7 runs from the boot of Dec 30 23:10:30 on channel 6), item 18 for the
+stops of the Pi (a fifth on Dec 30), item 19 for the weak signal of the CCK frames (a hypothesis
 only; since Dec 29: the turns of the signal lie at clock minutes that recur) and item 20 for the changes of 0x001D at :28 to :29
 of weak hours and the hourly receive burst. The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
@@ -176,11 +176,26 @@ without the agent's load, all while the stick was associated.
       same day: **the station left its access point three times by its own decision**
       (09:02:42 to another BSS of the home network on channel 6, 09:03:15 back, 10:46:09
       during a read of the whole journal by the run; the journal since Dec 18 holds no other
-      line of the kind). The capture file of 08:45 to 10:00, which holds the first two: 0
+      line of the kind). *[Dec 31: twice, not three times (ERRATA 34): the line of 10:46:09
+      is the sudo entry of that run's own journal search. The capture file holds both.]* The
+      capture file of 08:45 to 10:00, which holds the first two: 0
       wrong reads by the three rules in 711 config() calls; 0x0884 and 0x0E08 at their
       session's values; the signal -40 dBm before and after; no "CTRL-EVENT-DISCONNECTED".
       What made the supplicant change access points: not known (wedge.md "Dec 30"; not
       reviewed). The logger's per-station counters restart at each reassociation.
+    - **Dec 31, daily run: the Pi stopped a fifth time; session 6's last hours and session 7
+      counted** (`~/wedge-captures/20261231-0830-daily/`, one review). The Pi stopped on Dec 30
+      at about 23:06 (item 18), so session 6 (channel 6) ended after 3 days 7 h 30 min. Its last
+      part, Dec 30 08:32:27 to the stop: 10 files without a gap inside a file, 0 wrong reads by
+      the three rules in 6,591 config() calls; 4,934 four-byte reads of 0x0800 in associated
+      bins; 0x0900 = 0 in all reads and five dumps; of 146,287 four-byte reads of six registers
+      one differed (a read of 0x0E08 at about 20:25:28, the third of its form: the register held
+      its value); the beacon-loss counter rose by 46; no episode by rule L. Session 7 runs from
+      the boot (kernel start Dec 30 23:10:30; associated 106 s later), channel 6: its first
+      9.4 hours, 8 files without a gap: 0 wrong reads by the three rules in 1,526 config() calls;
+      1,134 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and three
+      dumps; 77,957 four-byte reads of six registers, 0 differing. **Count session 7 on from
+      Dec 31 08:35:34, channel 6 (era E15 of `eras9.py` of that directory).**
     - Open since the reviews: what would decide a differing read without a capture hole. A
       capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
       or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
@@ -228,6 +243,9 @@ without the agent's load, all while the stick was associated.
     5 of them before it; the changes come in pairs seconds apart (about 30 episodes), one inside a
     scan (07:08:10). The review: "lie near", not "go with"; the baseline has to be conditional on
     the minute. What the burst's frames are: item 19, note of Dec 30, (d).]*
+    *[Dec 31: no burst since the boot of Dec 30 23:10 (item 19, note of Dec 31). In session 7
+    (23:23 to 08:36) 27 changes of 0x001D: :27 7, :29 3, :28 1, :26 1, the others spread over
+    the hour; 38 scans. So the changes at :27 to :29 do not need the burst's frames.]*
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -384,6 +402,24 @@ without the agent's load, all while the stick was associated.
     carried on. Every daily run until Jan 7: `healthmerge.py`, then `turnsessions.py` and
     `turnband.py`, and the count of turns and of those in the band since Dec 31 00:00. The next
     listener with header details (`pi-burst-sniff2.py`) around any burst: what the frames hold.]*
+    *[Dec 31, daily run (`~/wedge-captures/20261231-0830-daily/`, one review). (f) **The hourly
+    receive burst has not reached the Pi since the boot of Dec 30 23:10**: no bin of 300 KB in
+    the ten minutes of :29 from 23:29 to 08:29 of Dec 31, and the kernel's counter of IP header
+    errors 0 at 08:56 (106,034 packets received) against 86,330 at 09:37 the day before. On
+    Dec 30 it came in 13 of 14 hours from 09:00 to 23:00 (none at 20:29; the last at 22:28:43:
+    about 1,030 transfers of 1,606 bytes, 1,460 KB, in two seconds). The stick sent six frames
+    of 102 to 172 bytes in the 30 s before it and none in the second before; the same kinds go
+    out now. Whether something is still sent that no longer reaches the Pi: cannot tell from
+    the Pi; a second receiver on channel 6 at :29 would tell. So no listener ran. (g) 0x001D
+    still changes at :27 to :29 without the burst (11 of the 27 changes of session 7; the
+    first count said 11 for :26 to :29, which was 12: ERRATA 34). (h) The signal: weak from
+    Dec 30 21:41:34 to the stop and from the first rows of the new boot on (to 08:35:09); no
+    turn on Dec 31: the test's count for Dec 31 is 0 turns, 0 in the band; since Dec 24, 10 of
+    29. The nightly turns of Dec 26, 28 and 29 were to weak and that of Dec 30 to strong: no
+    turn came on Dec 31 at all. (i) Four series of failed gateway pings on Dec 30 (13:31,
+    18:14, 18:40 to 18:45, 21:15 to 21:17) with the stick associated and the Ethernet link up:
+    the router's answering or the WiFi path: cannot tell from the Pi. A fresh export of the
+    router's log (asked since Dec 16) would show whether it restarted then.]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
@@ -434,6 +470,18 @@ without the agent's load, all while the stick was associated.
     reboots (eight readings). Asked of the user: what happened at 15:30 (WAITING.md). The
     reviewer's remark that older Pi trees call bit 0x1000 "had power-on reset" is from memory: look
     it up in a source first (Setup requests).]*
+    *[Dec 31: a fifth stop, on Dec 30 between 23:06:04 and about 23:07:35 (kernel start of the
+    next boot 23:10:30; `~/wedge-captures/20261231-0830-daily/`, one review). As before:
+    journald's "uncleanly shut down", no kernel message, the link and the registers healthy to
+    the last record, the `wifi-watchdog` script took no part, the home network on channel 6
+    before and after. The word at offset 0x20 read 0x00001000 again (the reset log holds it for
+    the two boots of Dec 27 and Dec 30; the reading after the stop of Dec 23 was the run's).
+    New in that day's journal: nine failed checks of the watchdog (13:31 to 21:17, four series,
+    the Ethernet link up), after 13 on Dec 23, one on Dec 24 and none from Dec 25 to 29. The
+    stops of Dec 23 and Dec 30 lie on two of the three days with failed checks, that of Dec 27
+    on a day without (one observation each). Asked of the user: what happened at 23:06
+    (WAITING.md). Whether the hardware watchdog reset the Pi cannot be told without its
+    driver's source.]*
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and

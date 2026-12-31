@@ -3595,7 +3595,9 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - **The station left its access point three times by its own decision** (after the count;
   not reviewed): 09:02:42 to another BSS of the home network (scan logger 09:02:46), 09:03:15
   back, 10:46:09 during the run's read of the whole journal. The capture file of 08:45 to
-  10:00: 0 wrong reads in 711 config() calls. Cause not known.
+  10:00: 0 wrong reads in 711 config() calls. Cause not known. *[Corrected Dec 31: twice. The
+  line of 10:46:09 is the sudo entry of this run's own journal search (its command text holds
+  the pattern); ERRATA 34.]*
 - A third pair of files on channel 6: beacons' byte 5 in the 0x59, 0x5c, 0x5d forms in 24,559
   of 28,145 (strong file) and in the 0x65, 0x67, 0x69 forms in 26,815 of 28,622 (weak file).
 - Review 1 (09:02 to 09:07): C1 holds (the reviewer's recount of the per-file config() calls
@@ -3629,3 +3631,76 @@ The run continues after this entry (experiments after 16:00, see part 2).
   commands; six Edit calls did not match.
 - About 250 tool calls (at the cap). GLM quota: 5h window 39 % at 10:24. One review. One push
   to the user.
+
+## 2026-12-31, daily run (08:30 to about 09:45; the Pi stopped a fifth time; session 6's last hours and session 7 counted: 0 wrong reads by the tool's rules; the hourly burst has not reached the Pi since the boot; the station changed access points twice on Dec 30, not three times: a retraction; one review)
+
+- Start 08:30: STATE, BACKLOG, the journal, WAITING, the inbox and the audits read (none newer
+  than Dec 27). Inbox empty; photodrop and the Claude-web folder nothing new. The Pi at 08:31:
+  up 9:21 with **kernel start Dec 30 23:10:30: it had stopped again** (the hourly check logged
+  "Pi unreachable over Ethernet" at 23:07:11 and normal at 00:08). rtl8xxxu (the control build)
+  bound, the modprobe file in place, nine units active, no failed unit. Channel 6, 5.7 to 6.3
+  beacons/s at -50 dBm, beacon losses 28; the registers at a load's values; 0x001D = 0x31, byte
+  0x1E = 0xCE.
+- Evidence (08:35 to 08:36; `scripts/fetch-stop.sh`, after the model of Dec 28): the ring (32
+  files and the live one), the logs with `health.log.1`, the journals and kernel logs of both
+  boots, the watchdog's and the rotator's lines.
+- The stop: without a clean shutdown (journald's line); the last journal line 23:06:04, the
+  last capture line 23:05:45.7, the last logger row 23:05:34 (6.4 beacons/s at -48 dBm); the
+  registers at their session's values to the end; no kernel message (the kernel log since 08:20
+  ends at 09:03:17, no change of the Ethernet link); the `wifi-watchdog` script took no part;
+  the word at offset 0x20 = 0x00001000 again (the reset log holds it for two boots); the home
+  network on channel 6 before and after; the clock of the new boot 9 min 1 s behind until its
+  time sync. `stopevidence.py` puts it in one listing. Cause not known.
+- Session 6 (Dec 30 08:32:27 to the stop; 10 files, no gap of 2 s or more inside a file): 0
+  wrong reads by the three rules in 6,591 config() calls; 4,934 four-byte reads of 0x0800 in
+  associated bins; 146,287 four-byte reads of six registers, one differing (a read of 0x0E08 at
+  about 20:25:28: the bytes of 0x086C in its callback line, a lost callback line before and an
+  18.6 ms hole after it; the register held its value; the third of this form); 0x0900 = 0 in all
+  reads and five dumps; the beacon-loss counter 185 to 231; no disconnect; no episode by rule L
+  (E14: 9,536 healthy samples). The session ran 3 d 7 h 30 min.
+- Session 7 (from the boot; 8 files from 23:12:22 to 08:35:34, no gap): 0 wrong reads by the
+  three rules in 1,526 config() calls; 1,134 four-byte reads of 0x0800 in associated bins;
+  77,957 four-byte reads of six registers, 0 differing; 0x0900 = 0 in all reads and three
+  dumps; the beacon-loss counter 2 to 28; no disconnect and no kernel line from 23:23:38.
+- **The hourly receive burst has not reached the Pi since the boot.** Dec 30, 09:00 to 23:00:
+  13 of 14 hours (none at 20:29; the last at 22:28:43 and 22:28:47: about 1,030 transfers of
+  1,606 bytes, 1,460 KB). Since: no bin in the ten minutes of :29 from 23:29 to 08:29; the
+  kernel's counter of IP header errors 0 (InReceives 106,034 at 08:56) against 86,330 at 09:37
+  on Dec 30. The stick sent six frames of 102 to 172 bytes in the 30 s before the last burst
+  and none in the second before it; nine frames in the same 50 s of Dec 31. So no listener ran.
+- 0x001D: 27 changes in session 7, 11 at :27 to :29, without any burst.
+- The watchdog's log: nine failed checks in four series on Dec 30 (13:31, 18:14 to 18:17,
+  18:40 to 18:45, 21:15 to 21:17; the Ethernet link up). Since Dec 20 the journal holds 13 on
+  Dec 23, one on Dec 24 and none from Dec 25 to 29.
+- The signal: strong 13:37:03 to 21:41:04 of Dec 30; weak from 21:41:34 through the stop to
+  08:35:09; no turn on Dec 31. The test fixed on Dec 30: Dec 31, 0 turns, 0 in the band; since
+  Dec 24, 10 of 29.
+- **A retraction (ERRATA 34):** the "third" change of access point of Dec 30 (10:46:09) is the
+  sudo entry of the run's own journal search; the kernel log ends at 09:03:17 with two. The
+  station changed access points twice. Marked in wedge.md "Dec 30", STATE, BACKLOG and the
+  entry of Dec 30; the lesson about the heavy journal read is void.
+- Review 1 (09:00 to 09:05): C1 holds (one support wrong: the reset word for two boots, not
+  three). C2 holds for the wifi-watchdog (the hardware watchdog is not ruled out without its
+  driver's source; the watcher writes changes only). C3 holds by the tool's rules (its summary
+  lines contradict each other about the flagged read; rule A was left out of the brief). C4 holds
+  within its windows (the first 13 minutes of the session are in no count). C5 holds (a decision
+  of the station cannot be told from a request of the access point). C6: the absence holds
+  (n = 10 hours); my two helpers disagreed on the burst's volume: `txbins.py` counted the
+  receive endpoint's submits and each sent frame twice. Corrected, the outputs regenerated. C7
+  does not hold as written: 7 + 3 + 1 + 1 is 12 (I had widened the band after the data were
+  listed). C8 does not hold: the nightly turns of Dec 26, 28 and 29 were to weak; the block
+  spans the stop. C9 cannot tell (the cause); the watchdog's whole history since Dec 20 was
+  fetched across boots and the script's ping lines saved. C10 holds.
+- Changes on the Pi: none that stay (no file written; a few lines of the smartlights program
+  were read). No register write, no reload, no reboot, no scan asked for.
+- End-of-run checks at 09:14 (linkcheck, state): the Pi up 10:03, kernel start Dec 30 23:10:30;
+  control build bound; associated on channel 6, 5.6 to 6.4 beacons/s at -50 dBm; pings 4 of 4
+  through wlan0; smartlights HTTP 200; the registers at a load's values; RF 0x18 = 0x07406; ten
+  units active, no failed unit. The kernel's counter of IP header errors still 0 at 08:56,
+  09:14 and 09:29:48 (112,979 packets received).
+- Slips: see the capture's README, section 8 (the helper that counted submits as received bytes;
+  a list not re-added; three nightly turns given the wrong direction; the sudo line taken for a
+  disconnect before the text was written; `rxburst6.py` run on a new boot with the old kernel
+  start; five refused commands).
+- About 150 tool calls. GLM quota: 5h window 33 % at 09:30. One review. One push to the
+  user (the fifth stop and the question about the evening of Dec 30).

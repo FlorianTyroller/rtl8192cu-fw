@@ -117,7 +117,12 @@ of the 6.18.50 sources. We have yet to build or test it on this Pi.
   unknown, and the home network was on channel 6 from the next boot on; on
   [Dec 29](analysis/wedge.md#dec-29-daily-run-session-6-counted-on-the-weekly-audit-of-dec-27-applied-the-turns-of-the-signal-lie-at-clock-minutes-that-recur)
   the next 24 hours of that session (same result) and the corrections of the
-  weekly audit.
+  weekly audit. On [Dec 31](analysis/wedge.md#dec-31-daily-run-the-pi-stopped-a-fifth-time-session-6s-last-hours-and-session-7-counted-the-hourly-burst-has-not-reached-the-pi-since-the-boot-a-retraction)
+  the rest of that session and the first 9 hours of the session that followed
+  were counted (same result). The Pi had stopped a fifth time, on Dec 30 at
+  about 23:06, without a clean shutdown, cause unknown. Since that boot an
+  hourly burst of frames that the stick had received for weeks has not reached
+  it (observed at the Pi; what sends it is not known).
   See the [Dec 23 recount](analysis/wedge.md#dec-23-recount) for four-byte
   request counts and the limits of this comparison.
 

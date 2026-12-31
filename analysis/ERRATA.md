@@ -378,3 +378,24 @@ for transparency; each entry cites the final correct state.
     after a session slot of the router's 8-hourly client B; 3 of 47 before):
     also found after the fact. A test with the band and the criterion fixed
     beforehand covers Dec 31 to Jan 6 (BACKLOG 19 e).
+
+34. **Dec 30, corrected Dec 31. "The station left its access point three
+    times on Dec 30."** The third event, "at 10:46:09, in the seconds of
+    this run's read of the whole journal", was not an event of the station.
+    The journal line is the sudo entry of that run's own search, whose
+    command text holds the pattern "for new auth to"; the same line was the
+    one match of "CTRL-EVENT-DISCONNECTED" in the journal count of that day.
+    The kernel log of the boot since 08:20 ends at 09:03:17 with two such
+    requests. wedge.md "Dec 30", STATE, BACKLOG 14 and the journal of Dec 30
+    said "three times"; STATE's lesson that a heavy read of the journal
+    coincided with a reassociation is void. Marked on Dec 31 in the Dec 30
+    section, STATE and BACKLOG. The rule now in STATE, "Next run" 3: count
+    events of the journal from lines of the kernel or the supplicant, in an
+    extract made on homesever without `sudo` lines. The review of Dec 31
+    also found that "by its own decision" cannot be told from a request of
+    the access point (a transition request), which nothing logs here.
+    Two figures of the first draft of the Dec 31 section were corrected
+    before it was written: 11 changes of 0x001D at :26 to :29 were 12 (the
+    band had been widened after the data were listed; published for :27 to
+    :29), and the nightly turns of Dec 26, 28 and 29 were turns to weak, not
+    to strong.

@@ -1,7 +1,21 @@
 # Waiting for the user
 
-Four things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27 and Dec 28. None needs
-an answer for the Pi to work, and all are cheap.
+Five things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27, Dec 28 and Dec 31. None
+needs an answer for the Pi to work, and all are cheap.
+
+- **What happened at about 23:06 on Dec 30 (Wednesday), and did anything on the home WiFi get
+  switched off, unplugged or restarted that evening?** (asked Dec 31, with the day's push.) The
+  Pi stopped writing at 23:06 and its kernel started again at 23:10:30, the fifth time without a
+  clean shutdown. Two things changed around it: the router's answer to the Pi's pings failed nine
+  times that afternoon and evening (13:31 to 21:17; the cable link to the router stayed up),
+  after days without one; and the hourly burst of frames that the stick had received for weeks
+  (about 1,400 KB in two seconds, every hour at about :29) has not reached it since: the last one
+  at 22:28, the one of 20:29 already missing. "I unplugged or restarted something" (what, and
+  when) would explain the stop and perhaps the end of the burst; "power blip or fuse" the same
+  for both; "nothing" leaves the stop unexplained. If you know which of your devices does
+  something hourly at about half past the hour (a scheduled job, a sync, a speed test), a line
+  would say where to look for the burst. What I will do with a line in the inbox: start an inbox
+  run and put the answer next to the observations in wedge.md ("Dec 31").
 
 - **What happened at about 15:30 on Dec 27 (Sunday)?** (asked Dec 28, with the day's push.) The Pi
   stopped writing at 15:30:46 and started again at 15:33:20 without a clean shutdown, and the home
