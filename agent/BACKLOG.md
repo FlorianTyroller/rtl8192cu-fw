@@ -1,10 +1,12 @@
 # Experiment backlog (top = next)
 
-**Dec 31, 2026.** Start with [STATE](STATE.md), item 14 for the
-interrupted comparison (session 7 runs from the boot of Dec 30 23:10:30 on channel 6), item 18 for the
+**Jan 1, 2027.** Start with [STATE](STATE.md), item 14 for the
+interrupted comparison (session 7 runs from the boot of Dec 30 23:10:30 on channel 6; no stop of
+the Pi since Dec 30 23:06), item 18 for the
 stops of the Pi (a fifth on Dec 30), item 19 for the weak signal of the CCK frames (a hypothesis
-only; since Dec 29: the turns of the signal lie at clock minutes that recur) and item 20 for the changes of 0x001D at :28 to :29
-of weak hours and the hourly receive burst. The [linux-wireless report](../analysis/upstream.md)
+only; since Dec 29: the turns of the signal lie at clock minutes that recur; the test fixed on
+Dec 30 runs to Jan 7) and item 20 for the changes of 0x001D at :28 to :29
+of weak hours and the hourly receive burst (back since Dec 31, but not in every hour). The [linux-wireless report](../analysis/upstream.md)
 has been sent. Item 2(vi) tracks the open backport and validation work.
 The dated notes below describe what was known at each review. Use the
 [recount](../analysis/wedge.md#dec-23-recount) for current counts.
@@ -166,7 +168,8 @@ without the agent's load, all while the stick was associated.
     - **Dec 30, daily run: session 6 counted on; the turns of the signal over the whole record**
       (`~/wedge-captures/20261230-0830-daily/`, one review). Dec 29 08:32:31 to Dec 30 08:32:27,
       channel 6, 19 files without a gap inside a file: 0 wrong reads by the three rules in 4,885
-      config() calls (the carried total; the per-file lines sum to 4,471); 3,579 four-byte reads
+      config() calls (the carried total *[Jan 1: "the per-file lines sum to 4,471" was wrong: those
+      lines are calls per hour in a file; ERRATA 35]*); 3,579 four-byte reads
       of 0x0800 in associated bins; 0x0900 = 0 in all reads and eight dumps; the beacon-loss
       counter rose by 57 (128 to 185); no disconnect in 6,900 journal lines; no episode by rule L.
       Of 204,314 four-byte reads of six registers none returned another value than the session's;
@@ -196,6 +199,16 @@ without the agent's load, all while the stick was associated.
       1,134 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and three
       dumps; 77,957 four-byte reads of six registers, 0 differing. **Count session 7 on from
       Dec 31 08:35:34, channel 6 (era E15 of `eras9.py` of that directory).**
+    - **Jan 1, daily run (begun 19:31: homesever was off from the morning): session 7 counted on
+      over 35 hours** (`~/wedge-captures/20270101-1931-daily/`, one review: the counts hold). The
+      Pi did not stop again. Dec 31 08:35:34 to Jan 1 19:34:24, channel 6, 29 files without a gap
+      inside a file: 0 wrong reads by the three rules in 12,446 config() calls (the carried
+      total: the tool's per-file lines "per hour" are calls per hour, ERRATA 35); 9,283 four-byte
+      reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and 12 dumps; of 330,496
+      four-byte reads of six registers none differed; the beacon-loss counter rose by 95 (28 to
+      123); no disconnect in 8,198 journal lines and no kernel line; no episode by rule L (E15:
+      5,321 healthy samples). Not judged: 6,015 transfers by `suspects.py`. **Count session 7 on
+      from Jan 1 19:34:24, channel 6 (era E15).**
     - Open since the reviews: what would decide a differing read without a capture hole. A
       capture that drops no lines (usbmon's binary interface with a larger buffer; BACKLOG 12),
       or the dump tool logging every value it receives with a timestamp, or 0x08A0 read in all
@@ -246,6 +259,24 @@ without the agent's load, all while the stick was associated.
     *[Dec 31: no burst since the boot of Dec 30 23:10 (item 19, note of Dec 31). In session 7
     (23:23 to 08:36) 27 changes of 0x001D: :27 7, :29 3, :28 1, :26 1, the others spread over
     the hour; 38 scans. So the changes at :27 to :29 do not need the burst's frames.]*
+    *[Jan 1, daily run: with the burst back in some hours, the changes by hour and by the
+    signal's class (`regburst2.py` of 20270101-1931-daily; the rules written before the tables).
+    41 changes in 35 hours: :28 9, :27 5, :29 4, :26 3, the others spread over the hour. Of 34
+    full hours: 8 weak hours without the burst, 8 changes at :27 to :29 (in six of the hours);
+    5 weak hours with it, 9; 7 mixed hours with it, 1; 8 mixed hours without, none; 6 strong
+    hours (5 with the burst, one stretch of five), no change at all. So the changes at :27 to
+    :29 come without the burst. In hours with a burst the ten such changes all lie 50 s before
+    to 29 s after the start of its bin, five of them 0 to 18 s after it. The review set aside
+    the baseline against the whole window (both lie at :27 to :29); its controls: with the burst
+    times moved by whole hours, fewer changes lie near them than at the true times (4 against 0
+    to 2 within 10 s after a bin's start; 5 against 0 to 4 within +-20 s; 10 against 0 to 8
+    within +-60 s: the largest count of 24 in each), and within the shared minutes 5 of 10 lie
+    within +-20 s of the bin's start against 2.3 expected. So the changes do not need the
+    burst's frames, and a burst comes at their minute: whether one hourly event lies behind both
+    is a hypothesis. Fixed for new data: in hours with a burst, more than 2.3 of 10 changes at
+    :27 to :29 lie within +-20 s of the bin's start. The capture's clock against the watcher's:
+    15 changes seen in both logs lie within a second. 344 scans, none followed by a change
+    within 10 s.]*
 
 19. **Windows of a weaker signal** (Dec 25, daily run; wedge.md "Dec 25,
     daily run"; `~/wedge-captures/20261225-0830-daily/`, one review). The
@@ -420,6 +451,34 @@ without the agent's load, all while the stick was associated.
     18:14, 18:40 to 18:45, 21:15 to 21:17) with the stick associated and the Ethernet link up:
     the router's answering or the WiFi path: cannot tell from the Pi. A fresh export of the
     router's log (asked since Dec 16) would show whether it restarted then.]*
+    *[Jan 1, daily run (`~/wedge-captures/20270101-1931-daily/`, one review). (j) **The test's
+    count**: Dec 31, 4 turns, 1 in the band (the turn to strong of 17:43:40, 64.97 minutes after
+    a slot of client B); Jan 1 to 19:34, 4 turns, none in the band (the turn to weak of 17:55:11
+    lies 75.55 minutes after one). Since Dec 31 00:00: 8 turns, 1 in the band; since Dec 24: 11 of
+    37 after client B, 3 of 37 after client A. (k) A fourth pair of files on channel 6 (one
+    pair; they differ in time of day): in a strong file (Jan 1 07:15 to 08:30; the logger at
+    -36) the access point's beacons carried byte 5 in the 0x57, 0x59 and 0x5c forms in 25,268 of
+    27,052, in a weak one (01:00 to 02:15; -50) in the 0x67, 0x65 and 0x69 forms in 25,555 of
+    27,257; the unicast frames that are not CCK read medians of -28 and -27 dBm. In the 12 dumps
+    of the window (six weak, six strong) no register passes the strict test; the other BSSes of
+    channel 6 read means within 1.7 points in 110 weak and 154 strong scan lines. (l) **The
+    hourly receive burst is back, but not in every hour**: none from Dec 31 08:35 to 13:27; the
+    first bin at 13:28:36 of Dec 31, then 14:28:42, 14:28:52, 15:28:28; none from 16:28 of Dec 31
+    to 04:28 of Jan 1 (13 hours); in every hour from 05:29:00 of Jan 1 to 19:29:18 (15 of 15): 18
+    of 31 hours. The kernel's counter of IP header errors read 0 at 09:29:48 of Dec 31 and 24,967
+    at 19:34:08 of Jan 1; the 24 bins hold 25,324 completed receive transfers of one form by the
+    capture (packet length 1,550 bytes, one packet each, unicast, QoS data, TID 0, security 4,
+    aggregated, HT; 1,907 with the PHY-status bit). The capture holds no byte of the frames'
+    addresses (every frame has drvinfo_sz 4); the counter rose by 357 fewer than these frames, so
+    they probably were addressed to the Pi (the reviewer's inference, not tested). No timer or
+    cron job of the Pi runs hourly. (m) **None at 20:29 of Jan 1**: the capture to 20:33 has no
+    bin of 100 KB or more after 19:29:28, the kernel's counter read 24,967 at 20:32:47, and a
+    listener on the Pi's own interface (20:23:55 to 20:31:25, 4,904 frames) saw none. A
+    selective listener was left as the transient unit `wifi-burst-listen` (read-only): its first
+    version ran 20:37:49 to 20:55 and was stopped after the review (no bound on its log, unsalted
+    hashes of addresses, `iw` calls in the loop); version 2 runs from 20:55:23 to about 07:38 of
+    Jan 2 and writes the frames before and inside a burst whenever one comes. What the frames
+    hold and whose address they carry: still open.]*
 
 18. **The stops of the Pi of Dec 23** (16:43; and 22:45 to 22:55: the boot from
     16:43 stopped between 22:45:56 and about 22:46:20, two boots of seconds
@@ -482,6 +541,11 @@ without the agent's load, all while the stick was associated.
     on a day without (one observation each). Asked of the user: what happened at 23:06
     (WAITING.md). Whether the hardware watchdog reset the Pi cannot be told without its
     driver's source.]*
+    *[Jan 1: no further stop to the evening of Jan 1 (the Pi up 1 day 20 h at 19:32). One failed
+    check of the watchdog on Jan 1 at 12:06:43, "reachable again" at 12:08:10, the Ethernet link
+    up, the stick associated: 5.7 to 6.3 beacons/s at -48 dBm in the rows of 12:06:11 to
+    12:08:11 (the radio link; the data path is not shown): the router's answering or the WiFi
+    path, as on Dec 30.]*
 
 15. **The single low samples: the logger against the Pi's periodic jobs.**
     The gaps between single samples below 8.0/s are mostly 56.0, 86.5 and

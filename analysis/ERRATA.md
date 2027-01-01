@@ -399,3 +399,18 @@ for transparency; each entry cites the final correct state.
     band had been widened after the data were listed; published for :27 to
     :29), and the nightly turns of Dec 26, 28 and 29 were turns to weak, not
     to strong.
+
+35. **Dec 30, corrected Jan 1. "4,885 config() calls (the carried total; the
+    per-file lines sum to 4,471: the difference is calls that straddle a
+    file's end)."** The per-file lines of `tools/readbacks.py` ("per hour:
+    config() calls N") are a rate: calls per hour of capture in that file
+    (`counts['windows'] / hours`, readbacks.py:673-675). Their sum is no
+    count of anything. The carried totals stand, for that day and for every
+    session (a call is counted once, with the state carried from file to
+    file). The clause stood in BACKLOG 14, STATE and the journal of Dec 30.
+    In the journal it was the answer to the review of that day, which had
+    found that the per-file counts add up to 4,885 and not 4,471: the
+    reviewer was right, and the reply that called the recount "not right"
+    was wrong. Found on Jan 1, when the same sum (10,139 against 12,446 over
+    35 hours) could not pass for calls that straddle. Marked in STATE and
+    BACKLOG; the journal is append-only and keeps the entry.

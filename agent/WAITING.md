@@ -1,6 +1,7 @@
 # Waiting for the user
 
-Five things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27, Dec 28 and Dec 31. None
+Five things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27, Dec 28, Dec 31 and Jan 1.
+None
 needs an answer for the Pi to work, and all are cheap.
 
 - **What happened at about 23:06 on Dec 30 (Wednesday), and did anything on the home WiFi get
@@ -10,7 +11,10 @@ needs an answer for the Pi to work, and all are cheap.
   times that afternoon and evening (13:31 to 21:17; the cable link to the router stayed up),
   after days without one; and the hourly burst of frames that the stick had received for weeks
   (about 1,400 KB in two seconds, every hour at about :29) has not reached it since: the last one
-  at 22:28, the one of 20:29 already missing. "I unplugged or restarted something" (what, and
+  at 22:28, the one of 20:29 already missing. *(Jan 1: that burst is back. It returned at 13:28
+  of Dec 31, was away again for 13 hours, and came in every hour of Jan 1 from 05:29 to 19:29,
+  not at 20:29. So nothing was switched off for good; the question about the device with the
+  hourly job stands.)* "I unplugged or restarted something" (what, and
   when) would explain the stop and perhaps the end of the burst; "power blip or fuse" the same
   for both; "nothing" leaves the stop unexplained. If you know which of your devices does
   something hourly at about half past the hour (a scheduled job, a sync, a speed test), a line

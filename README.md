@@ -120,9 +120,11 @@ of the 6.18.50 sources. We have yet to build or test it on this Pi.
   weekly audit. On [Dec 31](analysis/wedge.md#dec-31-daily-run-the-pi-stopped-a-fifth-time-session-6s-last-hours-and-session-7-counted-the-hourly-burst-has-not-reached-the-pi-since-the-boot-a-retraction)
   the rest of that session and the first 9 hours of the session that followed
   were counted (same result). The Pi had stopped a fifth time, on Dec 30 at
-  about 23:06, without a clean shutdown, cause unknown. Since that boot an
-  hourly burst of frames that the stick had received for weeks has not reached
-  it (observed at the Pi; what sends it is not known).
+  about 23:06, without a clean shutdown, cause unknown. On
+  [Jan 1](analysis/wedge.md#jan-1-daily-run-1931-session-7-counted-on-over-35-hours-the-hourly-receive-burst-is-back-the-changes-of-0x001d-come-in-weak-hours-with-or-without-the-burst-a-correction)
+  the next 35 hours of that session were counted (same result). An hourly burst
+  of frames that the stick receives came back that day after 14 hours without
+  it, but not in every hour; what sends it is not known (observed at the Pi).
   See the [Dec 23 recount](analysis/wedge.md#dec-23-recount) for four-byte
   request counts and the limits of this comparison.
 

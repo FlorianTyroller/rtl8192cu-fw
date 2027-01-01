@@ -3704,3 +3704,77 @@ The run continues after this entry (experiments after 16:00, see part 2).
   start; five refused commands).
 - About 150 tool calls. GLM quota: 5h window 33 % at 09:30. One review. One push to the
   user (the fifth stop and the question about the evening of Dec 30).
+
+## 2027-01-01, daily run (19:31 to about 21:15; session 7 counted on over 35 hours: 0 wrong reads by the tool's rules; the hourly receive burst is back, but not in every hour; the changes of 0x001D come in weak hours with or without the burst and lie near a burst when one comes; a correction: ERRATA 35; one review)
+
+- Start 19:31: the run began late, with the reason `daily` at homesever's boot (kernel start
+  19:31:10). homesever was off from the morning (its hourly checks end at 04:07:09), so the Pi was
+  unwatched for 15 hours. STATE, BACKLOG, the journal, WAITING, the inbox and the audits read
+  (none newer than Dec 27). Inbox empty; photodrop and the Claude-web folder nothing new. The Pi
+  at 19:32: up 1 day 20:21 with kernel start Dec 30 23:10:30: **it had not stopped again.**
+  rtl8xxxu (the control build) bound, the modprobe file in place, nine units active, no failed
+  unit. Channel 6, 5.8 to 7.6 beacons/s at -40 dBm, beacon losses 123; the registers at a load's
+  values; 0x001D = 0x21, byte 0x1E = 0xCE.
+- Evidence (19:34; `scripts/fetch-daily.sh`): the ring (32 files and the live one), the logs with
+  `health.log.1`, the journal of the boot since Dec 31 08:20, the kernel log, the evidence files.
+  At 20:33 the two newest capture files again (`late.tgz`).
+- Session 7 (Dec 31 08:35:34 to Jan 1 19:34:24; 29 files, no gap of 2 s or more inside a file):
+  0 wrong reads by the three rules in 12,446 config() calls (the carried total); 9,283 four-byte
+  reads of 0x0800 in associated bins; 330,496 four-byte reads of six registers, 0 differing;
+  0x0900 = 0 in all reads and 12 dumps; the beacon-loss counter 28 to 123; no disconnect and no
+  kernel line in 8,198 journal lines; no episode by rule L (E15: 5,321 healthy samples). With
+  Dec 31's part the session has 13,972 config() calls.
+- **The hourly receive burst is back, but not in every hour.** None to Dec 31 13:27; then 13:28:36,
+  14:28:42, 14:28:52, 15:28:28; none from 16:28 to 04:28 (13 hours); every hour from 05:29:00 of
+  Jan 1 to 19:29:18 (15 of 15). The kernel's counter of IP header errors read 0 at 09:29:48 of
+  Dec 31 and 24,967 at 19:34:08 of Jan 1. In the 24 bins: 25,324 completed receive transfers of
+  one form (1,550 bytes, one packet each, unicast, QoS data, TID 0, AES, aggregated, HT; 1,907
+  with the PHY-status bit). Every frame has drvinfo_sz 4, so the capture holds no byte of the
+  frames' addresses; the bit the source calls `pam` is 1 in every unicast transfer of those files
+  and 0 in every broadcast and multicast transfer. No timer or cron job of the Pi runs hourly.
+- **None at 20:29**: the capture to 20:33 (no bin of 100 KB or more after 19:29:28), the kernel's
+  counter (24,967 at 20:32:47) and a passive listener (20:23:55 to 20:31:25: 4,904 frames) agree.
+  The listener had nothing to listen for, as on Dec 30. A selective listener was left as the
+  transient unit `wifi-burst-listen` (read-only): version 1 from 20:37:49; after the review
+  version 2 from 20:55:23 to about 07:38 of Jan 2 (at most 6,000 frame lines, salted labels, `iw`
+  in a background thread).
+- **0x001D**: 41 changes in the window. By hour and by the signal's class: 8 weak hours without
+  the burst, 8 changes at :27 to :29 (in six of the hours); 5 weak hours with it, 9; 6 strong
+  hours, none. In hours with a burst the ten such changes lie 50 s before to 29 s after the
+  start of its bin. The review's controls: with the burst bins moved by whole hours, fewer
+  changes lie near them than at the true times, in each of three windows (the largest count of
+  24); within the minute band 5 of 10 lie within +-20 s of the bin's start against 2.3 expected.
+  The capture's clock against the watcher's: 15 changes seen in both logs lie within a second.
+  Fixed for new data: in hours with a burst, more than 2.3 of 10 such changes within +-20 s.
+- The signal: eight turns since Dec 31 00:00 (11:37:40 to strong, 13:27:10, 17:43:40, 23:45:10;
+  05:53:11, 11:53:11, 13:27:11, 17:55:11); weak to about 19:27:41, then -40 dBm. The test fixed
+  on Dec 30: Dec 31, 4 turns, 1 in the band; Jan 1 to 19:34, 4 turns, 0 in the band; since Dec 24,
+  11 of 37. A fourth pair of files on channel 6: the beacons' byte 5 in the 0x5x forms in the
+  strong file (25,268 of 27,052) and in the 0x6x forms in the weak one (25,555 of 27,257); the
+  frames that are not CCK at -28 and -27 dBm.
+- The watchdog: one failed check on Jan 1 (12:06:43; reachable again at 12:08:10) with the radio
+  link up.
+- **A correction (ERRATA 35)**: the readback tool's per-file lines are calls per hour; the Dec 30
+  clause about their sum was wrong, and that run had dismissed the reviewer's correction of it.
+  Marked in STATE and BACKLOG.
+- Review 1 (20:43 to 20:47): B1, B2, B3, B5, B7, B8, B9 and B10 hold (B3's earlier 14 hours are
+  not in these files; B9 is one pair of files; B10 the radio link only; a row's range
+  corrected). B4: the reading of the code holds, "cannot be read from it" did not: `pam` was
+  decoded and the sentence replaced. B6: (a) and (b) hold ("8 in 8" are in six of the hours);
+  (c) went beyond the data: the two controls were run and the text rewritten. B11 did not hold as
+  written: the listener was stopped, corrected and restarted. The two checks of Q3 were run (the
+  hour-shift control; the capture's clock against the watcher's).
+- Changes on the Pi: `~florian/wedge-tools/burstlisten.py` and its log; the transient unit
+  `wifi-burst-listen` until about 07:38 of Jan 2; small test files under /tmp. No register write,
+  no reload, no reboot, no scan asked for.
+- End-of-run checks at 20:59 (`scripts/pi-endcheck.sh`): the Pi up 1 day 21:49, kernel start Dec
+  30 23:10:30; control build bound; AP-P on channel 6, 5.6 to 6.3 beacons/s at -36 to -40 dBm;
+  pings 4 of 4 through wlan0; smartlights HTTP 200; the registers at a load's values; RF 0x18 =
+  0x07406; eleven units active, no failed unit. The kernel's counter of IP header errors 24,967
+  at 20:59:50.
+- Slips: see the capture's README, section 9 (a wrong sentence of Dec 30; four helpers that fail
+  after Dec 31; a helper built on a wrong premise; two sentences of the first draft overturned by
+  the review; a listener with three faults; first runs of new helpers).
+- About 215 tool calls. GLM quota: 5h window 20 % at 20:58. One review. One push to the user
+  (the burst is back, not in every hour; the question about the hourly device; 35 more hours
+  without a wrong read).
