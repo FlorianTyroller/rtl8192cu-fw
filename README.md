@@ -124,7 +124,13 @@ of the 6.18.50 sources. We have yet to build or test it on this Pi.
   [Jan 1](analysis/wedge.md#jan-1-daily-run-1931-session-7-counted-on-over-35-hours-the-hourly-receive-burst-is-back-the-changes-of-0x001d-come-in-weak-hours-with-or-without-the-burst-a-correction)
   the next 35 hours of that session were counted (same result). An hourly burst
   of frames that the stick receives came back that day after 14 hours without
-  it, but not in every hour; what sends it is not known (observed at the Pi).
+  it, but not in every hour; what sends it is not known (observed at the Pi). On
+  [Jan 2](analysis/wedge.md#jan-2-daily-run-1609-session-7-counted-on-over-21-hours-the-hourly-receive-burst-seen-by-a-listener-on-the-pi-identical-frames-addressed-to-the-pi-1500-zero-bytes-each-with-the-address-of-the-access-point-as-source-none-at-night)
+  the next 21 hours were counted (same result), and a passive listener on the
+  Pi's own interface caught four bursts: the frames are identical, addressed to
+  the Pi, 1,500 zero bytes each, with the access point's address as source
+  (observed; which function sends them, and whether the zeros are the sender's
+  or the stick's decryption: not known).
   See the [Dec 23 recount](analysis/wedge.md#dec-23-recount) for four-byte
   request counts and the limits of this comparison.
 

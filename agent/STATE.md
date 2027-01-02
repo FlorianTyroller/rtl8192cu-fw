@@ -1,30 +1,33 @@
 # Current state (overwrite, keep short)
 
-Updated Jan 1, 2027, by the daily run (19:31 to about 21:15 CET; it began late: homesever was off
-from the morning until 19:31, so the Pi was unwatched for 15 hours). **The Pi did not stop again
+Updated Jan 2, 2027, by the daily run (16:09 to about 17:45 CET; it began late: homesever was off
+from after 04:07 until 16:09:45, so the Pi was unwatched for 12 hours). **The Pi did not stop again
 (kernel start Dec 30 23:10:30); the control build is in memory, the home network still on channel
-6.** About 6 beacons/s; the signal turned eight times since Dec 31 00:00 and read -40 dBm at the
-end of the run. **Session 7 counted on over 35 hours (Dec 31 08:35:34 to Jan 1 19:34:24): 0 wrong
-reads by the tool's rules in 12,446 config() calls, 29 files without a gap inside a file,
-330,496 four-byte reads of six registers with none differing; with Dec 31's part the session has
-13,972 config() calls without a wrong read by the tool's rules** (one review: the counts hold;
-`~/wedge-captures/20270101-1931-daily/`). **New: (1) The hourly receive burst is back, but not in
-every hour: none to Dec 31 13:27, three hours with it, thirteen without, then in every hour from
-Jan 1 05:29 to 19:29; none at 20:29. The kernel's counter of IP header errors read 0 on Dec 31
-morning and 24,967 in the evening of Jan 1. Its frames are unicast and probably addressed to the
-Pi (the reviewer's inference, not tested); what they hold is open: the capture holds no byte of
-their addresses. (2) The changes of 0x001D at :27 to :29 come in weak hours that have no burst (8
-changes in 8 such hours, in six of them) and in none of six strong hours; when a burst comes, the
-changes lie near its start (with the burst times moved by whole hours, fewer lie near them than
-at the true times, in each of three windows: the largest count of 24): that one hourly event lies
-behind both is a hypothesis. (3) A correction, ERRATA 35: the readback tool's per-file lines are
-calls per hour, not counts. (4) The test fixed on Dec 30: 8 turns since Dec 31 00:00, 1 in the
-band. (5) A passive listener for the burst's frames runs on the Pi as the transient unit
-`wifi-burst-listen` (version 2, read-only) from 20:55:23 until about 07:38 of Jan 2.** Asked of
-the user: what happened at 23:06 on Dec 30 and which device does something hourly at about half
-past the hour (WAITING.md). Still asked: the router's log, the two things for the signal, the
-power-cycle.
-Still asked: the router's log, the two things for the signal, the power-cycle.
+6.** About 6 beacons/s; the signal read -40 and -44 dBm all day (a level between the strong and the
+weak form, since Jan 1 19:35:11). **Session 7 counted on over 21 hours (Jan 1 19:34:25 to Jan 2
+16:17:22): 0 wrong reads by the tool's rules in 11,048 config() calls, 18 files without a gap
+inside a file, 215,861 four-byte reads of six registers with 2 differing (reads of 0x0820 set aside
+as unconfirmed: an RF readback word in the capture line, the rest of the channel change missing);
+the whole session has 25,020 config() calls without a wrong read by the tool's rules** (one review:
+the numbers hold; `~/wedge-captures/20270102-1609-daily/`). **New: (1) The hourly receive burst
+was caught by the listener left on Jan 1: four bursts (04:28:52, 05:28:48, 06:28:52, 07:30:23 of
+Jan 2), and all 5,318 frames are one frame as the Pi's stack receives it: 1,514 bytes, destination
+the Pi's own address on wlan0, source the address of the access point, ethertype IPv4, 1,500 zero
+bytes; the kernel counts each as an IP header error (its counter rose by exactly the number of
+frames of each burst). In the capture 17,587 such transfers in twelve bursts, crc32 and icverr
+clear. Not shown: whether the access point originates them, whether the zeros are the sender's or
+the stick's decryption (the driver sets RX_FLAG_DECRYPTED without looking at icverr: the review),
+which function sends them and why only in some hours (none Jan 1 20:55 to Jan 2 04:15, then every
+hour 04:28 to 15:28; the hours with the burst since Dec 30 lie between 04 and 19 o'clock). (2) The
+changes of 0x001D: 44 in 21 hours; none at :27 to :29 in the 12 hours with the burst, so the rule
+fixed on Jan 1 could not be evaluated; burst and time of day cannot be separated (the review).
+(3) Byte 0x1E (byte 2 of REG_RSV_CTRL) changed three times between the dumps of Jan 2; it is in
+the register watcher since 16:48:23 (seven registers; the watcher was restarted). (4) The test
+fixed on Dec 30: 17 turns since Dec 31, 1 in the band; eight of the 17 turns delimit blocks of rows
+between the class lines (the signal's third level). (5) homesever's hourly check logged "Pi
+unreachable over Ethernet (1)" at 16:09:49 and two SSH calls of the run timed out while the Pi ran
+on.** Asked of the user: what happened at 23:06 on Dec 30, which function of the router sends the
+hourly frames (WAITING.md), the router's log, the two things for the signal, the power-cycle.
 ## Linux wireless report
 
 Unchanged by this run. Florian sent the report on Dec 23 at 01:37 UTC; four
@@ -152,6 +155,19 @@ only passed an offline source check here. Do not claim a `Tested-by`.
   no kernel line; no episode by rule L (E15: 5,321 healthy samples). Not judged: 6,015 transfers
   by `suspects.py` (6,014 longer than 2 ms by `readbacks.py`); 1,391 "overlapping control
   transfers" (948 outside config()): not looked into. **Count it on from Jan 1 19:34:24.**
+- **Session 7, its next 21 hours: Jan 1 19:34:25 to Jan 2 16:17:22, counted on Jan 2 (one
+  review: the numbers hold; `~/wedge-captures/20270102-1609-daily/`).** 18 files (the split part of
+  file 17, 16 rotated files and the live file), no gap of 2 s or more inside a file: 0 wrong reads
+  by the three rules in 11,048 config() calls; 7,967 four-byte reads of 0x0800 in associated bins;
+  0x0900 = 0 in all reads and seven dumps; of 215,861 four-byte reads of six registers two
+  differed, both a read of 0x0820 set aside as unconfirmed (an RF readback word in the capture
+  line and the rest of the channel change missing: twice in one file, both inside a channel
+  change), 6 without a completion line; the beacon-loss counter 123 to 180; no disconnect and no
+  kernel line in 5,959 journal lines; no episode by rule L (E15: 7,807 healthy samples). Not
+  judged: 4,333 transfers by `suspects.py`; 69,949 "overlapping control transfers" (68,211 in two
+  files after two lost callback lines each; found by the review); 20 callbacks and 23 submits
+  lost. The session: 25,020 config() calls without a wrong read by the tool's rules in 65 hours.
+  **Count it on from Jan 2 16:17:22.**
 - Reviewers' sentences to keep: "a capture artefact" is an inference until the tool logs
   what it receives or the capture drops no lines; "0 wrong reads by the driver" is not
   right while the totals hold the agent's own tool: say "by the tool's rules" and name the
@@ -184,7 +200,20 @@ only passed an offline source check here. Do not claim a `Tested-by`.
 - The reviewer's control for a rate without a load (not planned): stock nights
   from fresh reloads on the control nights' channel.
 
-## Evidence of the Dec 23-Jan 1 runs
+## Evidence of the Dec 23-Jan 2 runs
+- `~/wedge-captures/20270102-1609-daily/` (the daily run of Jan 2, which began at 16:09; README.txt
+  is the index): `fetch.tgz` (the ring of 32 files and the live one to 16:17:22, the logs with
+  `health.log.1` and `burst-listen.log`, the journal of the boot since Jan 1 19:20, the kernel log,
+  the evidence files), `pi/` (the split file `s7-17-part2-of-17.gz`, `health-all.log`,
+  `health-all-eras.log`, `burst-listen.log`), `out/` with the listener's log summarised
+  (`burstlsum.txt`: the heartbeats, the 13 groups, the four bursts with the kernel's counter
+  before and after), the bursts in the capture (`s7-rxburst.txt`, `burstfc2.txt` with the crc32
+  and icverr bits, `burstrows.txt`, `snmp-ip-1625.txt`), the counts of the day (`s7-*`,
+  `eras9.txt`, `overlaps-4-10.txt`, `stampctx-0820-*.txt`), 0x001D against the burst
+  (`regburst.txt`, `s7-scanr.txt`), the test (`turnband.txt`, `turnsessions.txt`,
+  `blockrows.txt`), the watcher's change (`regwatch-restart.txt`), `review-1.md`. Scripts:
+  `fetch-daily.sh`, `passes.py`, `chain-test.sh`, `chain-burst.sh`, `burstlsum.py`,
+  `burstrows.py`, `blockrows.py`, `burstfc2.py`, `pi-regwatch-restart.sh`.
 - `~/wedge-captures/20270101-1931-daily/` (the daily run of Jan 1, which began at 19:31; README.txt
   is the index): `fetch.tgz` (the ring of 32 files and the live one, the logs with `health.log.1`,
   the journal of the boot since Dec 31 08:20, the kernel log, the evidence files), `late.tgz` (the
@@ -401,8 +430,11 @@ nothing since).
   `tools/pi-units/`, installed by `tools/pi-units/install.sh`; checksums equal on
   both sides; verified by the clean reboot of 09:19, after which all three were
   active by themselves):
-  - `wifi-regwatch.service`: six registers once a second -> `markers.log` (its
-    sample numbers start at 1 in every boot: select by time, `markersince.py`).
+  - `wifi-regwatch.service`: **seven registers once a second since Jan 2 16:48:23** (0x001E was
+    added after 0x001D; the unit was restarted; `tools/regwatch.py` and the unit file changed in
+    the repository and on the Pi, checksums equal) -> `markers.log` (its sample numbers start at 1
+    in every boot and at that restart: select by time, `markersince.py`; lines before Jan 2
+    16:48:26 have six fields).
   - `wifi-modeag-log.service` -> `modeag.log`. Its unit must keep
     `After=multi-user.target`: a unit a target wants gets an implicit "Before="
     that target, and with `After=usbmon-wifi.service` alone systemd dropped its
@@ -441,9 +473,10 @@ nothing since).
 - Permanent: wifi-calmond v2.2, wifi-watchdog (timer every minute), usbmon-wifi,
   smartlights. All were restarted by the stops and the clean reboots of Dec 23-24.
   No failed unit at 09:24 on Dec 25; nine units active then.
-- **`wifi-burst-listen.service` (transient, read-only; version 2 started Jan 1 20:55:23 for
-  38,520 s, until about 07:38 of Jan 2; `systemd-run --collect`, `RuntimeMaxSec=12h`; the first
-  version ran 20:37:49 to 20:55 and was stopped after the review):** `python3 -I
+- **`wifi-burst-listen.service` (transient, read-only; version 2 ran Jan 1 20:55:25 to Jan 2
+  07:37:26 and ended by itself; the first version ran 20:37:49 to 20:55 and was stopped after the
+  review; not listed any more on Jan 2; its log is archived in `20270102-1609-daily/pi/`):**
+  `python3 -I
   ~florian/wedge-tools/burstlisten.py wlan0 38520 /var/log/wifi-calmond/burst-listen.log 6000` (the
   copy in the repo's capture directory is `~/wedge-captures/20270101-1931-daily/scripts/burstlisten.py`;
   sha256 equal on both sides at the start). A passive packet socket on wlan0. It appends a
@@ -471,7 +504,7 @@ nothing since).
 
 ## Next run
 0. **Read the newest weekly audit first** (`agent/audits/`, newest file): fix what it flags
-   before anything else. No audit newer than Dec 27 was there on Jan 1; the next audit (Sunday
+   before anything else. No audit newer than Dec 27 was there on Jan 2; the next audit (Sunday
    Jan 3, 17:00) is read by the run of Monday, Jan 4.
 1. **State first**:
    `ssh doorpi 'sudo -n sh -s' < ~/wedge-captures/20261224-0830-daily/scripts/pi-post-reboot.sh > out/state.txt`
@@ -479,21 +512,15 @@ nothing since).
    is not in that script: check it with `scripts/pi-scans-now.sh` of 20261229-0830-daily (also
    the scans per hour and the tail of `bss.log`). The labels of `bss.log` are salted since Dec 29
    09:11: never write a label into the repository (`~/wedge-captures/label-map.md`).
-   **The transient unit `wifi-burst-listen` (version 2) ran from Jan 1 20:55:23 for 38,520 s,
-   until about 07:38 of Jan 2, and ended by itself (`--collect` removes it; if it is still listed,
-   stop it: `sudo systemctl stop wifi-burst-listen`). The first version ran 20:37:49 to 20:55 and
-   was stopped after the review; its lines are in the same log, before the "start ... version 2"
-   line. Read the log first:**
-   `ssh doorpi 'sudo -n cat /var/log/wifi-calmond/burst-listen.log' > out/burst-listen.txt`
-   (salted labels and counters only; the fields are named in `scripts/burstlisten.py` of
-   20270101-1931-daily; `sniffsum3.py` does not read this format: read a group's lines by hand
-   or extend it first). Lines "group start" to "group end" hold a burst: the ordinary frames of
-   the 90 s before it, every large frame with its details, the counters before and after. The
-   "heartbeat" lines (every ten minutes) hold the kernel's counter of IP header errors: a
-   heartbeat line with a higher counter and no group means frames reached the stack that the
-   listener did not see as large IPv4 frames. If no group came, the burst did not return while it
-   listened. What the frames hold and whose address they carry is the open question of BACKLOG
-   19 d: brief a review with the log's lines before any claim.
+   **The transient unit `wifi-burst-listen` ended by itself at 07:37:26 of Jan 2 and was not
+   listed any more; no listener runs now.** Its log stays on the Pi
+   (`/var/log/wifi-calmond/burst-listen.log`; a copy is in `20270102-1609-daily/pi/`).
+   **The register watcher reads seven registers since Jan 2 16:48:23** (0x001E after 0x001D; the
+   line `regwatch started pid=3968 ... regs=0884:4 0E08:4 001D 001E 06B8 0522 0608:4` at
+   16:48:26). Its sample numbers start again at 1 there, and the lines before it have no `001E=`.
+   `markersince.py` takes a time window: begin it after 16:48:26, or say that the earlier lines
+   have six fields. The repo copies (`tools/regwatch.py`, `tools/pi-units/wifi-regwatch.service`)
+   and the three copies on the Pi were equal at 16:48 (sha256 1337331e..., 164e5f35...).
 2. **If the Pi stopped again**: as on Dec 31 (`~/wedge-captures/20261231-0830-daily/scripts/`:
    `fetch-stop.sh` fetches both boots' journals and kernel logs; `stopevidence.py` puts the
    evidence in one listing; `passes.py` counts the rest of the old session and the new one; the
@@ -501,24 +528,24 @@ nothing since).
    them, `cutline.py` of 20261228 cuts). The clock of a boot runs behind until its time sync
    (9 min 1 s on Dec 30): take the log windows of a new session from after the sync, and the
    first rows of the watcher from sample 1 on.
-3. **Count session 7 on from Jan 1 19:34:24, channel 6 (era E15 of `eras9.py`; rule L only).**
-   The live file of the fetch of Jan 1 was extracted to 19:34:24 and is the rotated file with
-   mtime 19:45:09 in the next fetch (today the number was 28 for the live copy of Dec 31). The
-   two newest files were fetched again at 20:33 into `pi-late/` (to 20:33:13): they are for the
-   burst of 19:29 and the minute of 20:29 only; count from 19:34:24 once. Copy
-   `scripts/passes.py` of 20270101-1931-daily: change `D`, `FROM7`, `OLDLIVE`
-   (`20270101-1931-daily/pi/usbmon-wifi.log`), the number of the split file (28, in `PART2_28`
-   and in `prepare()`), the helpers' directories and the list of dumps (`S7_DUMPS`); `TO7` is
-   computed from the live file's end.
-   **Helpers with a boot time or a year in their text (found Jan 1):** `rxburst7.py` and
-   `burstforms7.py` carry the kernel start of Dec 30 23:10:30 (right for session 7; `rxburst6.py`
-   and `burstforms.py` carry that of Dec 27 and give times 90 s late). `regburst.py`,
-   `turnband.py`, `turns-eras.py` and `journalgaps.py` of the older directories are not usable
-   for dates after Dec 31 (the first fixes "2026" in the burst's dates, the next two sort month
-   and day, so "01-01" falls before "12-24", the last keeps lines whose stamp begins with
-   "2026"). Use `regburst2.py`, `turnband2.py`, `journalgaps2.py`, `sigrows.py` and `burstfc.py`
-   of 20270101-1931-daily. `turns-eras.py` has no successor: `turnrate.py` and `transitions.py`
-   take full dates and crossed the year.
+3. **Count session 7 on from Jan 2 16:17:22, channel 6 (era E15 of `eras9.py`; rule L only).**
+   The live file of the fetch of Jan 2 was extracted to 16:17:22
+   (`20270102-1609-daily/pi/usbmon-wifi.log`) and is the rotated file whose mtime is the first
+   after 16:17 in the next fetch (its number shifts with the day: 17 on Jan 2 for the live copy of
+   Jan 1). Copy `scripts/passes.py` of 20270102-1609-daily: change `D`, `FROM7`, `OLDLIVE`
+   (`20270102-1609-daily/pi/usbmon-wifi.log`), the number of the split file (`PART2_NN`, and in
+   `prepare()` the list `range(NN - 1, 0, -1)`), the helpers' directories (`S2` =
+   `20270102-1609-daily/scripts/` for `burstlsum.py`, `burstrows.py`, `blockrows.py`,
+   `burstfc2.py`) and `S7_DUMPS` (from `20270102-1827` on); `TO7` is computed from the live
+   file's end. `chain-test.sh` and `chain-burst.sh` are jobs of `passes.py` (the second needs
+   `out/addr-labels.txt`: `ssh doorpi 'sudo -n python3 -I -' < scripts/pi-addrlabels.py` of
+   20270101-1931-daily). Make `chain-burst.sh` use `burstfc2.py` (it prints the crc32 and
+   icverr bits).
+   **Helpers with a boot time or a year in their text:** `rxburst7.py` and `burstforms7.py` carry
+   the kernel start of Dec 30 23:10:30 (right for session 7). `regburst.py`, `turnband.py`,
+   `turns-eras.py` and `journalgaps.py` of the older directories are not usable for dates after
+   Dec 31. Use `regburst2.py`, `turnband2.py`, `journalgaps2.py`, `sigrows.py`, `burstfc.py` of
+   20270101-1931-daily and `blockrows.py`, `burstrows.py` of 20270102-1609-daily.
    - Say "0 wrong reads by the tool's rules" and name the limits: transfers longer than 2 ms
      (`readbacks.py`), those without a completion line (`suspects.py`: its total is the larger
      one), reads of the six registers without a completion line (`readsmany.py`: a third number).
@@ -527,8 +554,14 @@ nothing since).
    - **A differing read: name who made it and check the register's state before anything else**
      (`stampctx.py FILE RAW N M` of 20261226; the driver's order from a normal call in the same
      file). Three reads of 0x0E08 of one form are known (Dec 27 13:57:10, Dec 28 08:35:05, Dec 30
-     about 20:25:28); what the driver received is "cannot tell" until a control logs the value
-     inside the driver.
+     about 20:25:28); two reads of 0x0820 of the set-aside form in file 16 of Jan 1 (raw 3056.62
+     and 3882.00 s: an RF readback word in the capture line, the rest of the channel change
+     missing, 412 and 422 µs in flight). What the driver received: "cannot tell" until a control
+     logs the value inside the driver. Say "unconfirmed", not "0", for reads the tool sets aside.
+   - **"Overlapping control transfers" in the tens of thousands in a file mean two lost callback
+     lines** (files 10 and 4 of Jan 2: 35,647 and 32,564): every later transfer counts as
+     overlapping while a submit has no callback (`overlaps.py` of 20261208-0830-daily). Name the
+     files; nothing to look into.
    - **A channel change in the capture**: first a read of 0x0E08 and its write-back with bits
      8 to 15 replaced (rtl8xxxu_core.c:1517-1520 of the mainline copy), then 0x086C twice,
      0x0838, the power writes, then `w 0800`, `w 0824`, `r 0820`, `r 08B8`, `w 0840` and the
@@ -541,39 +574,61 @@ nothing since).
    - `healthfields.py` prints 400 rows at most: for a longer window use `sigrows.py` (time and
      signal only).
 4. **Every daily run until Jan 7: the test fixed on Dec 30 (BACKLOG 19 e). Do not change the band
-   or the criterion.** `python3 -I scripts/healthmerge.py /home/florian/wedge-captures
-   <D>/pi/health-all-eras.log` (the logger's rows of every capture directory joined; run it after
-   the fetch is extracted), then `turnsessions.py` of 20261230-0830-daily on it with the three
-   router logs (the Claude-web asset of Nov 29, `20261206-1232-inbox/router/`,
-   `20261211-2101-router-verbose/`), then **`turnband2.py`** of 20270101-1931-daily on its output
-   (the old `turnband.py` sorts month and day). Count the turns from Dec 31 00:00 and those 50 to
-   72 minutes after a slot of client B. The prediction: at least 4 in the band among at least 10
-   turns by Jan 7 00:00 (chance: 0.46 of 10). Written down each day: **Dec 31: 4 turns, 1 in the
-   band; Jan 1 (to 19:34): 4 turns, 0 in the band.** The verdict on Jan 7.
+   or the criterion.** `healthmerge.py` (a job of `passes.py`, the joined record to
+   `pi/health-all-eras.log`), then `chain-test.sh` (`turnsessions.py` of 20261230-0830-daily on
+   it with the two router logs, then `turnband2.py` of 20270101-1931-daily). Count the turns
+   from Dec 31 00:00 and those 50 to 72 minutes after a slot of client B. The prediction: at
+   least 4 in the band among at least 10 turns by Jan 7 00:00 (chance: 0.46 of 10). Written down
+   each day: **Dec 31: 4 turns, 1 in the band; Jan 1: 5 turns, 0; Jan 2 (to 16:17): 8 turns, 0.**
+   Since Dec 31: 17 turns, 1 in the band. **With `blockrows.py HEALTH transitions.txt FROM` say
+   how many of the turns delimit blocks whose rows lie at a class line and how many blocks of rows
+   between the lines** (the signal has read -40 and -44 dBm since Jan 1 19:35:11, and a single
+   row at -46 or at -36 then makes a "turn"): the verdict on Jan 7 says both.
 5. **Every daily run (BACKLOG 19 and 20):** `signaldays.py`, `signalruns.py`, `hourly.py`,
    `transitions.py`, `turnrate.py`, `scantrans.py` (all in `passes.py`); `phyforms.py` on one
-   strong and one weak file when there is a strong block (four pairs so far); `dumpdiff.py`;
-   `regburst2.py` for the changes of 0x001D by hour, by the signal's class and by their distance
-   to the next burst bin (its rules are in its text). Watch: whether the nightly turn returns,
-   how many scans an hour (344 in 35 hours on Jan 1).
-6. **The hourly receive burst (BACKLOG 19 d): back since Dec 31 13:28:36, but not in every hour**
-   (three hours with it, thirteen without, fifteen with, none at 20:29 of Jan 1). Every daily
-   run: `rxburst7.py 10 300` over the day's files (in `passes.py`) and the kernel's counter
+   strong and one weak file when there is a strong block (four pairs so far; none on Jan 2: no
+   weak and no strong block); `dumpdiff.py`; `regburst2.py` for the changes of 0x001D by hour, by
+   the signal's class and by their distance to the next burst bin (`chain-burst.sh`). Watch: the
+   scans an hour (298 in 21 hours on Jan 2).
+6. **The hourly receive burst (BACKLOG 19 d and n): the frames are known, the sender is not.**
+   Every daily run: `rxburst7.py 10 300` (in `passes.py`), the kernel's counter
    (`ssh doorpi 'grep -A1 "^Ip:" /proc/net/snmp' > out/snmp-ip-HHMM.txt`, then `snmpip.py FILE` of
-   20261231-0830-daily); `burstfc.py 300 out/addr-labels.txt FILE...` of 20270101-1931-daily for
-   the frames' form in the bins (the labels: `ssh doorpi 'sudo -n python3 -I -' <
-   scripts/pi-addrlabels.py`). The capture holds no byte of the frames' addresses (every frame
-   has drvinfo_sz 4): the listener's log (item 1) is where to look.
+   20261231-0830-daily), `burstfc2.py` (`chain-burst.sh`) and `burstrows.py HEALTH RXBURST FROM
+   2026` (the logger's rows around each burst). List the hours with and without a burst since
+   Dec 30: whether the burst or the time of day goes with something can be told only on a day
+   with the burst at night or with none by day (the review of Jan 2). The hours so far: with it
+   Dec 31 13 to 15, Jan 1 05 to 19, Jan 2 04 to 15 (and later: not fetched); without Dec 30 23 to
+   Dec 31 12, Dec 31 16 to Jan 1 04, Jan 1 20 to Jan 2 03.
+   **New: byte 0x1E in the watcher from Jan 2 16:48:26.** Write a helper for `markers.log` lines
+   with `001E=` (the lines since the restart): the changes of 0x001E by second of the hour, their
+   distance to the changes of 0x001D in the same or the next line, and to the burst bins.
 7. BACKLOG 18: the fifth stop (Dec 30 about 23:06) is recorded; the source of the power-management
    words is still a setup request; a power-cycle by the user is still asked for. No stop since
-   Dec 30 23:06.
+   Dec 30 23:06. The check's "Pi unreachable over Ethernet (1)" at 16:09:49 of Jan 2 and two SSH
+   calls of the run that ended with "server not responding" (16:21, 16:46; the Pi up): the
+   check's stderr is still not kept (Setup requests).
 8. Other items: 2 iii, 15, 16 (a), 19, 20. Upstream: cannot be checked by the agent; record any
    reply or backport reported in `analysis/upstream.md`. Leave outgoing correspondence to
    Florian.
 9. The hourly check's own record is on homesever (`check.log`, `runs.log` under
-   `~/.local/share/doorpi-agent/`). **A gap in it can be homesever's, not the Pi's:** on Jan 1
-   its checks end at 04:07 and its kernel started at 19:31:10; the daily run of that day began
-   at 19:31 with the reason `daily`.
+   `~/.local/share/doorpi-agent/`). **A gap in it can be homesever's, not the Pi's:** on Jan 2
+   its checks end at 04:07:18 and its kernel started at 16:09:45; the daily run of that day began
+   at 16:09 with the reason `daily`. On Jan 1 it was off until 19:31.
+## The Pi at the Jan 2 check (16:10, and after the change at 16:48)
+- Up 2 days 17:00, kernel start Dec 30 23:10:30; rtl8xxxu (control build) bound; the modprobe file
+  in place; the nine units of the state script active, `wifi-bsslog` active; no failed unit; the
+  transient `wifi-burst-listen` gone (it ended at 07:37:26).
+- AP-P on channel 6 (2437 MHz); 5.6 to 6.3 beacons/s at -40 dBm; smartlights HTTP 200 and pings
+  through wlan0 (end-of-run check: below); the registers at a load's values; RF 0x18 = 0x07406 on
+  both passes; 0x001D = 0x21, byte 0x1E = 0x3E; the beacon-loss counter 180.
+- The kernel's counter of IP header errors 43,329 at 16:23:00 (13,044 more than at 07:37).
+- Changed by the run of Jan 2: `tools/regwatch.py` (0x001E in the defaults) and
+  `tools/pi-units/wifi-regwatch.service` (Description: seven registers) in the repository and on
+  the Pi (`/usr/local/sbin/regwatch.py`, `/etc/systemd/system/wifi-regwatch.service`, the staging
+  copy under `~florian/wedge-tools/pi-units/`; checksums equal on both sides,
+  `out/regwatch-restart.txt`); `wifi-regwatch.service` restarted at 16:48:23 after a daemon-reload.
+  No register write, no reload, no reboot, no scan asked for. No listener left behind.
+- End of the run: see the journal entry.
 ## The Pi at the Jan 1 check (20:59)
 - Up 1 day 21:49, kernel start Dec 30 23:10:30; rtl8xxxu (control build) bound; the modprobe file
   in place; the nine units of the state script active, `wifi-bsslog` and the transient
@@ -845,6 +900,30 @@ nothing since).
   per-file lines of a register count, 50 runs of a signal table, the whole `bss.log` of 290
   lines through the verify script).
 
+- **Jan 2, daily run.** Refused again: `echo rc=$?` in a chain, a `for` loop, a shell variable
+  (`O=...;`), a chain starting with `cd dir;` (twice), `ssh -o`, `git -C`, one mistyped path. Passed:
+  `cp` with explicit paths, `sed ... | cut` pipes, `ssh doorpi 'sudo -n sh -c "cat > path"'` with
+  the `<`. Lessons: (a) **"the frames passed the CCMP check" is false for this driver**:
+  rtl8xxxu_core.c:6430-6432 sets RX_FLAG_DECRYPTED whenever swdec is clear and security is not
+  none, without looking at icverr: read the driver's flag code before inferring from "a decrypted
+  frame arrived"; the descriptor's own error bits are in the capture (`burstfc2.py`) (the review);
+  (b) **a listener's stamps inside a burst are its own speed** when the smallest gap equals the
+  median (2 ms: it writes and flushes a line per frame on a Pi 1): only pauses with an empty
+  buffer are timing on the air (the review); (c) **"hours with" against "hours without" is a
+  comparison of times of day when the two lie at different clock hours**: list the hours before
+  reading a difference (04 to 15 against 20 to 03; the review); (d) **changes in pairs 2 to 5 s
+  apart are events, not independent changes**; (e) **"the beacon-loss counter did not change at a
+  burst" needs the row before the first bin**: one loss lay in the 30 s before one burst (the
+  review); (f) **the rule of the signal's blocks makes "turns" out of single borderline rows when
+  the signal sits between the lines** (-40 dBm since Jan 1 19:35:11): count the rows of each block
+  by class line (`blockrows.py`) before quoting the test's count; (g) **a second instance of a
+  logger doubles the load of what it shares with the first**: change the one persistent unit and
+  restart it, and log that moment (the review); (h) `burstlsum.py` failed on its first four runs
+  (a match object indexed from 0, counters parsed from the wrong text, a dict joined to a string,
+  the "heartbeat before" taken from the end of the file): test a new helper on a group whose
+  numbers are known by hand (1,721 frames, +1,721); (i) SSH ended with "server not responding"
+  twice in one run while the Pi ran on: retry with one small command before diagnosing; (j) three
+  listings were too long again (the fetch's file listing, the two stampctx files read whole).
 - **Jan 1, daily run.** Refused again: a chain starting with `cd dir;` (twice),
   `systemctl --user list-timers` on homesever. Lessons: (a) **read what a tool's summary line is
   before adding such lines up**: the per-file lines of `tools/readbacks.py` are calls per hour;
@@ -1076,9 +1155,18 @@ nothing since).
   say whether it is the reader's doing. And the reviewer of Dec 28 remembers,
   without a source to check, that older Pi trees call bit 0x1000 of the
   reset-status word "had power-on reset": the two files above would settle it.]*
+- **The kernel's conversion of a received frame to Ethernet, and mac80211's receive path (asked
+  Jan 2; BACKLOG 19 n).** `net/wireless/util.c` (`ieee80211_data_to_8023`) and
+  `net/mac80211/rx.c` of the running kernel are not on this machine (neither on the Pi). They
+  would say whether the Ethernet source of a frame that the access point transmitted can equal
+  the BSSID only when the access point itself originates the frame (three-address against
+  four-address frames), and what mac80211 does with a frame flagged RX_FLAG_DECRYPTED whose
+  descriptor reports an ICV error. The same ways as for the two files above.
 - **The check's own stderr (asked Dec 25).** `agent/bin/doorpi-check` sends ssh's
   stderr to /dev/null, so a check that logs "Pi unreachable over Ethernet" (three
-  times in 592 checks; on Dec 25 an SSH handshake that did not complete while the
+  times in 592 checks; on Dec 25 an SSH handshake that did not complete while the *[and on Jan 2
+  at 16:09:49, with two SSH calls of that run ending "server not responding" at 16:21 and 16:46
+  while the Pi ran on: three more that day]*
   Pi ran on) leaves no reason. Writing the stderr of a failed call to a file under
   `~/.local/share/doorpi-agent/` would tell. It changes `agent/bin/`, which the
   agent must not do.
@@ -1102,8 +1190,17 @@ nothing since).
   between 13:31 and 21:17) and on no other day: the stops of Dec 23 and Dec 30 lie on two of the
   three days with failed checks, that of Dec 27 on a day without (one observation each). Since
   that boot the hourly receive burst has not reached the Pi (10 minutes of :29; the kernel's
-  counter of IP header errors 0 in 9 h 45 min). Open: the user's line (WAITING.md), a fresh export
+  counter of IP header errors 0 in 9 h 45 min *[Jan 2: it came back on Dec 31 and comes in some
+  hours since]*). Open: the user's line (WAITING.md), a fresh export
   of the router's log.
+- **Two differing reads of 0x0820 set aside by the tool as unconfirmed (the evening of Jan 1, one
+  capture file; review of Jan 2: setting them aside is plausible, and twice is a pattern).** The
+  capture line of each shows an RF readback word (00107406), the rest of that channel change is
+  missing from the capture, and the read was in flight 412 and 422 µs, the length of two
+  transfers: a lost completion line paired with the reply to the next read fits
+  (`20270102-1609-daily/out/stampctx-0820-*.txt`). The same pair of lines lost twice, both inside
+  a channel change: what the driver received cannot be told; usbmon's binary interface with its
+  drop counter would decide (BACKLOG 12).
 - **One read of 0x0E08 flagged outside a reload (three: Dec 27 about 13:57:10, Dec 28 08:35:05,
   Dec 30 about 20:25:28; review of Dec 28: cannot tell).**
   The callback line shows the bytes of 0x086C, the next register the driver reads; the lines of
@@ -1127,7 +1224,9 @@ nothing since).
   any other event of that log (33 within ten minutes of a turn against 24.4 expected).
   **A rhythm the review found after the fact: since Dec 24, 11 of the 37 turns lie 50 to 72
   minutes after a slot of client B (3 of 47 before); the test fixed beforehand covers Dec 31 to
-  Jan 6 (BACKLOG 19 e): 8 turns since Dec 31 00:00, 1 in the band (counted on Jan 1).** Open: that test; what client B is (only the user can see the
+  Jan 6 (BACKLOG 19 e): 8 turns since Dec 31 00:00, 1 in the band (counted on Jan 1).** *[Jan 2:
+  17 turns since Dec 31, 1 in the band; eight of the 17 delimit blocks of rows between the class
+  lines, since the signal reads -40 and -44 dBm from Jan 1 19:35:11 (`blockrows.py`).]* Open: that test; what client B is (only the user can see the
   router's client list); a second receiver.
 - **The weak signal is that of the CCK frames only (BACKLOG 19; observed; one review).** Weak
   from Dec 26 11:54:37 on (-48 to -50 dBm against -32 to -36 in the block of 09:37 to 11:53),
@@ -1167,6 +1266,12 @@ nothing since).
   not need the burst's frames, and a burst comes at their minute: that one hourly event lies
   behind both is a hypothesis. Fixed for new data: in hours with a burst, more than 2.3 of 10
   changes at :27 to :29 lie within +-20 s of the bin's start.]*
+  *[Jan 2: 44 changes in 21 hours, in pairs 2 to 5 s apart (about 28 events); none at :27 to :29
+  in the 12 hours with the burst, so the rule could not be evaluated; 38 changes at other seconds
+  in those hours against 5 in the 8 hours without: the hours with the burst were 04 to 15 and
+  those without 20 to 03, so this says nothing about the burst (the review). The two bytes are
+  bytes 1 and 2 of REG_RSV_CTRL (0x001C, rtl8xxxu_regs.h:72). Byte 0x1E changed three times
+  between the dumps of Jan 2 and is in the watcher since 16:48:23.]*
 - **An hourly receive burst at about :29 (BACKLOG 20; observed).** 335 to 3,810 KB in a bin of
   ten seconds between :28:18 and :29:16 in 24 of 24 hours to Dec 27 08:29, weak or strong; the
   host sends nothing during it and no socket of the Pi receives it. Source not known.
@@ -1183,6 +1288,18 @@ nothing since).
   357 fewer than these frames, so they probably were addressed to the Pi (the reviewer's
   inference, not tested). No timer or cron job of the Pi runs hourly. A passive listener
   (`wifi-burst-listen`, transient, read-only, version 2) was left from 20:55:23 to about 07:38.]*
+  *[Jan 2: the listener caught four bursts (04:28:52, 05:28:48, 06:28:52, 07:30:23 of Jan 2; 1,721,
+  1,082, 1,477 and 1,038 frames): all 5,318 frames are one frame as the Pi's stack receives it:
+  1,514 bytes, destination the Pi's own address on wlan0, source the address of the access point,
+  ethertype IPv4, 1,500 zero bytes; the kernel's counter rose by exactly the number of frames of
+  each burst. In the capture 17,587 such transfers in twelve bursts, crc32 and icverr clear. None
+  from Jan 1 20:55 to Jan 2 04:15, then in every hour from 04:28 to 15:28. Not shown: whether the
+  access point originates them (only "the Ethernet source equals the BSSID" holds), whether the
+  zeros are the sender's or the stick's decryption (the driver sets RX_FLAG_DECRYPTED without
+  looking at icverr, rtl8xxxu_core.c:6430-6432), which function sends them and why only in some
+  hours. Open: a sniffer on channel 6 (the ESP32 board: the permission below), a capture that
+  keeps the whole transfer (BACKLOG 12), the kernel's conversion source (Setup requests), the
+  router's menu (WAITING.md).]*
 - **The differing read of the dump tool (Dec 26 06:27:19; review 2: holds as an inference).**
   The completion of one read of 0x0820 by `rfread.py` is inferred to belong to a later read of
   0x0824 across a hole of 158 ms, by the tool's read order; the tool's file shows the right

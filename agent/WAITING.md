@@ -1,6 +1,7 @@
 # Waiting for the user
 
-Five things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27, Dec 28, Dec 31 and Jan 1.
+Five things are open from the pushes of Dec 16, Dec 24, Dec 25, Dec 27, Dec 28, Dec 31, Jan 1 and
+Jan 2.
 None
 needs an answer for the Pi to work, and all are cheap.
 
@@ -14,7 +15,15 @@ needs an answer for the Pi to work, and all are cheap.
   at 22:28, the one of 20:29 already missing. *(Jan 1: that burst is back. It returned at 13:28
   of Dec 31, was away again for 13 hours, and came in every hour of Jan 1 from 05:29 to 19:29,
   not at 20:29. So nothing was switched off for good; the question about the device with the
-  hourly job stands.)* "I unplugged or restarted something" (what, and
+  hourly job stands.)* *(Jan 2: the frames are seen now. As the Pi receives them, their sender
+  address is that of the router's access point and their receiver address is the Pi's WiFi
+  address: about 1,000 to 1,700 identical frames of 1,500 zero bytes each, in 6 to 10 s, which the
+  Pi drops as malformed. So they are the router's own doing, or something it sends under its own
+  address, not a device of yours behind it. The question is now whether the router has a function
+  that measures or probes a WiFi client hourly (a mesh or WLAN optimisation, a repeater test): if
+  you know its name or see a setting for it in the router's menu, a line would name the sender.
+  On Jan 2 it came in every hour from 04:28 to 15:28 and in none of the hours from 20:29 to
+  03:29 before.)* "I unplugged or restarted something" (what, and
   when) would explain the stop and perhaps the end of the burst; "power blip or fuse" the same
   for both; "nothing" leaves the stop unexplained. If you know which of your devices does
   something hourly at about half past the hour (a scheduled job, a sync, a speed test), a line

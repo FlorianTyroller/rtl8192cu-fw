@@ -1158,10 +1158,13 @@ the distances, the listener's limits, and a row's range).
   multicast transfers: it tells unicast from broadcast and nothing more. The kernel's counter
   rose by 24,967, 357 fewer than these frames: frames for another station would not have raised
   it if mac80211 rejects them before the stack, so they probably were addressed to the Pi (the
-  reviewer's inference; not tested here; the listener's lines carry `own_dst`). No timer or cron
+  reviewer's inference; not tested here; the listener's lines carry `own_dst`).* *[Jan 2: shown
+  for four bursts, 5,318 frames: `own_dst=yes`, `src_bss=yes`, 1,500 zero bytes after the header.
+  The sentence "probably addressed to the Pi" can be read as "addressed to the Pi".]* No timer or cron
   job of the Pi runs hourly (`systemctl list-timers`, `/etc/cron.d`, `/etc/cron.hourly`, no user
   crontab). Limits: a bin's time is the start of its ten seconds; the kernel's counter was read
-  at three times, and whether it counts one error per frame is not shown.
+  at three times, and whether it counts one error per frame is not shown. *[Jan 2: shown: one
+  for each frame in each of four bursts.]*
 - **No burst at 20:29; a selective listener was left on the Pi (observed).** After fifteen hours
   with a burst in every hour none came at 20:29 of Jan 1: the capture holds no bin of 100 KB or
   more from 19:29:28 to 20:33:13 (the largest 90 KB), and at most 70 KB in a bin of ten seconds
@@ -1254,10 +1257,143 @@ the distances, the listener's limits, and a row's range).
   on the control build in 35 captured hours of session 7. For the burst: it is not a fixed hourly
   event (two stretches of 13 and 14 hours without, and one hour without after fifteen with);
   its frames are unicast and probably addressed to the Pi (an inference), and what they hold is
-  still open. For 0x001D: its changes at :27 to :29 come in weak hours without the burst, and
+  still open. *[Jan 2: shown by the listener: addressed to the Pi, identical, 1,500 zero bytes
+  after the Ethernet header; see that day's section.]* For 0x001D: its changes at :27 to :29 come in weak hours without the burst, and
   lie near the start of a burst when one comes (the largest count of 24 under the hour-shift
   control, one window): that one hourly event lies behind both is a hypothesis, with a
   prediction fixed for the next days.
+## Jan 2, daily run (16:09): session 7 counted on over 21 hours; the hourly receive burst seen by a listener on the Pi: identical frames addressed to the Pi, 1,500 zero bytes each, with the address of the access point as source; none at night
+
+The daily run of Jan 2 began at 16:09: homesever was off again, from after its hourly check of
+04:07:18 until 16:09:45 (its kernel start), so the Pi was unwatched for 12 hours. It had not
+stopped: up 2 days 17 h at 16:10, the kernel start of Dec 30 23:10:30. The control build is in
+memory and the link works on channel 6. No register write, no reload, no reboot, no scan asked
+for. One change on the Pi: byte 0x001E joined the register watcher at 16:48:23 (read-only), after
+the review. One review (`~/wedge-captures/20270102-1609-daily/`): the counts hold; two sentences
+of the first draft did not hold and are replaced here (that the zeros were shown to be what the
+access point sent; that the beacon-loss counter never moved at a burst), and the listener's
+timing inside a burst is its own.
+
+- **The control build, session 7 counted on from Jan 1 19:34:25 to Jan 2 16:17:22, channel 6
+  (observed; review: the numbers hold).** 18 capture files (the second part of the file that was
+  the live copy of Jan 1, 16 rotated files and the live file), no gap of 2 s or more inside a
+  file. 0 wrong reads by the three rules in 11,048 config() calls (0 elsewhere). The tool set
+  aside 2 differing reads of 0x0820 as unconfirmed: in one file, both inside a channel change,
+  the capture line of each shows an RF readback word (00107406) and the rest of that channel
+  change is missing from the capture; the read was in flight 412 and 422 µs, the length of two
+  transfers, which fits a lost completion line paired with the reply to the next read (the
+  review's reading; `stampctx-0820-*.txt`). The same two lines lost twice is a pattern, not
+  chance: what the driver received in those two calls cannot be told. Also set aside: 14 RF
+  readbacks with only the channel differing and 9 reads of 0x0824 after a cut HSPI sequence.
+  7,967 four-byte reads of 0x0800 in associated bins; 0x0900 = 0 in all reads and seven dumps; of
+  215,861 four-byte reads of six registers those two differed and 6 have no completion line; the
+  beacon-loss counter rose from 123 to 180 (57 beacon-loss events in the journal); no disconnect
+  and no kernel line in 5,959 journal lines, no gap of 100 s or more; no episode by rule L (E15:
+  7,807 healthy samples; rule A is not usable on channel 6). Not judged: 4,333 transfers by
+  `suspects.py` (longer than 2 ms); 69,949 "overlapping control transfers" (36,464 outside
+  config()), 68,211 of them in two files after two lost callback lines each: while a submit has no
+  callback line every later transfer counts as overlapping (`overlaps-4-10.txt`; found by the
+  review); lines lost in holes (20 callbacks, 23 submits). With the earlier parts the session
+  has 25,020 config() calls without a wrong read by the tool's rules in its 65 hours.
+- **The hourly receive burst: when it came (observed at the Pi; review: holds for the times).**
+  No bin of 300 KB or more in ten seconds from Jan 1 19:34:29 to Jan 2 04:15:19 (eight capture
+  files), and the listener's heartbeats read the same kernel counter of IP header errors, 24,967,
+  from 21:05:25 to 04:25:39. Then one burst in every hour from 04 to 15 of Jan 2: 12 bursts in 19
+  bins, 1,502 to 3,547 KB in the capture's bins, the first bin of each starting between :28:20
+  and :30:18. The kernel's counter read 43,329 at 16:23:00: 13,044 more than at the listener's
+  end (07:37), over the eight bursts from 08:29 to 15:29, about 1,630 a burst. Since the boot of
+  Dec 30 the burst came in the hours 13 to 15 of Dec 31, 05 to 19 of Jan 1 and 04 to 15 of Jan 2,
+  and in none of the hours Dec 30 23 to Dec 31 12, Dec 31 16 to Jan 1 04 and Jan 1 20 to Jan 2 03.
+  In the logger's rows around each of the twelve bursts the beacon rate reads 5.2 to 8.8 per
+  second, and the one row that holds a burst reads 55 to 96 received packets a second against 18
+  to 28 in the other rows. The beacon-loss counter reads the same in the rows after each burst as
+  in the row before its first bin; one loss lies in the 30 s before the 06:28 burst began (150 to
+  151 at 06:28:42, the burst from 06:28:52).
+- **The hourly receive burst: what its frames are as the Pi's stack receives them (observed,
+  n = 5,318 frames of four bursts; review: holds).** The listener left on Jan 1 (version 2) ran
+  from 20:55:25 to 07:37:26 of Jan 2: 64 heartbeats, no packet dropped by its socket. It logged 13
+  groups of frames of 1,400 bytes or more with ethertype IPv4: nine single frames (multicast
+  discovery frames of one device, UDP port 5353, a valid IP header) and four bursts, 04:28:52
+  (1,721 frames), 05:28:48 (1,082), 06:28:52 (1,477) and 07:30:23 (1,038). All 5,318 frames are
+  byte for byte one frame (one salted hash in all four groups): 1,514 bytes as the Pi's stack
+  sees it; the Ethernet destination is the Pi's own address on wlan0 and the Ethernet source is
+  the address of the access point the Pi is associated with (the listener's own comparisons with
+  the interface's address and the BSSID of the link); ethertype 0x0800; the last byte that is not
+  zero is byte 12; the 1,500 bytes after the Ethernet header are all zero. The kernel counted
+  each as an IP header error: its counter rose by exactly the number of frames of each burst
+  (+1,721, +1,082, +1,477, +1,038), by 0 around each single frame, and by 5,318 over the run.
+  Each burst came in three or four groups of frames with pauses of 0.4 to 1.7 s between them, in
+  which the socket was empty; inside a group the listener's stamps (the smallest gap equals the
+  median, 2 ms; spans of 6 to 10 s) show how fast it drained its socket on a Pi 1, not the timing
+  on the air. The capture holds 17,587 completed receive transfers of 1,400 bytes or more,
+  unicast, in the bins of the twelve bursts (16,292 without the PHY-status bit, 1,295 with):
+  1,778 against the listener's 1,721 at 04:28 and 1,058 against 1,082 at 05:28, so the two
+  records agree on the times and not one to one on the frames. In all 17,587 the descriptor's
+  `crc32` and `icverr` bits are clear (`struct rtl8xxxu_rxdesc16`, rtl8xxxu.h:138-139), as in the
+  438,979 beacons of the same files (`burstfc2.txt`, counted after the review).
+- **What that shows, and what it does not.** Shown: the frames are addressed to the Pi (the
+  inference of Jan 1 from the kernel's counter), they are identical, and they reach the stack as
+  Ethernet frames whose payload is zero. Not shown: (i) whether the access point originates them
+  or sends them for a device of the LAN under its own address: only "the Ethernet source equals
+  the BSSID" holds (the review; the kernel's conversion of a data frame to Ethernet is not in the
+  local sources). (ii) Whether the zeros are what the sender put into the frames or came out of
+  the stick's decryption. The first draft took them for the sender's because the frames had
+  passed the CCMP check; the review found that rtl8xxxu_core.c:6430-6432 sets
+  `RX_FLAG_DECRYPTED` whenever `swdec` is clear and `security` is not none, without looking at
+  `icverr`, so mac80211 never checked these frames, and the capture holds 32 bytes of a transfer.
+  The count the review asked for says that the stick reports neither an FCS error nor an ICV
+  error for them; whether its check covers these frames, and what was on the air: cannot tell. A
+  sniffer on channel 6, or a capture that keeps the whole transfer, would decide it. (iii) Which
+  function of the access point sends them, and why in some hours and not in others: not known.
+  The hours with the burst since Dec 30 lie between 04 and 19 o'clock and those without between
+  20 and 04 o'clock; time of day and the burst cannot be separated (the review).
+- **The changes of 0x001D, byte 1 of `REG_RSV_CTRL` (0x001C; rtl8xxxu_regs.h:72; observed;
+  review: the counts hold, the comparison does not).** 44 changes in the window, in pairs 2 to 5
+  s apart (about 28 events). In the 12 full hours with the burst none lies at :27:00 to :29:59
+  and 38 at other seconds (3.17 an hour); in the 8 full hours without: one at :27 to :29
+  (00:29:56) and 4 at other seconds (0.50 an hour). No change lies within 60 s before or after
+  the start of a burst bin (1.3 expected over the seconds of the window; p ≈ 0.27). Every hour of
+  the window is of the class between the lines (−36 to −46 dBm). The rule fixed on Jan 1 for
+  hours with a burst cannot be evaluated: there is no change at :27 to :29 in such an hour. As
+  the hours with the burst are those of 04 to 15 o'clock and those without those of 20 to 03, the
+  difference between the two counts (38 against 5) says nothing about the burst; it stands for a
+  day with other hours. 298 scans in the window, 4 of them followed by a change within 10 s of
+  their end. What changes the byte: not known.
+- **Byte 0x001E, byte 2 of the same register (unnamed; observed).** The dumps of Jan 1 21:27
+  and Jan 2 00:27 read CE, those of 03:27 and 06:27 read 3E, 09:27 CE, 12:27 and 15:27 3E: it
+  changed three times in twelve hours with no write of the host (by the dumps' times only,
+  three hours apart; n = 7 dumps). So the watcher reads it once a second from 16:48:26 of Jan 2,
+  in one line with 0x001D: the times of both bytes are known to the second from there (the
+  watcher's sample numbers start again at 1 at its restart).
+- **The signal, and the test fixed on Dec 30 (observed; review: the counts hold; the turns of
+  Jan 2 are not the phenomenon the test was fixed for).** The logger read −40 dBm in 1,413 of its
+  1,955 rows of Jan 2 (to 16:17) and −44 in 231: a level between the strong (−32 to −36) and the
+  weak (−48 to −50) forms of the days before, since 19:35:11 of Jan 1. No run of six rows or more
+  at −46 dBm or less, and none of two or more at −29 or more. By the rule of the test (weak at or
+  below −46, strong at or above −36, rows between keep the block) Jan 2 has eight turns to 16:17
+  (01:13:11, 01:51:11, 02:42:12, 03:05:12, 11:55:12, 12:10:12, 14:36:42, 15:49:42). The four
+  blocks that the rule classes as weak on Jan 2 (37.5, 22.5, 14.5 and 72.5 minutes) hold 298 rows,
+  20 of them at or below −46 dBm (among them the values the logger writes between frames); the
+  others read −40 and −44. The count of the test: Dec 31, 4 turns, 1 in the band of 50 to 72
+  minutes after a slot of client B; Jan 1, 5 turns, 0; Jan 2 to 16:17, 8 turns, 0; since Dec 31
+  00:00: 17 turns, 1 in the band, against the prediction of at least 4 among at least 10 by Jan 7
+  00:00. Of the 17 turns, 9 end or begin blocks whose rows lie at a class line; 8 (those of
+  Jan 2) delimit blocks of rows between the lines. No pair of files today: no weak block and no
+  strong block. The scan cache (287 lines) was not compared: its two classes of the day are made
+  by single rows.
+- **The watchdog, the hourly check and SSH (observed).** The `wifi-watchdog` logged no line of
+  its own from Jan 1 19:20 to the fetch. homesever's hourly check ran eight times from 21:07 of
+  Jan 1 to 04:07 of Jan 2, each with link_bad=0; at 16:09:49 it logged "Pi unreachable over
+  Ethernet (1)" while the Pi ran on, and two SSH calls of this run ended with "server not
+  responding" (about 16:21, a minute after a fetch of 160 MB, and 16:46): the reason is not kept
+  (the setup request of Dec 25).
+- **What this means.** Nothing for the hypothesis: no wrong read by the tool's rules and no wedge
+  on the control build in 65 hours of session 7 (two reads unconfirmed). For the burst: it is
+  traffic to the Pi of one identical frame, about 1,000 to 1,700 an hour when it comes, which
+  the Pi drops as malformed; it costs the link nothing visible (no beacon loss at a burst); its
+  sender and its hours are open. For 0x001D: nothing new today; the rule fixed on Jan 1 waits
+  for a day with the burst at other hours.
+
 ## Earlier reports
 
 > **Dec 18 — a wedge on the first unmodified night of the A/B test,

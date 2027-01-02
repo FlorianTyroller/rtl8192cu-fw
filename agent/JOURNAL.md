@@ -3778,3 +3778,73 @@ The run continues after this entry (experiments after 16:00, see part 2).
 - About 215 tool calls. GLM quota: 5h window 20 % at 20:58. One review. One push to the user
   (the burst is back, not in every hour; the question about the hourly device; 35 more hours
   without a wrong read).
+
+## 2027-01-02, daily run (16:09 to about 17:15; session 7 counted on over 21 hours: 0 wrong reads by the tool's rules; the hourly receive burst caught by the listener: identical frames addressed to the Pi, 1,500 zero bytes each, with the access point's address as source; byte 0x1E joins the register watcher; one review)
+
+- Start 16:09: the run began late again (homesever was off from after its check of 04:07:18 until
+  16:09:45). STATE, BACKLOG, the journal, WAITING, the inbox and the audits read (none newer than
+  Dec 27). Inbox empty; photodrop and the Claude-web folder nothing new. The Pi at 16:10: up
+  2 days 17:00 with kernel start Dec 30 23:10:30: **it had not stopped again.** rtl8xxxu (the
+  control build) bound, the modprobe file in place, nine units active, no failed unit. Channel 6,
+  5.6 to 6.3 beacons/s at -40 dBm, beacon losses 180; the registers at a load's values; 0x001D =
+  0x21, byte 0x1E = 0x3E.
+- Evidence (16:17; `scripts/fetch-daily.sh`): the ring (32 files and the live one to 16:17:22),
+  the logs with `health.log.1` and `burst-listen.log`, the journal of the boot since Jan 1 19:20,
+  the kernel log, the evidence files.
+- Session 7 (Jan 1 19:34:25 to Jan 2 16:17:22; 18 files, no gap of 2 s or more inside a file):
+  0 wrong reads by the three rules in 11,048 config() calls; 7,967 four-byte reads of 0x0800 in
+  associated bins; 215,861 four-byte reads of six registers, two differing (reads of 0x0820 set
+  aside as unconfirmed: an RF readback word in the capture line and the rest of the channel change
+  missing, twice in one file); 0x0900 = 0 in all reads and seven dumps; the beacon-loss counter
+  123 to 180; no disconnect and no kernel line in 5,959 journal lines; no episode by rule L (E15:
+  7,807 healthy samples). With the earlier parts the session has 25,020 config() calls.
+- **The listener's log** (`burstlisten.py` version 2, Jan 1 20:55:25 to Jan 2 07:37:26;
+  `burstlsum.py`): 13 groups of large IPv4 frames: nine single MDNS frames and four bursts
+  (04:28:52, 1,721 frames; 05:28:48, 1,082; 06:28:52, 1,477; 07:30:23, 1,038). All 5,318 frames
+  are byte for byte the same: 1,514 bytes, Ethernet destination the Pi's own address on wlan0,
+  source the address of the access point, ethertype IPv4, 1,500 zero bytes. The kernel's counter
+  of IP header errors rose by exactly the number of frames of each burst (+1,721, +1,082, +1,477,
+  +1,038) and by 0 around the single frames. Each burst came in three or four groups with pauses
+  of 0.4 to 1.7 s; the listener's stamps inside a group show its own speed (the review).
+- **When**: no bin from Jan 1 19:34 to Jan 2 04:15 (eight files; the counter 24,967 in every
+  heartbeat from 21:05 to 04:25); then in every hour from 04:28 to 15:28 (12 bursts in 19 bins,
+  1,502 to 3,547 KB); the counter 43,329 at 16:23 and at 16:57: none at 16:29. In the capture
+  17,587 large unicast transfers in the bins, the crc32 and icverr bits clear in all
+  (`burstfc2.py`, counted after the review). The beacon rate 5.2 to 8.8/s in the logger's rows
+  around the bursts; one beacon loss in the 30 s before the 06:28 burst began.
+- **0x001D** (byte 1 of REG_RSV_CTRL): 44 changes in 21 hours, in pairs 2 to 5 s apart. In the 12
+  full hours with the burst none at :27 to :29 and 38 at other seconds; in the 8 hours without: 1
+  and 4; none within 60 s of a burst bin's start. The rule fixed on Jan 1 could not be evaluated.
+  The review: the hours with the burst are 04 to 15 and those without 20 to 03.
+- **Byte 0x1E** (byte 2 of the same register): CE, CE, 3E, 3E, CE, 3E, 3E in the seven dumps from
+  Jan 1 21:27 to Jan 2 15:27. After the review (a second watcher would have doubled the reads of
+  0x001D) the one persistent watcher was changed: `tools/regwatch.py` (001E after 001D) and the
+  unit's Description, in the repository and on the Pi (three copies), checksums equal; daemon-reload
+  and restart at 16:48:23; its first line at 16:48:26 reads `001D=21  001E=3E`. Ten units active
+  afterwards, no failed unit.
+- The signal: -40 and -44 dBm all day (1,413 and 231 of 1,955 rows), since Jan 1 19:35:11; eight
+  turns by the rule of the test on Jan 2, whose four "weak" blocks hold 298 rows with 20 at or
+  below -46 dBm (`blockrows.py`). The test fixed on Dec 30: Dec 31, 4 turns, 1 in the band; Jan 1,
+  5, 0; Jan 2, 8, 0; since Dec 31: 17, 1. No pair of files (no weak and no strong block). The
+  watchdog: no line of its own since Jan 1 19:20.
+- Review 1 (16:35 to 16:38): A1, A3, A4, A5 and E hold; A2's counts hold and its timing does not;
+  A6 holds for the times (eight quiet files, not ten; frame counts differ by 3 to 4 per cent); A7
+  did not hold as written (one beacon loss before a burst; the other rows reach 27.6 packets/s);
+  A8 (i) did not hold (the driver sets RX_FLAG_DECRYPTED without looking at icverr) and (ii) only
+  as "the Ethernet source equals the BSSID"; B's numbers hold (the two reads of 0x0820
+  "unconfirmed"; two files with tens of thousands of overlaps after lost callback lines: missed
+  by me); C's counts hold and its comparison does not; D's counts hold and its turns are not the
+  test's phenomenon; F had one fault and was done in the form proposed. The check the review
+  asked for on A8 (i) was run: crc32 and icverr clear in all 17,587.
+- Changes on the Pi: the watcher's script and unit file (repository and Pi) and its restart at
+  16:48:23; the listener's log stays there (archived here). No register write, no reload, no
+  reboot, no scan asked for. No listener left behind.
+- End-of-run checks at 16:57 (`scripts/pi-endcheck.sh`): the Pi up 2 days 17:46, kernel start
+  Dec 30 23:10:30; control build bound; wlan0 connected on channel 6, 5.3 to 6.7 beacons/s at
+  -36 to -40 dBm; pings 4 of 4 through wlan0; smartlights HTTP 200; the registers at a load's
+  values; RF 0x18 = 0x07406 on both passes; ten units active, no failed unit, no wedge-* unit.
+  The kernel's counter of IP header errors 43,329.
+- Slips: see the capture's README, section 7.
+- About 165 tool calls. GLM quota: 5h window 11 % at 16:50. One review. One push to the user
+  (the burst's frames seen; the question about the router's function; 21 more hours without a
+  wrong read by the tool's rules).

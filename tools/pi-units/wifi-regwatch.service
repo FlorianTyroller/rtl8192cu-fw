@@ -1,5 +1,5 @@
 [Unit]
-Description=Register watcher: six registers once a second, every change logged (read-only)
+Description=Register watcher: seven registers once a second, every change logged (read-only)
 After=multi-user.target
 
 [Service]

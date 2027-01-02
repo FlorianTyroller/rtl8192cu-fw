@@ -7,6 +7,10 @@ instead of the driver's init-table value 0x000004d5, and bytes 0, 2, 3 of 0x0E08
 (REG_TX_AGC_A_CCK1_MCS32) differ from 0x03902a2a (rtl8xxxu_core.c). What changes
 them, and whether that happens before or after the link event, is unknown. This
 watcher samples them on a healthy stick so the next natural onset shows the order.
+Bytes 0x001D and 0x001E of REG_RSV_CTRL (0x001C; neither byte is named in
+rtl8xxxu_regs.h) change with no write of the host: 0x001D since Dec 3, 0x001E seen
+in the three-hourly dumps of Jan 2. 0x001E was added to the defaults on 2027-01-02
+so that the times of both are known to the second, in one line.
 
 It never writes a register. One control-in transfer per register per sample. A line
 is written when any value changes and every --heartbeat seconds; read failures and
@@ -14,7 +18,7 @@ reopenings are logged too. The device is reopened every --reopen samples and aft
 a failed read (a handle goes stale when the driver is reloaded).
 
 Usage (as root):  python3 -I regwatch.py [--log /var/log/wifi-calmond/markers.log]
-                                     [--regs 0884:4 0E08:4 001D 06B8 0522 0608:4]
+                                     [--regs 0884:4 0E08:4 001D 001E 06B8 0522 0608:4]
                                      [--interval 1] [--heartbeat 600] [--reopen 60]
                                      [--seconds N] [--once]
 regread.py must be alongside. --once prints one sample and exits (no log file).
@@ -27,7 +31,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import regread                                   # noqa: E402
 
-DEFAULT_REGS = ('0884:4', '0E08:4', '001D', '06B8', '0522', '0608:4')
+DEFAULT_REGS = ('0884:4', '0E08:4', '001D', '001E', '06B8', '0522', '0608:4')   # 001E added 2027-01-02
 
 
 def parse_regs(specs):
