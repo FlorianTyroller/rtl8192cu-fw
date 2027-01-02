@@ -1,6 +1,6 @@
 # Current state (overwrite, keep short)
 
-Updated Jan 2, 2027, by the daily run (16:09 to about 17:45 CET; it began late: homesever was off
+Updated Jan 2, 2027, by the daily run (16:09 to about 17:05 CET; it began late: homesever was off
 from after 04:07 until 16:09:45, so the Pi was unwatched for 12 hours). **The Pi did not stop again
 (kernel start Dec 30 23:10:30); the control build is in memory, the home network still on channel
 6.** About 6 beacons/s; the signal read -40 and -44 dBm all day (a level between the strong and the
